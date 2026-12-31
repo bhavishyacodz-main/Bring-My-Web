@@ -106,3 +106,9 @@
 .bm-custom .bm-native fieldset { border:1px solid var(--border,#8889); border-radius:10px; padding:12px; margin:12px 0; }
 .bm-custom .bm-native input[type=radio] { display:inline-block; width:auto; margin:0 8px 0 0; }
 .bm-custom.bm-palette-active .bm-native textarea { color:var(--text); background:var(--surface); }
+.bm-custom .bm-tabs-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.bm-custom .bm-tabs-bar button{font:inherit;border:1px solid var(--border,#aaa);background:var(--surface,#fff);color:var(--text,#222);border-radius:10px;padding:8px 14px;cursor:pointer}
+.bm-custom .bm-tabs-bar button[aria-selected=true]{background:var(--accent,#174acc);color:var(--accent-text,#fff)}
+.bm-custom .bm-table-scroll{max-width:100%;overflow-x:auto}
+.bm-custom table{border-collapse:collapse;width:100%;text-align:left}
+.bm-custom :is(th,td){padding:8px;border:1px solid var(--border,#bbb)}

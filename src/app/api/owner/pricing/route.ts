@@ -53,7 +53,10 @@ export async function GET() {
         .order("created_at", { ascending: false }).limit(100),
     ]);
     if (planError || versionError) return NextResponse.json({ error: "Pricing history is temporarily unavailable." }, { status: 503 });
-    return NextResponse.json({ plans: plans ?? [], versions: versions ?? [] }, { headers: { "Cache-Control": "private,no-store" } });
+    const { data: listings,error: listingError } = await service.from("studio_designs").select("id,package,price_overrides,listed");
+    if(listingError) return NextResponse.json({error:"Template pricing is unavailable. Apply the listing migration."},{status:503});
+    const custom=(listings??[]).flatMap(row=>(plans??[]).filter(p=>p.template_id==="tpl_"+String(row.package.base).replaceAll("-","_")+"_v1"&&p.is_active).map(p=>({...p,template_id:"studio_"+row.id,display_name:row.package.name+(row.listed?"":" · Private"),price_inr:row.price_overrides?.[String(p.duration_days)]??p.price_inr})));
+    return NextResponse.json({ plans: [...(plans??[]),...custom], versions: versions ?? [] }, { headers: { "Cache-Control": "private,no-store" } });
   } catch {
     return NextResponse.json({ error: "Owner pricing service is not configured." }, { status: 503 });
   }
@@ -70,7 +73,7 @@ export async function POST(request: Request) {
   const allowed = ["templateId", "durationDays", "priceInr", "reason"];
   if (Object.keys(payload).some((key) => !allowed.includes(key)) ||
     typeof payload.templateId !== "string" ||
-    ![...instant.map(d=>d.id),"tpl_biostudio_v1", "tpl_skillbridge_education_v1", "tpl_rentanything_auto_v1"].includes(payload.templateId) ||
+    !(/^studio_[0-9a-f-]{36}$/.test(payload.templateId)||[...instant.map(d=>d.id),"tpl_biostudio_v1", "tpl_skillbridge_education_v1", "tpl_rentanything_auto_v1"].includes(payload.templateId)) ||
     typeof payload.durationDays !== "number" || ![3, 7, 15, 30, 90, 180, 365].includes(payload.durationDays) ||
     typeof payload.priceInr !== "number" || !Number.isSafeInteger(payload.priceInr) || payload.priceInr < 1 || payload.priceInr > 10000000 ||
     typeof payload.reason !== "string" || payload.reason.trim().length < 10 || payload.reason.trim().length > 1000) {
@@ -78,6 +81,11 @@ export async function POST(request: Request) {
   }
   try {
     const service = createServiceClient();
+    if(payload.templateId.startsWith("studio_")){
+      const {data,error}=await service.rpc("owner_update_studio_price",{p_actor_id:auth.user.id,p_id:payload.templateId.slice(7),p_duration_days:payload.durationDays,p_price_inr:payload.priceInr,p_reason:payload.reason.trim()});
+      if(error||data!==true)return NextResponse.json({error:"Template price could not be updated."},{status:409});
+      return NextResponse.json({version:true},{headers:{"Cache-Control":"no-store"}});
+    }
     const { data, error } = await service.rpc("owner_update_commercial_plan_price", {
       p_actor_id: auth.user.id,
       p_template_id: payload.templateId,

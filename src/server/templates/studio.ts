@@ -6,6 +6,9 @@ export type Listing = {
   listed: boolean;
   created_at: string;
   package: Package;
+  author_name: string;
+  rights_confirmed: boolean;
+  price_overrides: Record<string,number>;
 };
 export async function designs(
   history = false,
@@ -13,7 +16,7 @@ export async function designs(
 ): Promise<Listing[]> {
   let query = createServiceClient()
     .from("studio_designs")
-    .select("id,listed,created_at,package")
+    .select("id,listed,created_at,package,author_name,rights_confirmed,price_overrides")
     .order("created_at", { ascending: false });
   if (!history) query = query.eq("listed", true);
   if (id) query = query.eq("id", id);

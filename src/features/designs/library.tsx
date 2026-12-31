@@ -1,4 +1,5 @@
 "use client";
+import {ListingImages} from "./listing-images";
 import {studioFormMessage} from "./forms";
 import { topics, groups, topicFor, isTopic } from "./categories";
 import { starters } from "./starters";
@@ -48,6 +49,9 @@ export function Library({
     raw: string;
     listed: boolean;
   }>();
+  const [author,setAuthor]=useState("BringMyWeb");
+  const [rightsConfirmed,setRightsConfirmed]=useState(false);
+  const [customPrices,setCustomPrices]=useState<Record<string,string>>({});
   const [imageRightsConfirmed, setImageRightsConfirmed] = useState(false);
   const [tab, setTab] = useState("All");
   const [mode, setMode] = useState("SDK");
@@ -78,6 +82,7 @@ export function Library({
   function load(value: string, autoAdapt = false) {
     remember(undefined);
     setImageRightsConfirmed(false);
+    setRightsConfirmed(false);setAuthor("BringMyWeb");setCustomPrices({});
     choosePage("home");
     setSections([]);
     selectSection("");
@@ -141,6 +146,7 @@ export function Library({
       tell("Review and accept the conversion report first.");
       return;
     }
+    if(action==="save"&&!rightsConfirmed){tell("Confirm your permission to distribute this template.");return;}
     if(action === "save" && spec && defaultImageCount(spec) && !imageRightsConfirmed) {tell("Confirm you have permission to use the default images.");return;}
     wait(true);
     tell("");
@@ -149,7 +155,7 @@ export function Library({
       const res = await fetch("/api/owner/designs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(id ? { action, id } : { action, package: spec, imageRightsConfirmed }),
+        body: JSON.stringify(id ? { action, id } : { action, package: spec, imageRightsConfirmed, author,rightsConfirmed,prices:Object.fromEntries(Object.entries(customPrices).filter(([,v])=>v.trim()).map(([k,v])=>[k,Number(v)])) }),
       });
       const result = await res.json();
       if (!res.ok) throw Error(result.error);
@@ -181,7 +187,7 @@ export function Library({
       <details>
         <summary>Create with any AI · Copy master prompt</summary>
         <button aria-pressed={mode === "SDK"} onClick={() => setMode("SDK")}>
-          Template SDK V1.6
+          Template SDK V1.7
         </button>
         <button aria-pressed={mode === "HTML"} onClick={() => setMode("HTML")}>
           Custom HTML layout
@@ -192,7 +198,7 @@ export function Library({
         <p>
           Attach your HTML and copy the master prompt into your preferred AI.
           Upload its JSON file or paste the reply below. For new designs use
-          Template SDK V1.6; for existing native experiences choose the native
+          Template SDK V1.7; for existing native experiences choose the native
           prompt. Remove private data before sharing.
         </p>
         <textarea
@@ -434,6 +440,7 @@ export function Library({
           {spec && base && (
             <>
               <h3>Personalize</h3>
+              <ListingImages spec={spec} change={next=>{setImageRightsConfirmed(false);modify(next);}}/>
               {spec.forms && <details><summary>Forms ({spec.forms.length})</summary><StudioFormControls forms={spec.forms} change={forms=>modify({...spec,forms})}/></details>}
               <label>
                 Gallery category
@@ -461,8 +468,8 @@ export function Library({
                 </select>
               </label>
               <small>
-                Changing the category moves the listing. Its features and
-                publishing plans stay the same.
+                Changing the category moves the listing. Its features stay the same; default
+                publishing durations follow the template family.
               </small>
               {!spec.profile && (
                 <label>
@@ -688,17 +695,15 @@ export function Library({
                   </label>
                 ))
               )}
-              <p>
-                Shared {base.name} pricing ·{" "}
-                {plans
-                  .filter((p) => p.templateId === base.id)
-                  .map(
-                    (p) =>
-                      "₹" + p.priceInr + " for " + p.durationDays + " days",
-                  )
-                  .join(" / ") || "Unavailable"}
-                .
-              </p>
+              <details open><summary>Listing information & publishing prices</summary>
+                <label>Creator / studio name<input value={author} maxLength={80} onChange={e=>{setAuthor(e.target.value);remember(undefined);}}/></label>
+                <label><input type="checkbox" checked={rightsConfirmed} onChange={e=>{setRightsConfirmed(e.target.checked);remember(undefined);}}/> I own or have permission to distribute this design and its included assets.</label>
+                <p>Keep default family prices or set a price for this template only. Existing paid orders are unchanged.</p>
+                {plans.filter(p=>p.templateId===base.id).map(p=><label key={p.durationDays}>{p.durationDays} days · ₹{p.priceInr} default
+                  <input type="number" min="1" max="10000000" step="1" value={customPrices[String(p.durationDays)]??""} placeholder={String(p.priceInr)} onChange={e=>{setCustomPrices(prev=>({...prev,[String(p.durationDays)]:e.target.value}));remember(undefined);}}/>
+                </label>)}
+                <Link href="/dashboard/owner#owner-pricing-heading">Manage saved template prices ↗</Link>
+              </details>
               <button
                 className="bm-primary"
                 disabled={busy || (warnings.length > 0 && !ack)}
@@ -808,6 +813,7 @@ export function Library({
               <button
                 onClick={() => {
                   load(pretty(row.package));
+                  setAuthor(row.author_name);setRightsConfirmed(row.rights_confirmed);setImageRightsConfirmed(row.rights_confirmed);setCustomPrices(Object.fromEntries(Object.entries(row.price_overrides??{}).map(([k,v])=>[k,String(v)])));
                   remember({
                     raw: pretty(row.package),
                     id: row.id,

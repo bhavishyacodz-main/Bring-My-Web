@@ -28,6 +28,7 @@ export async function createSiteDraft(input: {
     return { ok: false, reason: "invalid", field: "name", message: "Enter a website name between 1 and 80 characters." };
   }
 
+  let listingId: string | undefined;
   let imported: import("@/features/templates/template-types").SiteDocument | undefined;
   if(input.templateId.startsWith("studio_")){
     const id=input.templateId.slice(7);
@@ -36,6 +37,7 @@ export async function createSiteDraft(input: {
     if(!listing)return {ok:false,reason:"unavailable",message:"Design unavailable. Refresh the gallery."};
     const {seed}=await import("@/features/designs/package");
     const {designFor}=await import("@/features/templates/instant/model");
+    listingId=listing.id;
     imported=seed(listing.package);
     input={...input,templateId:designFor(listing.package.base)!.id};
   }
@@ -54,7 +56,8 @@ export async function createSiteDraft(input: {
 
   const supabase = await createClient();
   const slug = makeSiteSlug(input.templateId === educationId ? classLinkPrefix + name : name, input.requestKey);
-  const { data, error } = await supabase.rpc("create_site_draft_idempotent", {
+  const { data, error } = await supabase.rpc(listingId?"create_studio_site_draft_idempotent":"create_site_draft_idempotent", {
+    ...(listingId?{p_listing_id:listingId}:{}),
     p_name: name,
     p_slug: slug,
     p_template_id: template.manifest.id,

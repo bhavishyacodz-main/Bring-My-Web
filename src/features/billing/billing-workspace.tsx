@@ -13,7 +13,10 @@ import "./checkout.css";
 import { ChevronDown, Download, ReceiptText, SlidersHorizontal } from "lucide-react";
 import billingHistoryStyles from "./billing-history-toolbar.module.css";
 
+import {plansForSite} from "@/features/designs/listing-prices";
+
 type Plan = {
+  siteId?:string;
   templateId: string;
   durationDays: number;
   priceInr: number;
@@ -293,15 +296,15 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
   }, [orders, paymentSearch, paymentStatusFilter, paymentDateFrom, paymentDateTo, sites]);
   const publicationNeedsRetry = Boolean(verifiedPayment && verifiedSiteId && siteId === verifiedSiteId && !publishedUrl && !publicationRecorded);
   const availableDurations = useMemo(
-    () => [...new Set(availablePlans.filter((plan) => plan.templateId === selectedSite?.templateId).map((plan) => plan.durationDays))].sort((a, b) => a - b),
-    [availablePlans, selectedSite?.templateId],
+    () => [...new Set(plansForSite(availablePlans,selectedSite).map((plan) => plan.durationDays))].sort((a, b) => a - b),
+    [availablePlans, selectedSite],
   );
   const durationDays = availableDurations.length && !availableDurations.includes(durationDaysState)
     ? (availableDurations.includes(30) ? 30 : availableDurations[0])
     : durationDaysState;
   const selectedPlan = useMemo(
-    () => availablePlans.find((plan) => plan.templateId === selectedSite?.templateId && plan.durationDays === durationDays),
-    [availablePlans, selectedSite?.templateId, durationDays],
+    () => plansForSite(availablePlans,selectedSite).find((plan) => plan.durationDays === durationDays),
+    [availablePlans, selectedSite, durationDays],
   );
 
   const paidHere = Boolean(verifiedPayment && verifiedSiteId === siteId && verifiedPayment.siteId === siteId);
@@ -1047,7 +1050,7 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
             <div className="sites-page-heading">
               <div><p className="sites-eyebrow">PUBLISHING & ACCESS</p><h1>Billing &amp; Plans</h1>
                 <p className="sites-subtitle">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose how long your gym website and management dashboard stay available." : "Purchase or renew publishing for each website independently."}</p></div>
-              <div className="billing-heading-actions"><a className="sites-secondary-button" href="#billing-history-title">Payments &amp; receipts</a>{selectedSite ? <Link className="sites-secondary-button" href={returnTo || "/dashboard"}>{returnTo === "/dashboard" ? "Back to My Sites" : selectedSite.templateId === "tpl_gym_membership_manager_v1" ? "Back to Gym Manager" : "Back to website editor"}</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId && selectedSite ? "?site=" + encodeURIComponent(siteId) + "&template=" + encodeURIComponent(selectedSite.templateId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
+              <div className="billing-heading-actions"><a className="sites-secondary-button" href="#billing-history-title">Payments &amp; receipts</a>{selectedSite ? <Link className="sites-secondary-button" href={returnTo || "/dashboard"}>{returnTo === "/dashboard" ? "Back to My Sites" : selectedSite.templateId === "tpl_gym_membership_manager_v1" ? "Back to Gym Manager" : "Back to website editor"}</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId && selectedSite && !selectedPlan?.siteId ? "?site=" + encodeURIComponent(siteId) + "&template=" + encodeURIComponent(selectedSite.templateId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
             </div>
 
             {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
@@ -1151,7 +1154,7 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
                 <div className="billing-duration-heading"><div><h3>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose your subscription" : "Choose how long to publish"}</h3></div><span>One-time payment · No auto-renewal</span></div>
                 <div className="billing-duration-grid" role="group" aria-label={selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Access duration" : "Publishing duration"}>
                   {availableDurations.map((days) => {
-                    const plan = availablePlans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
+                    const plan = plansForSite(availablePlans,selectedSite).find((item) => item.durationDays === days);
                     return <button key={days} type="button"
                       className={"billing-duration-choice" + (durationDays === days ? " is-selected" : "")}
                       disabled={!plan || loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder) || publicationBusy || publicationNeedsRetry} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("duration", String(days)); window.history.replaceState(window.history.state, "", url); }}>

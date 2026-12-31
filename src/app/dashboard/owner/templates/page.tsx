@@ -12,7 +12,7 @@ export default async function TemplateLibrary() {
   await requireOwnerUser();
   if (!(await hasOwnerStepUp(await createClient()))) return <OwnerMfaGate />;
   const [rows, plans] = await Promise.all([
-    designs().catch(() => null),
+    designs(true).catch(() => null),
     listPublicCommercialPlans().catch(() => []),
   ]);
   return (

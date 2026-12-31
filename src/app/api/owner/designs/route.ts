@@ -29,15 +29,31 @@ export async function POST(req: Request) {
       assertPackageSize(x.package);
       const p = validatedStudioPackage(x.package);
       assertPackageSize(p);
+      if (x.rightsConfirmed !== true) return fail("Confirm that you own or may distribute this design.");
+      const author = typeof x.author === "string" ? x.author.trim() : "";
+      if (!author || author.length > 80) return fail("Provide a creator name (1–80 characters).");
       if (defaultImageCount(p) && x.imageRightsConfirmed !== true)
         return fail("Confirm permission to reuse the external default images.");
       if (p.menu?.items.some((item) => !item.name.trim() || !item.price))
         return fail("Give each menu item a name and price before saving.");
+      const priceOverrides:Record<string,number>={};
+      if(x.prices!==undefined){
+        if(!x.prices||typeof x.prices!=="object"||Array.isArray(x.prices))return fail("Invalid publishing prices.");
+        const {data:available,error:planError}=await createServiceClient().from("commercial_plan_catalog").select("duration_days").eq("template_id","tpl_"+p.base.replaceAll("-","_")+"_v1").eq("is_active",true);
+        if(planError)return fail("Could not check available publishing durations.",503);
+        for(const [days,price] of Object.entries(x.prices)){
+          if(!available?.some(plan=>String(plan.duration_days)===days)||typeof price!=="number"||!Number.isSafeInteger(price)||price<1||price>10000000)return fail("Choose a valid duration and whole-rupee price.");
+          priceOverrides[days]=price;
+        }
+      }
       const { data, error } = await table
         .insert({
           slug: p.slug,
           package: p,
           created_by: user.id,
+          author_name: author,
+          rights_confirmed: true,
+          price_overrides:priceOverrides,
         })
         .select("id")
         .single();
@@ -65,18 +81,10 @@ export async function POST(req: Request) {
           return fail("Design unavailable. Refresh saved versions.", 404);
         validatedStudioPackage(existing.package);
       }
-      const { error } = await table
-        .update({ listed: x.action === "list" })
-        .eq("id", x.id)
-        .select("id")
-        .single();
-      if (error)
-        return fail(
-          error.code === "23505"
-            ? "Hide the current version of this slug first."
-            : "Could not update listing.",
-          409,
-        );
+      const { data: changed, error } = await createServiceClient().rpc("owner_set_studio_listing",{
+        p_id:x.id,p_listed:x.action==="list",p_actor:user.id,
+      });
+      if(error || changed!==true) return fail(error?.code==="23505"?"A matching design is already in the gallery. Hide it before publishing a replacement.":error?.code==="22023"?"Save a new version with distribution rights confirmed first.":"Could not update listing.",409);
     } else return fail("Invalid operation");
     return Response.json({ ok: true });
   } catch (e) {

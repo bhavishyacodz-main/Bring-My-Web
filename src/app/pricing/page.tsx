@@ -2,7 +2,8 @@ import "@/features/billing/commerce.css";
 import { ThemeControl } from "@/features/theme/theme-control";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
+import { redirect } from "next/navigation";
+import { listPublicCommercialPlans, listCommercialPlansForSites } from "@/server/billing/list-commercial-plans";
 import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
 import { createClient } from "@/lib/supabase/server";
 import { listSitesForUser } from "@/server/sites/list-sites";
@@ -65,6 +66,10 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const ownedSite = authenticatedUser && siteId
     ? (await listSitesForUser(authenticatedUser.id).catch(() => [])).find((site) => site.id === siteId)
     : undefined;
+  if (ownedSite) {
+    const sitePlans = await listCommercialPlansForSites([ownedSite], plans).catch(() => null);
+    if (!sitePlans || sitePlans.some(p => p.siteId === ownedSite.id)) redirect("/dashboard/billing?site=" + ownedSite.id);
+  }
   const siteTemplate = siteId
     ? (ownedSite && templates.some((template) => template.id === ownedSite.templateId) ? ownedSite.templateId : "")
     : selectedTemplate;

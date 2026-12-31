@@ -3,6 +3,7 @@ const { user, sites } = vi.hoisted(() => ({ user: vi.fn(), sites: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({auth:{getUser:user}}) }));
 vi.mock("@/server/sites/list-sites", () => ({ listSitesForUser: sites }));
 vi.mock("@/server/billing/list-commercial-plans", () => ({
+  listCommercialPlansForSites: async (_sites:unknown,plans:unknown)=>plans,
   listPublicCommercialPlans: async () => ["tpl_biostudio_v1","tpl_skillbridge_education_v1","tpl_gym_membership_manager_v1"].map(templateId => ({templateId})),
 }));
 import { GET } from "@/app/api/billing/plans/route";

@@ -21,7 +21,8 @@ import {
   choosePalette,
   paletteVariables,
 } from "./palette";
-import { GalleryWidget } from "./widgets";
+import { Check, ArrowRight, Star, MapPin, Phone, Mail, Heart, ShoppingBag, Clock } from "lucide-react";
+import { GalleryWidget, TabsWidget,CounterWidget } from "./widgets";
 import "./custom.css";
 
 export function LayoutFields({
@@ -471,6 +472,13 @@ export function CustomPage({
           />
         </div>
       );
+    if(node.tag==="tabs")return <div key={i} id={id} className={cls} style={node.style}><TabsWidget label={node.label??"Sections"} tabs={(node.children??[]).map((tab,j)=>({name:tab.label??"Tab "+(j+1),body:render(tab,j)}))}/></div>;
+    if(node.tag==="counter")return <div key={i} id={id} className={cls} style={node.style} data-text-index={node.editable!==false?fields.indexOf(node):undefined}><CounterWidget key={node.text} text={node.text??""}/></div>;
+    if(node.tag==="icon"){
+      const iconSet={check:Check,"arrow-right":ArrowRight,star:Star,"map-pin":MapPin,phone:Phone,mail:Mail,heart:Heart,"shopping-bag":ShoppingBag,clock:Clock};
+      const Icon=iconSet[node.icon as keyof typeof iconSet];return <span key={i} id={id} className={cls} style={node.style} aria-hidden="true">{Icon&&<Icon size="1.2em"/>}</span>;
+    }
+    if(node.tag==="table")return <div key={i} id={id} className="bm-table-scroll"><table className={cls} style={node.style}>{node.children?.map(render)}</table></div>;
     if (node.tag === "menu")
       return (
         <div key={i} id={id} className={cls} style={node.style}>
@@ -532,7 +540,7 @@ export function CustomPage({
               : node.href
         : undefined;
     return createElement(
-      node.tag === "main" ? "div" : node.tag,
+      node.tag === "main" ? "div" : node.tag==="tab"?"section":node.tag,
       {
         key: i,
         id,

@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { getAppOrigin } from "@/server/auth/app-url";
 import { requireUser } from "@/server/auth/require-user";
 import { listSitesForUser } from "@/server/sites/list-sites";
-import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
+import { plansForSite } from "@/features/designs/listing-prices";
+import { listPublicCommercialPlans, listCommercialPlansForSites } from "@/server/billing/list-commercial-plans";
 import { BillingWorkspace } from "@/features/billing/billing-workspace";
 
 export const metadata: Metadata = { title: "Billing & Plans" };
@@ -27,17 +28,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   if (requestedOrderId) returnQuery.set("order", requestedOrderId);
   const user = await requireUser("/dashboard/billing?" + returnQuery.toString());
   // Reuse the accountComplimentaryPermanent flags from the My Sites overview instead of a second entitlement RPC.
-  const [sites, plansResult] = await Promise.all([
-    listSitesForUser(user.id),
-    listPublicCommercialPlans().then((plans) => ({ plans, error: "" })).catch(() => ({
+  const sites=await listSitesForUser(user.id);
+  const plansResult=await listPublicCommercialPlans().then(plans=>listCommercialPlansForSites(sites,plans)).then((plans) => ({ plans, error: "" })).catch(() => ({
       plans: [],
       error: "Publishing plans could not be loaded. Check your connection and retry.",
-    })),
-  ]);
+    }));
   const validSite = sites.find((item) => item.id === requestedSiteId);
   const selectedSite = validSite ?? (!requestedSiteId ? sites[0] : undefined);
-  const supportedDurations = plansResult.plans
-    .filter((plan) => plan.templateId === selectedSite?.templateId)
+  const supportedDurations = plansForSite(plansResult.plans,selectedSite)
     .map((plan) => plan.durationDays)
     .filter((days) => Number.isSafeInteger(days) && days > 0);
   const initialDurationDays = supportedDurations.includes(safeRequestedDuration)

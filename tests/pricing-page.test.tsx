@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   listSites: vi.fn(),
 }));
 
-vi.mock("@/server/billing/list-commercial-plans", () => ({ listPublicCommercialPlans: mocks.listPlans }));
+vi.mock("@/server/billing/list-commercial-plans", () => ({ listPublicCommercialPlans: mocks.listPlans, listCommercialPlansForSites:async (_sites:unknown,plans:unknown)=>plans }));
 vi.mock("@/server/templates/customer-catalogue", () => ({ listCustomerTemplates: mocks.listTemplates }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
 vi.mock("@/server/sites/list-sites", () => ({ listSitesForUser: mocks.listSites }));

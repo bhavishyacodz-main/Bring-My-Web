@@ -32,6 +32,8 @@ export type Profile = {
   sections: { title: string; entries: Entry[] }[];
 };
 export type Dish = {
+  variants?: import("./menu-options").MenuOption[];
+  addOns?: import("./menu-options").MenuOption[];
   id?: string;
   badge?: string;
   defaultImageUrl?: string;
@@ -363,13 +365,26 @@ export function parsePackage(input: unknown): Package {
     );
     const dishIds=new Set<string>();
     for (const item of m.items) {
-      record(item, ["category", "name", "description", "price", "available","id","badge","defaultImageUrl"]);
+      record(item, ["category", "name", "description", "price", "available","id","badge","defaultImageUrl","variants","addOns"]);
       if(item.id!==undefined){
         check(typeof item.id==="string" && /^[a-z][a-z0-9-]{0,39}$/.test(item.id) && !dishIds.has(item.id),"Use unique item IDs");
         dishIds.add(item.id);
       }
       if(item.defaultImageUrl!==undefined) check(safeDefaultImage(item.defaultImageUrl),"Default dish image must be a public HTTPS URL.");
       if(item.badge!==undefined)str(item.badge,32,"Item badge",true);
+      for(const key of ["variants","addOns"] as const){
+        const options=item[key];
+        if(options===undefined)continue;
+        check(Array.isArray(options)&&options.length<=8,"Use up to eight "+key+" per item.");
+        const names=new Set<string>();
+        for(const option of options){
+          record(option,["name","price"]);
+          str(option.name,48,"Option name");
+          check(!names.has(option.name.trim().toLowerCase()),"Option names must be unique.");names.add(option.name.trim().toLowerCase());
+          check(Number.isSafeInteger(option.price)&&option.price>=(key==="variants"?1:0)&&option.price<=100000,"Enter a valid whole-rupee option price.");
+        }
+      }
+
       str(item.category, 48, "Category", true);
       str(item.name, 80, "Item", true);
       str(item.description, 200, "Description", true);

@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { palettes, type Profile, type Menu } from "./package";
+import {menuSelectionName,menuUnitPrice} from "./menu-options";
 import "./modules.css";
 type Props = { p: Record<string, string>; image?: string; live: boolean };
 export function ProfilePage({ p, image, a, live }: Props & { a: Profile }) {
@@ -76,6 +77,7 @@ export function MenuPage({
   const [open, toggle] = useState(!!m.design?.initialOpen),
     [categoryFilter, filterCategory] = useState<string | null>(null),
     [cart, set] = useState<Record<number, number>>({}),
+    [options, setOptions]=useState<Record<number,{variant:number;addOns:number[]}>>({}),
     [delivery, change] = useState(!m.table),
     [review, show] = useState(""),
     [url, qr] = useState("");
@@ -101,7 +103,7 @@ export function MenuPage({
   );
   const selected = m.items.flatMap((d, i) =>
     cart[i] && d.available && d.name.trim() && d.price > 0
-      ? [{ ...d, count: cart[i] }]
+      ? [{ ...d, name:menuSelectionName(d,options[i]?.variant,options[i]?.addOns), price:menuUnitPrice(d,options[i]?.variant,options[i]?.addOns), count: cart[i] }]
       : [],
   );
   const total = selected.reduce((sum, d) => sum + d.count * d.price, 0);
@@ -232,7 +234,12 @@ export function MenuPage({
                           )}
                           <strong>{d.name}</strong>
                           <p>{d.description}</p>
-                          <b>₹{d.price}</b>
+                          <b>₹{menuUnitPrice(d,options[i]?.variant,options[i]?.addOns)}</b>
+                          {d.available&&(!!d.variants?.length||!!d.addOns?.length)&&<div className="dish-options">
+                            {!!d.variants?.length&&<label>Size / variant<select aria-label={d.name+" variant"} disabled={!!cart[i]} value={options[i]?.variant??0} onChange={e=>{setOptions(prev=>({...prev,[i]:{variant:Number(e.target.value),addOns:prev[i]?.addOns??[]}}));show("")}}>{d.variants.map((v,j)=><option key={j} value={j}>{v.name} · ₹{v.price}</option>)}</select></label>}
+                            {!!d.addOns?.length&&<fieldset><legend>Extras</legend>{d.addOns.map((v,j)=><label key={j}><input type="checkbox" disabled={!!cart[i]} checked={options[i]?.addOns.includes(j)??false} onChange={e=>{setOptions(prev=>({...prev,[i]:{variant:prev[i]?.variant??0,addOns:e.target.checked?[...(prev[i]?.addOns??[]),j]:(prev[i]?.addOns??[]).filter(x=>x!==j)}}));show("")}}/>{v.name} (+₹{v.price})</label>)}</fieldset>}
+                            {!!cart[i]&&<small>Remove this item to change options.</small>}
+                          </div>}
                         </div>
                         {d.available ? (
                           <div className="dish-count">

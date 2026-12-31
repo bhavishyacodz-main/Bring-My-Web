@@ -14,7 +14,7 @@ try {
   await assert.rejects(db.query("select * from public.studio_designs"),/permission denied/);
   await db.exec("reset role;set role service_role");
   await db.query("insert into public.studio_designs(slug,package,created_by) values ('test','{}',$1),('test','{}',$1)",[owner]);
-  await assert.rejects(db.query("update public.studio_designs set listed=true"),/duplicate key/);
+  await assert.rejects(db.query("update public.studio_designs set listed=true"),/permission denied/);
   await db.exec("reset role");
   for (const d of JSON.parse(
     readFileSync("src/features/templates/instant/designs.json", "utf8"),

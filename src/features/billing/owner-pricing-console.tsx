@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type Plan = {
   template_id: string;
+  display_name?: string;
   duration_days: number;
   price_inr: number;
   storage_mb: number;
@@ -79,7 +80,7 @@ export function OwnerPricingConsole() {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Price update failed.");
-      setNotice(names[plan.template_id] + " · " + plan.duration_days + " days updated. A new immutable price version and owner audit entry were recorded.");
+      setNotice((plan.display_name??names[plan.template_id]??plan.template_id) + " · " + plan.duration_days + " days updated. The change was recorded in the owner audit log.");
       setReasons((current) => ({ ...current, [key]: "" }));
       await load();
     } catch (cause) {
@@ -99,7 +100,7 @@ export function OwnerPricingConsole() {
         const key = plan.template_id + ":" + plan.duration_days;
         return <article className="owner-refund-card" key={key}>
           <div className="owner-refund-card-head">
-            <div><strong>{names[plan.template_id] ?? plan.template_id}</strong><span>{plan.duration_days} days · {plan.storage_mb} MB · {plan.traffic_gb_per_30_days} GB / 30 days</span></div>
+            <div><strong>{plan.display_name ?? names[plan.template_id] ?? plan.template_id}</strong><span>{plan.duration_days} days · {plan.storage_mb} MB · {plan.traffic_gb_per_30_days} GB / 30 days</span></div>
             <span className={plan.is_active ? "billing-status billing-status--completed" : "billing-status billing-status--rejected"}>{plan.is_active ? "Active" : "Disabled"}</span>
           </div>
           <p>Current price: <strong>{money(plan.price_inr)}</strong> · {plan.support_tier} support</p>

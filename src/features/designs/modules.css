@@ -359,3 +359,8 @@
   background: var(--card);
 }
 .bm-menu img.bm-dish-photo { object-fit: cover; }
+.bm-menu .dish-options{display:grid;gap:8px;margin-top:8px;font-size:.85rem}
+.bm-menu .dish-options label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--card-ink)}
+.bm-menu .dish-options select{max-width:100%;color:var(--card-ink);background:var(--card);border:1px solid currentColor;border-radius:8px;padding:7px}
+.bm-menu .dish-options fieldset{border:1px solid color-mix(in srgb,var(--card-ink),transparent 75%);border-radius:8px;padding:8px;display:grid;gap:6px}
+.bm-menu .dish-options input[type=checkbox]{width:auto}

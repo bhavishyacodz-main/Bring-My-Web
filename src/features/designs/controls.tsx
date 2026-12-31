@@ -382,6 +382,16 @@ export function Controls({
               />{" "}
               Available
             </label>
+            <details><summary>Sizes, variants & add-ons</summary>
+              {(["variants","addOns"] as const).map(key=><fieldset key={key}><legend>{key==="variants"?"Variants (full price)":"Add-ons (extra price)"}</legend>
+                {(item[key]??[]).map((option,j)=><div key={j}>
+                  <label>Option name<input value={option.name} maxLength={48} onChange={e=>{const name=e.target.value;if(name.trim()&&!(item[key]??[]).some((o,i)=>i!==j&&o.name.trim().toLowerCase()===name.trim().toLowerCase()))update({[key]:item[key]!.map((o,i)=>i===j?{...o,name}:o)})}}/></label>
+                  <label>Price (₹)<input type="number" min={key==="variants"?1:0} max="100000" value={option.price} onChange={e=>update({[key]:item[key]!.map((o,i)=>i===j?{...o,price:Math.min(100000,Math.max(key==="variants"?1:0,Math.floor(Number(e.target.value))))}:o)})}/></label>
+                  <button type="button" onClick={()=>update({[key]:item[key]!.filter((_,i)=>i!==j)})}>Remove option</button>
+                </div>)}
+                {(item[key]?.length??0)<8&&<button type="button" onClick={()=>{let n=(item[key]?.length??0)+1;while(item[key]?.some(o=>o.name==="Option "+n))n++;update({[key]:[...(item[key]??[]),{name:"Option "+n,price:key==="variants"?Math.max(1,item.price):0}]})}}>Add {key==="variants"?"variant":"add-on"}</button>}
+              </fieldset>)}
+            </details>
             {!query.trim() && order(m.items, i, set, 1)}
           </details>
         );

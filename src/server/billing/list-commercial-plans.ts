@@ -88,3 +88,21 @@ export async function listPublicCommercialPlans(): Promise<PublicCommercialPlan[
     ? readCachedPublicCommercialPlans()
     : readPublicCommercialPlans(false);
 }
+
+// Site-specific rows are fetched under the authenticated caller's identity.
+// Hidden listings remain renewable; no private listing metadata is returned.
+export async function listCommercialPlansForSites(
+  sites: {id:string;templateId:string}[],
+  plans: PublicCommercialPlan[],
+): Promise<(PublicCommercialPlan & {siteId?:string})[]> {
+  if(!sites.length) return plans;
+  const client=await createClient();
+  const {data,error}=await client.rpc("get_my_studio_site_prices");
+  if(error||!Array.isArray(data))throw Error("Website prices are temporarily unavailable.");
+  const rows=data.flatMap(row=>{
+    const site=sites.find(s=>s.id===row.site_id);
+    if(!site)return [];
+    return plans.filter(plan=>plan.templateId===site.templateId).map(plan=>({...plan,siteId:site.id,priceInr:row.price_overrides?.[String(plan.durationDays)]??plan.priceInr}));
+  });
+  return [...plans,...rows];
+}

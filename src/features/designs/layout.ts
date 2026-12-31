@@ -24,18 +24,20 @@ export type Block = {
   whatsappMessage?: string;
   slot?: string;
   formId?: string;
+  icon?: string;
   defaultImageUrl?: string;
   text?: string;
   children?: Block[];
 };
 export const tags =
-  "div header footer main article section aside h1 h2 h3 h4 p small strong b em span ul ol li blockquote details summary br hr a cover photo registration rsvp menu nav drawer gallery".split(
+  "div header footer main article section aside h1 h2 h3 h4 p small strong b em span ul ol li blockquote details summary br hr a cover photo registration rsvp menu nav drawer gallery table caption thead tbody tfoot tr th td tabs tab counter icon".split(
     " ",
   );
 export const styles =
   "display flex flexDirection flexWrap flexBasis flexGrow justifyContent alignItems alignSelf gap rowGap columnGap gridTemplateColumns gridColumn padding paddingLeft paddingRight paddingTop paddingBottom margin marginTop marginBottom marginLeft marginRight width minWidth maxWidth height minHeight maxHeight color background backgroundColor fontFamily fontSize fontStyle fontWeight letterSpacing lineHeight textAlign textTransform textDecoration border borderBottom borderLeft borderRight borderTop borderRadius boxShadow aspectRatio fontVariant fontStretch whiteSpace columnCount textUnderlineOffset gridTemplateRows flexShrink objectFit objectPosition justifyItems placeItems position top right bottom left zIndex overflow overflowX overflowY backdropFilter textShadow order gridRow gridAutoFlow alignContent justifySelf borderTopLeftRadius borderTopRightRadius borderBottomLeftRadius borderBottomRightRadius opacity wordBreak textOverflow overflowWrap".split(
     " ",
   );
+export const sdkIcons=["check","arrow-right","star","map-pin","phone","mail","heart","shopping-bag","clock"] as const;
 const identifier = /^[a-z][a-z0-9-]{0,39}$/;
 export function anchorTarget(href: string) {
   return href.startsWith("#sec_") ? href.slice(5) : href.slice(1);
@@ -69,7 +71,7 @@ export function inspectLayout(root: Block) {
   const anchors = new Set<string>(),
     slots = new Set<string>();
   const colors: { node: Block; key: string }[] = [];
-  function walk(node: Block, depth: number, insideLink = false) {
+  function walk(node: Block, depth: number, insideLink = false, parent?:string) {
     if (
       !node ||
       typeof node !== "object" ||
@@ -103,11 +105,23 @@ export function inspectLayout(root: Block) {
             "whatsappMessage",
             "slot",
             "formId",
+            "icon",
             "defaultImageUrl",
           ].includes(k),
       )
     )
       throw Error("Unsupported layout element or attribute: " + node.tag);
+    if(node.children!==undefined&&!Array.isArray(node.children))throw Error("Children must be a list.");
+    if(node.children?.some(c=>!c||typeof c!=="object"||Array.isArray(c)))throw Error("Invalid child element.");
+    const tableChildren:Record<string,string[]>={table:["caption","thead","tbody","tfoot"],thead:["tr"],tbody:["tr"],tfoot:["tr"],tr:["th","td"]};
+    if(Object.hasOwn(tableChildren,node.tag)&&(!node.children?.length||node.text!==undefined||node.children.some(c=>!tableChildren[node.tag].includes(c.tag)))) throw Error("Use table > tbody/thead > tr > td/th.");
+    if(["caption","thead","tbody","tfoot","tr","th","td"].includes(node.tag)&&(!parent||!tableChildren[parent]?.includes(node.tag)))throw Error("Table elements must be nested inside the table.");
+    if(node.tag==="tabs"&&(node.text!==undefined||!node.children||node.children.length<2||node.children.length>6||node.children.some(c=>c.tag!=="tab"))) throw Error("Tabs require 2–6 tab children.");
+    if(node.tag==="tab"&&(parent!=="tabs"||(typeof node.label!=="string"||!node.label.trim())||!node.children?.length||node.text!==undefined))throw Error("Each tab requires a label and child content.");
+    if(node.tag==="counter"&&(typeof node.text!=="string"||node.children?.length))throw Error("Counter requires text and no children.");
+    if(node.tag==="icon"){
+      if(!sdkIcons.includes(node.icon as typeof sdkIcons[number])||node.text!==undefined||node.children?.length)throw Error("Use a supported named icon.");
+    }else if(node.icon!==undefined)throw Error("Icon name requires tag icon.");
     if (node.anchor !== undefined) {
       if (
         typeof node.anchor !== "string" ||
@@ -219,6 +233,7 @@ export function inspectLayout(root: Block) {
         "summary",
         "drawer",
         "gallery",
+        "tabs",
       ].includes(node.tag)
     )
       throw Error("Do not nest interactive elements in a link.");
@@ -389,7 +404,7 @@ export function inspectLayout(root: Block) {
       if (node.editable !== false) fields.push(node);
     }
     node.children?.forEach((child) =>
-      walk(child, depth + 1, insideLink || node.tag === "a"),
+      walk(child, depth + 1, insideLink || node.tag === "a",node.tag),
     );
   }
   walk(root, 0);

@@ -1,3 +1,4 @@
+import {effectiveListingPlans} from "@/features/designs/listing-prices";
 import {Related} from "@/features/designs/related";
 import {topicFor,topicLabel,topics} from "@/features/designs/categories";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export default async function DesignDetail({
   ]);
   const existing =
     !base.multiple && sites.find((site) => site.templateId === base.id);
-  const prices = plans.filter((plan) => plan.templateId === base.id);
+  const prices = effectiveListingPlans(plans.filter((plan) => plan.templateId === base.id),row.price_overrides);
   const topic=topicFor(p.base,p.topic,!!p.menu)
   const back=(await searchParams).returnTo;
   const gallery=typeof back==="string"&&back.startsWith("/templates?")?back:"/templates"
@@ -49,7 +50,7 @@ export default async function DesignDetail({
       <header>
         <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link>
         <h1>{p.name}</h1>
-        <p>{p.description}</p>
+        <p>{p.description}</p><p className="bm-eyebrow">Created by {row.author_name}</p>
       </header>
       <TemplatePreviewFrame templateId={base.id} document={seed(p)} />
       <section>
@@ -86,6 +87,11 @@ export default async function DesignDetail({
             : "Publishing requires a paid plan."}{" "}
           No automatic renewal.
         </p>
+      </section>
+      <section className="bm-detail-info"><h2>Template information</h2>
+        <details open><summary>Included features</summary><ul><li>Responsive preview and visual customization</li>{p.layout&&<li>{1+(p.pages?.length??0)} page(s) · editable text and image slots</li>}{p.menu&&<li>Interactive product menu and WhatsApp order requests</li>}{p.forms&&<li>{p.forms.length} inquiry form(s), private response inbox</li>}</ul></details>
+        <details><summary>Usage and publishing</summary><p>Each published website requires its own eligible publishing access. The price covers the selected hosting period; it is not a purchase of downloadable source code or third-party asset rights.</p></details>
+        <details><summary>Support and FAQ</summary><p>Preview the template before purchasing. You can change its content, photos and supported design settings in My Sites. Publishing access does not renew automatically. Review the account billing information before payment.</p></details>
       </section>
       <Related topic={topic} path={path}/>
       <footer>

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, useId, useEffect, type ReactNode } from "react";
 type Photo = { id: string; label: string; src?: string; body: ReactNode };
 export function GalleryWidget({
   photos,
@@ -82,4 +82,29 @@ export function GalleryWidget({
       </dialog>
     </section>
   );
+}
+
+export function TabsWidget({tabs,label}:{tabs:{name:string;body:ReactNode}[];label:string}){
+ const [selected,setSelected]=useState(0);
+ const id=useId();
+ const active=Math.min(selected,tabs.length-1);
+ return <div className="bm-tabs">
+ <div role="tablist" aria-label={label} className="bm-tabs-bar">{tabs.map((tab,i)=><button type="button" key={i} id={id+"-tab-"+i} role="tab" aria-selected={active===i} aria-controls={id+"-panel-"+i} tabIndex={active===i?0:-1} onClick={()=>setSelected(i)} onKeyDown={e=>{
+  const next=e.key==="ArrowRight"?(i+1)%tabs.length:e.key==="ArrowLeft"?(i+tabs.length-1)%tabs.length:e.key==="Home"?0:e.key==="End"?tabs.length-1:-1;
+  if(next<0)return;e.preventDefault();setSelected(next);document.getElementById(id+"-tab-"+next)?.focus();
+ }}>{tab.name}</button>)}</div>
+ {tabs.map((tab,i)=><div role="tabpanel" key={i} id={id+"-panel-"+i} aria-labelledby={id+"-tab-"+i} hidden={i!==active}>{tab.body}</div>)}
+ </div>
+}
+export function CounterWidget({text}:{text:string}){
+ const [value,setValue]=useState(text);
+ useEffect(()=>{
+  const match=/^(\d{1,9})([+%]?)$/.exec(text);
+  if(!match||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  let start:number|undefined;
+  let frame:number;
+  const animate=(time:number)=>{start??=time;const progress=Math.min((time-start)/900,1);setValue(String(Math.round(Number(match[1])*progress))+match[2]);if(progress<1)frame=requestAnimationFrame(animate);};
+  frame=requestAnimationFrame(animate);return()=>cancelAnimationFrame(frame);
+ },[text]);
+ return <span aria-label={text}><span aria-hidden="true">{value}</span></span>;
 }

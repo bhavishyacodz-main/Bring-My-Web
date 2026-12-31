@@ -175,3 +175,39 @@ Apply the modular studio forms migration before enabling catalogue form
 submissions in a deployed environment. Arbitrary scripts, payments, file
 uploads, conditional logic and separate form-specific databases are not
 part of this release.
+
+### SDK V1.7 — commercial listings and additional widgets
+
+1. Open **Owner dashboard → Templates**, use the current SDK prompt, upload
+   the generated JSON (or supported HTML), and validate.
+2. Confirm the listing name, description, creator, category, and your right
+   to distribute its design and default images. Review the imported image
+   URLs and replace unavailable images with authorized public HTTPS images.
+3. Optionally set prices for the active publishing durations. Save privately.
+   Private entries remain visible in the owner library after a reload.
+4. Test the preview and editor, then select Publish template. The public
+   listing shows the creator, description, supported features, prices and
+   usage/support guidance. Publishing a listing does not publish a customer site.
+5. Use **Owner dashboard → Pricing** to change the price for an individual
+   listing and duration with an audit reason. Existing pending orders retain
+   their original price; future checkout uses the latest approved price.
+
+New imported sites bind to the listing ID when created. Older sites without
+that binding retain family pricing; do not guess which listing they use.
+Exact duplicate packages, duplicate listed names and slugs are blocked at
+publication. This does not identify visually similar or modified designs.
+Previously listed designs are grandfathered; old private designs must be
+resaved with a rights confirmation. Existing account limits still apply.
+
+Native menu items can declare up to eight variants and eight add-ons per item.
+A variant is a full item price; add-ons are supplementary. A cart line has one
+configuration per dish; remove it to change the choices. WhatsApp sends an order
+request, not a guaranteed order or payment. Tables, accessible tabs, named
+icons and numeric counters are also available through the declarative layout.
+No arbitrary scripts or external font resources are executed.
+
+Before enabling these changes on a hosted environment, apply the migration
+20261231211557_studio_listing_commercial_controls.sql along with earlier pending
+migrations. Verify real authentication, media replacement, customer checkout,
+affiliate attribution and publication in that environment. Confirm actual
+merchant terms, privacy disclosures and cookie requirements before live launch.
