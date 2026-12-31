@@ -48,7 +48,8 @@ describe("shared website enquiry workflow", () => {
     expect(migration).toContain("normalize_site_enquiry_phone(e.phone) = v_phone_digits");
     expect(migration).toContain("DROP FUNCTION IF EXISTS public.submit_public_site_enquiry");
     expect(publicRoute).toContain("p_submission_id: enquiry.submissionId");
-    expect(renderer).toContain("submissionId.current");
+    expect(renderer).toContain("submissionIds.current[storageKey]");
+    expect(renderer).toContain('formId ? ":"+formId : ""');
     expect(renderer).toContain("window.sessionStorage.setItem(storageKey, candidate)");
     expect(renderer).toContain("window.sessionStorage.setItem(storageKey, nextSubmissionId)");
     expect(renderer).toContain("submissionInFlight.current");
