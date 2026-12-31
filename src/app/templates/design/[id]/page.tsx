@@ -44,13 +44,15 @@ export default async function DesignDetail({
   const back=(await searchParams).returnTo;
   const gallery=typeof back==="string"&&back.startsWith("/templates?")?back:"/templates"
   const info = p.layout ? inspectLayout(p.layout) : null;
+  const formatPrice=(price:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(price);
+  const startingPrice=prices.length?Math.min(...prices.map(plan=>plan.priceInr)):null;
   return (
     <main className="bm-detail">
-      <Link href={gallery}>← Template Gallery</Link>
+      <Link className="bm-detail-back" href={gallery}>← All templates</Link>
       <header>
         <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link>
         <h1>{p.name}</h1>
-        <p>{p.description}</p><p className="bm-eyebrow">Created by {row.author_name}</p>
+        <p>{p.description}</p><div className="bm-detail-meta"><span>By {row.author_name}</span>{startingPrice!==null&&<span>From {formatPrice(startingPrice)}</span>}<span>Free to customize</span></div>
       </header>
       <TemplatePreviewFrame templateId={base.id} document={seed(p)} />
       <section>
@@ -74,19 +76,12 @@ export default async function DesignDetail({
                 ? "Layout, colours, sections, spacing and profile photo"
                 : p.labels.join(" · ")}
         </p>
-        <h2>Publishing plans</h2>
-        <p>
-          {prices
-            .map((t) => "₹" + t.priceInr + " for " + t.durationDays + " days")
-            .join(" · ") || "Prices unavailable"}
-        </p>
-        <p>
-          Editing is free.{" "}
-          {base.trial
-            ? "Trial eligibility is checked on your account."
-            : "Publishing requires a paid plan."}{" "}
-          No automatic renewal.
-        </p>
+      </section>
+      <section className="bm-pricing-detail" aria-labelledby="bm-publishing-title">
+        <h2 id="bm-publishing-title">Publishing plans</h2>
+        <p>Choose how long your website stays online. Customize and preview for free.</p>
+        {prices.length?<div className="bm-plan-grid">{prices.map(plan=><article className="bm-plan-card" key={plan.durationDays}><span>{plan.durationDays} days</span><strong>{formatPrice(plan.priceInr)}</strong><small>One-time payment</small><ul><li>{plan.limits.storageMb} MB storage</li><li>Shareable website link</li><li>Republish while active</li></ul></article>)}</div>:<p role="status">Prices are temporarily unavailable.</p>}
+        <p className="bm-plan-note">{base.trial?"Trial eligibility is checked on your account.":"Publishing requires a paid plan."} No automatic renewal.</p>
       </section>
       <section className="bm-detail-info"><h2>Template information</h2>
         <details open><summary>Included features</summary><ul><li>Responsive preview and visual customization</li>{p.layout&&<li>{1+(p.pages?.length??0)} page(s) · editable text and image slots</li>}{p.menu&&<li>Interactive product menu and WhatsApp order requests</li>}{p.forms&&<li>{p.forms.length} inquiry form(s), private response inbox</li>}</ul></details>
@@ -94,13 +89,14 @@ export default async function DesignDetail({
         <details><summary>Support and FAQ</summary><p>Preview the template before purchasing. You can change its content, photos and supported design settings in My Sites. Publishing access does not renew automatically. Review the account billing information before payment.</p></details>
       </section>
       <Related topic={topic} path={path}/>
-      <footer>
+      <footer className="bm-detail-purchase">
+        <div><strong>{startingPrice!==null?"From "+formatPrice(startingPrice):"Customize free"}</strong><small>{existing?"You already have a site in this template family.":"Pay only when ready to publish."}</small></div>
         {existing ? (
           <Link
             className="secondary-button"
             href={"/dashboard/sites/" + existing.id + "/edit"}
           >
-            Open existing {base.name} site
+            Open existing website
           </Link>
         ) : canCreateTemplate(instantPackage(base).manifest, versions) ? (
           <CreateSiteDialog

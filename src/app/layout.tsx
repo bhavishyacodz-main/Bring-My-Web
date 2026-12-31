@@ -3,6 +3,11 @@ import Script from "next/script";
 import type { ReactNode } from "react";
 import { ThemeInitializer } from "@/features/theme/theme-initializer";
 import "./globals.css";
+// Preview routes load renderers asynchronously. Keep their scoped SDK styles
+// in the initial stylesheet so direct navigation never shows bare controls.
+import "@/features/templates/instant/instant.css";
+import "@/features/designs/modules.css";
+import "@/features/designs/custom.css";
 
 export const metadata: Metadata = {
   title: {

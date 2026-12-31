@@ -53,9 +53,9 @@ export async function GET() {
         .order("created_at", { ascending: false }).limit(100),
     ]);
     if (planError || versionError) return NextResponse.json({ error: "Pricing history is temporarily unavailable." }, { status: 503 });
-    const { data: listings,error: listingError } = await service.from("studio_designs").select("id,package,price_overrides,listed");
+    const { data: listings,error: listingError } = await service.from("studio_designs").select("id,package,price_overrides,listed,created_at");
     if(listingError) return NextResponse.json({error:"Template pricing is unavailable. Apply the listing migration."},{status:503});
-    const custom=(listings??[]).flatMap(row=>(plans??[]).filter(p=>p.template_id==="tpl_"+String(row.package.base).replaceAll("-","_")+"_v1"&&p.is_active).map(p=>({...p,template_id:"studio_"+row.id,display_name:row.package.name+(row.listed?"":" · Private"),price_inr:row.price_overrides?.[String(p.duration_days)]??p.price_inr})));
+    const custom=(listings??[]).flatMap(row=>(plans??[]).filter(p=>p.template_id==="tpl_"+String(row.package.base).replaceAll("-","_")+"_v1"&&p.is_active).map(p=>({...p,template_id:"studio_"+row.id,display_name:row.package.name,listing_status:row.listed?"published":"private",listing_created_at:row.created_at,price_inr:row.price_overrides?.[String(p.duration_days)]??p.price_inr})));
     return NextResponse.json({ plans: [...(plans??[]),...custom], versions: versions ?? [] }, { headers: { "Cache-Control": "private,no-store" } });
   } catch {
     return NextResponse.json({ error: "Owner pricing service is not configured." }, { status: 503 });

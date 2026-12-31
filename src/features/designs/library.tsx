@@ -54,15 +54,16 @@ export function Library({
   const [customPrices,setCustomPrices]=useState<Record<string,string>>({});
   const [imageRightsConfirmed, setImageRightsConfirmed] = useState(false);
   const [tab, setTab] = useState("All");
+  const [versionSearch,setVersionSearch]=useState("");
   const [mode, setMode] = useState("SDK");
   const [mobile, setMobile] = useState(false);
   const [page,choosePage]=useState("home");
   const router = useRouter();
   const promptText =
     mode === "SDK" ? sdkPrompt : mode === "HTML" ? customPrompt : prompt;
-  const visible = rows.filter(
-    (r) => tab === "All" || (tab === "Published") === r.listed,
-  );
+  const visible = rows.filter(r=>(tab==="All"||(tab==="Published")===r.listed)&&r.package.name.toLowerCase().includes(versionSearch.trim().toLowerCase()));
+  const versionGroups=new Map<string,typeof rows>();
+  for(const row of visible)versionGroups.set(row.package.slug,[...(versionGroups.get(row.package.slug)??[]),row]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [ack, acknowledge] = useState(false);
   const [sections, setSections] = useState<ReturnType<typeof importSections>>(
@@ -471,7 +472,7 @@ export function Library({
                 Changing the category moves the listing. Its features stay the same; default
                 publishing durations follow the template family.
               </small>
-              {!spec.profile && (
+              {!spec.profile && !spec.colorPalettes && (
                 <label>
                   Theme
                   <select
@@ -517,13 +518,7 @@ export function Library({
                   />
                 </label>
               ))}
-              <Controls
-                spec={spec}
-                change={(next) => {
-                  show(next);
-                  write(pretty(next));
-                }}
-              />
+              {(spec.menu||spec.profile)&&<details className="bm-editor-group"><summary>{spec.menu?"Menu & ordering":"Résumé settings"}</summary><Controls spec={spec} change={modify}/></details>}
               <button
                 type="button"
                 onClick={() => {
@@ -790,59 +785,27 @@ export function Library({
         </div>
       )}
       <section>
-        <h2 id="bm-versions">Saved versions</h2>
-        {["All", "Private", "Published"].map((t) => (
-          <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t}
-          </button>
-        ))}
-        <p>
-          Publish a saved version to the gallery. To roll back, hide the current
-          listing and publish the earlier one. Changes above must be saved
-          first.
-        </p>
-        {visible.map((row) => (
-          <article key={row.id}>
-            <div>
-              <strong>{row.package.name}</strong> ·{" "}
-              {row.listed ? "In gallery" : "Private"}
-              <br />
-              {row.package.slug} · {formatIndiaTimestamp(row.created_at)}
-            </div>
-            <div>
-              <button
-                onClick={() => {
-                  load(pretty(row.package));
-                  setAuthor(row.author_name);setRightsConfirmed(row.rights_confirmed);setImageRightsConfirmed(row.rights_confirmed);setCustomPrices(Object.fromEntries(Object.entries(row.price_overrides??{}).map(([k,v])=>[k,String(v)])));
-                  remember({
-                    raw: pretty(row.package),
-                    id: row.id,
-                    listed: row.listed,
-                  });
-                  window.scrollTo(0, 0);
-                }}
-              >
-                Open
-              </button>
-              <button
-                className={row.listed ? "" : "bm-primary"}
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      (row.listed ? "Hide " : "Publish ") +
-                        row.package.name +
-                        "?",
-                    )
-                  )
-                    void send(row.listed ? "hide" : "list", row.id);
-                }}
-              >
-                {row.listed ? "Hide" : "Publish template"}
-              </button>
-            </div>
-          </article>
-        ))}
+        <h2 id="bm-versions">Saved templates</h2>
+        <div className="bm-version-toolbar">
+          <div role="group" aria-label="Template status">{["All","Private","Published"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
+          <label>Find a template<input type="search" placeholder="Search saved templates" value={versionSearch} onChange={e=>setVersionSearch(e.target.value)}/></label>
+        </div>
+        <p>Open a version to edit it. Hide the published version before publishing a replacement.</p>
+        {!versionGroups.size&&<p>No saved templates match.</p>}
+        {[...versionGroups.entries()].map(([slug,versions])=>{
+          const active=versions.find(r=>r.listed)??versions[0];
+          const older=versions.filter(r=>r.id!==active.id);
+          const renderVersion=(row:typeof active)=><div className="bm-version-row" key={row.id}>
+            <div><strong>{row.package.name}</strong> <span className="bm-version-state">{row.listed?"In gallery":"Private"}</span><small>{formatIndiaTimestamp(row.created_at)}{!row.rights_confirmed&&!row.listed?" · Rights confirmation needed":""}</small></div>
+            <div className="bm-version-actions"><button onClick={()=>{
+              load(pretty(row.package));
+              setAuthor(row.author_name);setRightsConfirmed(row.rights_confirmed);setImageRightsConfirmed(row.rights_confirmed);setCustomPrices(Object.fromEntries(Object.entries(row.price_overrides??{}).map(([k,v])=>[k,String(v)])));
+              remember({raw:pretty(row.package),id:row.id,listed:row.listed});window.scrollTo(0,0);
+            }}>Open</button>
+            <button className={row.listed?"":"bm-primary"} disabled={busy||(!row.listed&&!row.rights_confirmed)} onClick={()=>{if(window.confirm((row.listed?"Hide ":"Publish ")+row.package.name+"?"))void send(row.listed?"hide":"list",row.id);}}>{row.listed?"Hide":"Publish template"}</button></div>
+          </div>;
+          return <article key={slug} className="bm-version-group">{renderVersion(active)}{older.length>0&&<details><summary>{older.length} other saved {older.length===1?"version":"versions"}</summary>{older.map(renderVersion)}</details>}</article>;
+        })}
       </section>
     </div>
   );

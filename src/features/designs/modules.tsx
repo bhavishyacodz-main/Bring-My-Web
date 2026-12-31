@@ -188,7 +188,7 @@ export function MenuPage({
       </header>
       {open && (
         <div className="menu-sheet">
-          <h2>{p.details}</h2>
+          <h2 className={embedded?"bm-menu-title-sr":undefined}>{p.details}</h2>
           {design?.categoryFilter && categories.length > 1 && (
             <nav className="bm-menu-filters" aria-label="Menu categories">
               <button

@@ -116,3 +116,26 @@
 .bm-quick details[open] .primary-button{white-space:normal;overflow-wrap:anywhere}
 .customer-catalogue-shell .customer-template-grid{align-items:start}
 @media(min-width:1040px){.customer-catalogue-shell .customer-template-card:only-child .customer-template-card-copy{padding:24px}}
+
+/* Template listing: compact pricing and accessible sticky action. */
+.bm-detail-back{display:inline-flex;align-items:center;min-height:44px;color:var(--ui-text);font-weight:650;text-decoration:none;font-size:14px;}
+.bm-detail-back:hover{text-decoration:underline;}
+.bm-detail>header{margin:18px 0 28px!important;}
+.bm-detail>header>p{color:var(--ui-muted);font-size:16px;max-width:700px;line-height:1.65;}
+.bm-detail-meta{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:18px 0;}
+.bm-detail-meta span{border:1px solid var(--ui-border);background:var(--ui-surface);color:var(--ui-text);padding:7px 10px;border-radius:999px;font-size:12px;font-weight:600;}
+.bm-detail h2:not(.customer-template-preview *){font-size:23px;line-height:1.25;letter-spacing:-.03em;margin:0 0 10px;}
+.bm-detail .bm-pricing-detail{border-top:1px solid var(--ui-border);}
+.bm-pricing-detail>p{color:var(--ui-muted);margin:0 0 16px;}
+.bm-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;}
+.bm-plan-card{display:grid;gap:6px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:14px;padding:20px;align-content:start;}
+.bm-plan-card>span{font-size:14px;font-weight:650;}
+.bm-plan-card>strong{font-size:32px;line-height:1.2;letter-spacing:-.035em;}
+.bm-plan-card>small{color:var(--ui-muted);}
+.bm-plan-card>ul{padding-left:18px;margin:10px 0 0;font-size:13px;}
+.bm-pricing-detail .bm-plan-note{margin:14px 0 0;font-size:13px;}
+.bm-detail>footer.bm-detail-purchase{justify-content:space-between;align-items:center;gap:12px;padding:12px 16px max(12px,env(safe-area-inset-bottom));border:1px solid var(--ui-border);border-radius:14px 14px 0 0;box-shadow:0 -5px 25px #00000009;}
+.bm-detail-purchase>div:first-child{display:grid;gap:4px;min-width:0;}
+.bm-detail-purchase>div:first-child>small{color:var(--ui-muted);font-size:11px;line-height:1.4;}
+.bm-detail-purchase :is(button,a){min-height:44px;text-align:center;}
+@media(max-width:480px){.bm-detail>footer.bm-detail-purchase{padding:10px;gap:8px;}.bm-detail-purchase>div:first-child>small{max-width:165px;}.bm-detail-purchase :is(button,a){font-size:12px;}.bm-detail>header>p{font-size:14px;}.bm-plan-card{padding:16px;}}

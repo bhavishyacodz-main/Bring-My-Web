@@ -364,3 +364,24 @@
 .bm-menu .dish-options select{max-width:100%;color:var(--card-ink);background:var(--card);border:1px solid currentColor;border-radius:8px;padding:7px}
 .bm-menu .dish-options fieldset{border:1px solid color-mix(in srgb,var(--card-ink),transparent 75%);border-radius:8px;padding:8px;display:grid;gap:6px}
 .bm-menu .dish-options input[type=checkbox]{width:auto}
+
+/* Compact, responsive catalogue cards in all previews and public sites. */
+.bm-menu-embedded {padding:clamp(8px,2cqw,22px);background:transparent;}
+.bm-menu-embedded .menu-sheet {padding:0;background:transparent;}
+.bm-menu.bm-menu-embedded.bm-menu-palette .menu-sheet {background:transparent;}
+.bm-menu .dish {align-items:flex-start;}
+.bm-menu .dish .bm-dish-photo {display:block;max-width:100%;object-fit:cover;}
+.bm-menu-grid .dish .bm-dish-photo {height:auto;width:100%;aspect-ratio:4/3;}
+.bm-menu .bm-dish-copy > strong {display:block;font-size:1.05em;line-height:1.35;}
+.bm-menu .bm-dish-badge {width:fit-content;max-width:100%;padding:3px 8px;border-radius:20px;background:color-mix(in srgb,var(--card-ink) 8%,var(--card));color:var(--card-ink);}
+.bm-menu .dish-options select {margin:4px 0 0;min-height:42px;width:100%;}
+.bm-menu .dish-options label {margin:0;}
+.bm-menu .dish-options fieldset {margin:0;}
+.bm-menu .dish-options input[type=checkbox] {display:inline-block;min-width:18px;height:18px;margin:0;accent-color:var(--tone);}
+.bm-menu .dish-count {margin-top:6px;}
+.bm-menu .dish-count button {min-height:42px;}
+.bm-menu button:focus-visible {outline:2px solid currentColor;outline-offset:2px;}
+.bm-menu-embedded>header {background:transparent;border-radius:0;padding:0;display:flex;justify-content:flex-start;flex-wrap:wrap;gap:8px;}
+.bm-menu-embedded>header button {background:var(--tone);color:var(--button-ink);margin:0;min-height:44px;}
+.bm-menu-embedded .menu-sheet {margin-top:12px;}
+.bm-menu-title-sr {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;}

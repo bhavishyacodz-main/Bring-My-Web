@@ -112,3 +112,23 @@
 .bm-custom .bm-table-scroll{max-width:100%;overflow-x:auto}
 .bm-custom table{border-collapse:collapse;width:100%;text-align:left}
 .bm-custom :is(th,td){padding:8px;border:1px solid var(--border,#bbb)}
+
+/* The website palette, not the platform theme, owns the preview. */
+.bm-custom :is(h1,h2,h3,h4) { color: inherit; }
+.bm-custom .bm-native { text-align:left; }
+.bm-custom .bm-native form {
+  display:grid; gap:16px; margin:0 auto; padding:0; border:0;
+  width:100%; max-width:650px; text-align:left;
+}
+.bm-custom .bm-native form h2 {margin:0; color:inherit; font:700 1.3em/1.25 system-ui;}
+.bm-custom .bm-native form label {display:block; margin:0; font:600 .9em/1.5 system-ui; color:inherit;}
+.bm-custom .bm-native form :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+  display:block; width:100%; min-height:44px; padding:11px 12px; margin:6px 0 0;
+  border:1px solid var(--border,#9ca3af); border-radius:10px; background:var(--surface,#fff);
+  color:var(--text,#172233); font:inherit; box-sizing:border-box;
+}
+.bm-custom .bm-native form :is(input[type=checkbox],input[type=radio]) {width:18px;height:18px;vertical-align:middle;margin:0 6px 0 0;accent-color:var(--accent);}
+.bm-custom .bm-native form fieldset {margin:0;padding:12px;display:grid;gap:10px;}
+.bm-custom .bm-native form button {justify-self:start; min-height:44px; padding:12px 20px; margin:0; border:0; border-radius:11px; background:var(--accent);color:var(--accent-text,#fff);font:600 15px system-ui;cursor:pointer;}
+.bm-custom .bm-native form :is(input,textarea,select,button):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.bm-custom .bm-native form > p[role=status]:empty {display:none;}

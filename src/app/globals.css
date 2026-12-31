@@ -1448,7 +1448,7 @@ body { background: var(--lp-bg); color: var(--lp-text); }
 :root[data-theme="light"] .bmw-editor-recovery--stale { background:#fffaeb;color:#7a2e0e; }
 
 
-body:has(.lp-shell) @media(max-width:520px) { }
+
 
 
 .bmw-media-field-thumbnail { width: 88px; height: 64px; flex: 0 0 88px; object-fit: contain; border: 1px solid var(--ui-border,#cbd5e1); border-radius: 8px; background: var(--ui-surface,#fff); }
@@ -1738,7 +1738,7 @@ body:has(.published-site-shell) .workspace-sign-out-form { flex: 0 0 auto; margi
   color-scheme: dark;
 }
 :root[data-theme] body { background: var(--ui-background); color: var(--ui-text); }
-:root[data-theme] :is(h1,h2,h3,h4,h5,h6):not(.easy-editing__render *):not(.customer-template-preview-document *, .cl-site *, .ix *) { color: var(--ui-text); }
+:root[data-theme] :is(h1,h2,h3,h4,h5,h6):not(.easy-editing__render *):not(.customer-template-preview-document *, .cl-site *, .ix *, .bm-custom *, .bm-menu *, .bm-cv *) { color: var(--ui-text); }
 :root[data-theme] :is(.intro,.auth-intro,.field-hint,.dashboard-note,.auth-switch) { color: var(--ui-muted); }
 :root[data-theme] .auth-panel {
   border-color: var(--ui-border);
@@ -1988,8 +1988,7 @@ body:has(.published-site-shell) .workspace-sign-out-form { flex: 0 0 auto; margi
 :root[data-theme] .easy-editing__render,
 :root[data-theme] .customer-template-preview-document { color-scheme: light; }
 
-:root[data-theme] :root[data-theme] @media(max-width:760px) {
-  body:has(.workspace-shell-light .workspace-rail-links) }
+
 
 
 /* Remaining catalogue/detail and pricing text surfaces. */
@@ -2140,7 +2139,7 @@ body:has(.published-site-shell) .workspace-sign-out-form { flex: 0 0 auto; margi
 :root[data-theme="light"] .workspace-shell-light :is(a,button,input,select,textarea):focus-visible {
   outline:2px solid #4f46e5;outline-offset:3px;
 }
-:root[data-theme="dark"] :root[data-theme="light"] /* The workspace toggle must remain readable above mobile safe areas and page content. */
+/* The workspace toggle must remain readable above mobile safe areas and page content. */
 @media (max-width:640px) {
   .workspace-shell-light .workspace-rail { min-width:0; }
   .workspace-shell-light .workspace-rail-links { min-width:0;max-width:100%;overflow-x:auto; }
@@ -2150,7 +2149,7 @@ body:has(.published-site-shell) .workspace-sign-out-form { flex: 0 0 auto; margi
   .workspace-shell-light .sites-sort { min-width:0; }
   .workspace-shell-light .billing-history-table-wrap { max-width:100%; }
 }
-\n
+
 /* Keep account actions reachable on mobile, where the desktop rail footer is hidden. */
 .workspace-mobile-account { display: none; }
 @media (max-width: 760px) {
