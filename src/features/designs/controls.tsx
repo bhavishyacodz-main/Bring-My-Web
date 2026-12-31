@@ -1,5 +1,13 @@
 "use client";
-import { layouts, type Package } from "./package";
+import { useState } from "react";
+import {
+  layouts,
+  menuLayouts,
+  palettes,
+  withDishIds,
+  type MenuDesign,
+  type Package,
+} from "./package";
 import "./modules.css";
 function move<T>(list: T[], index: number, by: number) {
   const copy = [...list];
@@ -58,12 +66,22 @@ function field(
 export function Controls({
   spec,
   change,
+  photos,
 }: {
   spec: Package;
   change: (p: Package) => void;
+  photos?: {
+    urls: Record<string, string>;
+    ids: string[];
+    busy: boolean;
+    upload: (id: string, file: File) => void;
+    remove: (id: string) => void;
+  };
 }) {
+  const [query, setQuery] = useState("");
+  const [activeItem, setActiveItem] = useState<string | null>(null);
   const a = spec.profile,
-    m = spec.menu;
+    m = spec.menu ? withDishIds(spec.menu) : undefined;
   if (a) {
     const sections = a.sections;
     const set = (sections: typeof a.sections) =>
@@ -165,8 +183,77 @@ export function Controls({
   if (!m) return null;
   const set = (items: typeof m.items) =>
     change({ ...spec, menu: { ...m, items } });
+  const design: MenuDesign = m.design ?? { layout: "list" };
+  const style = (patch: Partial<MenuDesign>) =>
+    change({ ...spec, menu: { ...m, design: { ...design, ...patch } } });
   return (
     <div className="bm-controls">
+      <details className="bm-menu-settings">
+        <summary>Menu appearance</summary>
+        <label>
+          Card layout
+          <select
+            value={design.layout}
+            onChange={(e) =>
+              style({ layout: e.target.value as MenuDesign["layout"] })
+            }
+          >
+            {menuLayouts.map((layout) => (
+              <option key={layout} value={layout}>
+                {layout === "grid"
+                  ? "Photo grid"
+                  : layout === "compact"
+                    ? "Compact list"
+                    : "Classic list"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Button colour
+          <input
+            type="color"
+            value={
+              design.accent ?? palettes[spec.theme as keyof typeof palettes][0]
+            }
+            onChange={(e) => style({ accent: e.target.value })}
+          />
+        </label>
+        <label>
+          Card colour
+          <input
+            type="color"
+            value={design.surface ?? "#ffffff"}
+            onChange={(e) => style({ surface: e.target.value })}
+          />
+        </label>
+        <label>
+          Rounded corners
+          <input
+            type="range"
+            min="0"
+            max="32"
+            value={design.radius ?? 16}
+            onChange={(e) => style({ radius: Number(e.target.value) })}
+          />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={!!design.initialOpen}
+            onChange={(e) => style({ initialOpen: e.target.checked })}
+          />
+          Show menu immediately
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={!!design.categoryFilter}
+            onChange={(e) => style({ categoryFilter: e.target.checked })}
+          />
+          Category filters
+        </label>
+      </details>
       <h3>Ordering options</h3>
       {(["table", "delivery"] as const).map((k) => (
         <label key={k}>
@@ -181,11 +268,44 @@ export function Controls({
           {k === "table" ? "At a table" : "Home delivery"}
         </label>
       ))}
+      <label>
+        Find an item
+        <input
+          type="search"
+          placeholder="Search by name or category"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setActiveItem(null);
+          }}
+        />
+      </label>
+      {query.trim() &&
+        !activeItem &&
+        !m.items.some((item) =>
+          [item.name, item.category].some((v) =>
+            v.toLowerCase().includes(query.trim().toLowerCase()),
+          ),
+        ) && <p>No matching items.</p>}
       {m.items.map((item, i) => {
+        if (
+          query.trim() &&
+          activeItem !== item.id &&
+          ![item.name, item.category].some((v) =>
+            v.toLowerCase().includes(query.trim().toLowerCase()),
+          )
+        )
+          return null;
         const update = (patch: Partial<typeof item>) =>
           set(m.items.map((o, j) => (i === j ? { ...item, ...patch } : o)));
         return (
-          <details key={i}>
+          <details
+            key={item.id}
+            onToggle={(e) => {
+              if (e.currentTarget.open) setActiveItem(item.id ?? null);
+              else setActiveItem((old) => (old === item.id ? null : old));
+            }}
+          >
             <summary>
               {item.name || "New item"} · ₹{item.price}
               {!item.available ? " · Sold out" : ""}
@@ -196,6 +316,44 @@ export function Controls({
             {field("Item", item.name, 80, (name) => update({ name }))}
             {field("Description", item.description, 200, (description) =>
               update({ description }),
+            )}
+            {field("Badge (optional)", item.badge ?? "", 32, (badge) =>
+              update({ badge }),
+            )}
+            {photos && item.id && (
+              <div className="bm-dish-editor-photo">
+                {photos.urls[item.id] && (
+                  <div
+                    role="img"
+                    aria-label={item.name + " photo"}
+                    style={{
+                      backgroundImage: 'url("' + photos.urls[item.id] + '")',
+                    }}
+                  />
+                )}
+                <label>
+                  Product photo (optional)
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={photos.busy}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) photos.upload(item.id!, file);
+                    }}
+                  />
+                </label>
+                {photos.ids.includes(item.id) && (
+                  <button
+                    type="button"
+                    disabled={photos.busy}
+                    onClick={() => photos.remove(item.id!)}
+                  >
+                    Remove product photo
+                  </button>
+                )}
+              </div>
             )}
             <label>
               Price in rupees
@@ -222,25 +380,31 @@ export function Controls({
               />{" "}
               Available
             </label>
-            {order(m.items, i, set, 1)}
+            {!query.trim() && order(m.items, i, set, 1)}
           </details>
         );
       })}
       <button
         type="button"
         disabled={m.items.length >= 80}
-        onClick={() =>
+        onClick={() => {
+          setQuery("");
           set([
             ...m.items,
             {
+              id:
+                "item-" +
+                Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+                  n.toString(16).padStart(2, "0"),
+                ).join(""),
               category: m.items.at(-1)?.category ?? "",
               name: "",
               price: 0,
               description: "",
               available: true,
             },
-          ])
-        }
+          ]);
+        }}
       >
         Add item
       </button>

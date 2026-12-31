@@ -64,14 +64,39 @@ export function MenuPage({
   live,
   m,
   theme,
-}: Props & { m: Menu; theme: string; embedded?: boolean }) {
-  const [open, toggle] = useState(false),
+  photos = {},
+}: Props & {
+  m: Menu;
+  theme: string;
+  embedded?: boolean;
+  photos?: Record<string, string>;
+}) {
+  const [open, toggle] = useState(!!m.design?.initialOpen),
+    [categoryFilter, filterCategory] = useState<string | null>(null),
     [cart, set] = useState<Record<number, number>>({}),
     [delivery, change] = useState(!m.table),
     [review, show] = useState(""),
     [url, qr] = useState("");
   const code = useRef<HTMLCanvasElement>(null);
   const colors = palettes[theme as keyof typeof palettes];
+  const design = m.design;
+  const tone = design?.accent ?? colors[0];
+  const surface = design?.surface ?? "#ffffff";
+  const ink = (hex: string) => {
+    const rgb = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 > 0.179
+      ? "#000000"
+      : "#ffffff";
+  };
+  const categories = Array.from(
+    new Set(
+      m.items
+        .filter((d) => d.name.trim() && d.price > 0)
+        .map((d) => d.category),
+    ),
+  );
   const selected = m.items.flatMap((d, i) =>
     cart[i] && d.available && d.name.trim() && d.price > 0
       ? [{ ...d, count: cart[i] }]
@@ -88,9 +113,20 @@ export function MenuPage({
   };
   return (
     <article
-      className="bm-menu"
+      className={
+        "bm-menu bm-menu-" +
+        (design?.layout ?? "list") +
+        (embedded ? " bm-menu-embedded" : "")
+      }
       style={
-        { "--tone": colors[0], "--wash": colors[1] } as React.CSSProperties
+        {
+          "--tone": tone,
+          "--wash": colors[1],
+          "--card": surface,
+          "--card-ink": ink(surface),
+          "--button-ink": ink(tone),
+          "--dish-radius": (design?.radius ?? 16) + "px",
+        } as React.CSSProperties
       }
     >
       <header
@@ -98,7 +134,8 @@ export function MenuPage({
           image
             ? {
                 backgroundImage:
-                  'linear-gradient(#0005,#000b),url("' + image + '")',
+                  'linear-gradient(#0008,#000c),url("' + image + '")',
+                color: "#ffffff",
               }
             : {}
         }
@@ -145,47 +182,91 @@ export function MenuPage({
       {open && (
         <div className="menu-sheet">
           <h2>{p.details}</h2>
-          {Array.from(new Set(m.items.map((d) => d.category))).map(
-            (category) => (
-              <section key={category}>
-                <h3>{category}</h3>
-                {m.items.map((d, i) =>
-                  d.category === category && d.name.trim() && d.price > 0 ? (
-                    <div className="dish" key={i}>
-                      <div>
-                        <strong>{d.name}</strong>
-                        <p>{d.description}</p>₹{d.price}
-                      </div>
-                      {d.available ? (
-                        <div className="dish-count">
-                          {!!cart[i] && (
-                            <>
-                              <button
-                                aria-label={"Remove " + d.name}
-                                onClick={() => adjust(i, -1)}
-                              >
-                                −
-                              </button>
-                              {cart[i]}
-                            </>
-                          )}
-                          <button
-                            disabled={cart[i] === 99}
-                            aria-label={"Add " + d.name}
-                            onClick={() => adjust(i, 1)}
-                          >
-                            {cart[i] ? "+" : "Add"}
-                          </button>
-                        </div>
-                      ) : (
-                        <small>Sold out</small>
-                      )}
-                    </div>
-                  ) : null,
-                )}
-              </section>
-            ),
+          {design?.categoryFilter && categories.length > 1 && (
+            <nav className="bm-menu-filters" aria-label="Menu categories">
+              <button
+                type="button"
+                aria-pressed={categoryFilter === null}
+                onClick={() => filterCategory(null)}
+              >
+                All
+              </button>
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  aria-pressed={categoryFilter === category}
+                  onClick={() => filterCategory(category)}
+                >
+                  {category || "Other"}
+                </button>
+              ))}
+            </nav>
           )}
+          {categories
+            .filter(
+              (category) =>
+                !design?.categoryFilter ||
+                categoryFilter === null ||
+                category === categoryFilter,
+            )
+            .map((category) => (
+              <section key={category}>
+                <h3>{category || "Menu"}</h3>
+                <div className="bm-dish-grid">
+                  {m.items.map((d, i) =>
+                    d.category === category && d.name.trim() && d.price > 0 ? (
+                      <div className="dish" key={d.id ?? i}>
+                        {d.id &&
+                          Object.hasOwn(photos, d.id) &&
+                          photos[d.id] && (
+                            <div
+                              role="img"
+                              aria-label={d.name + " photo"}
+                              className="bm-dish-photo"
+                              style={{
+                                backgroundImage: 'url("' + photos[d.id] + '")',
+                              }}
+                            />
+                          )}
+                        <div className="bm-dish-copy">
+                          {d.badge && (
+                            <small className="bm-dish-badge">{d.badge}</small>
+                          )}
+                          <strong>{d.name}</strong>
+                          <p>{d.description}</p>
+                          <b>₹{d.price}</b>
+                        </div>
+                        {d.available ? (
+                          <div className="dish-count">
+                            {!!cart[i] && (
+                              <>
+                                <button
+                                  aria-label={"Remove " + d.name}
+                                  onClick={() => adjust(i, -1)}
+                                >
+                                  −
+                                </button>
+                                {cart[i]}
+                              </>
+                            )}
+                            <button
+                              disabled={cart[i] === 99}
+                              aria-label={"Add " + d.name}
+                              onClick={() => adjust(i, 1)}
+                            >
+                              {cart[i] ? "+" : "Add"}
+                            </button>
+                          </div>
+                        ) : (
+                          <small>Sold out</small>
+                        )}
+                      </div>
+                    ) : null,
+                  )}
+                </div>
+              </section>
+            ))}
           {!!total && (
             <form
               onChange={() => show("")}

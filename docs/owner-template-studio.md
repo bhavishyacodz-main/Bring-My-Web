@@ -111,3 +111,15 @@ sticky positioning, constrained z-index and blur, but never fixed overlays or
 arbitrary scripts. Test external links on a published test site; preview suppresses
 external navigation. HTML adaptation still omits source links. Multi-page routing,
 native per-dish photos, uploaded font files and advanced JS widgets are not included.
+
+### SDK V1.2 — native product catalogue
+
+The optional menu design object controls list, grid or compact cards; button and
+card colours, corner radius, initial menu visibility and category filters. Each
+item can have an optional text badge and stable ID. Existing packages are accepted;
+legacy dishes acquire deterministic IDs during loading. The customer's Menu panel
+allows individual product photos, editing, reordering and removal. Photos are
+site-owned assets (subject to existing storage limits), not downloadable gallery
+package assets. Removing a product also removes its photo reference from the draft.
+The cart and WhatsApp confirmation are unchanged. Owner template package previews
+have no uploaded customer photos. No new database migration is required.

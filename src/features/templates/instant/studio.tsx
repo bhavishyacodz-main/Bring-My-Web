@@ -6,7 +6,7 @@ import { keys, type Design } from "./model";
 import { InstantPage } from "./page";
 import { LayoutFields } from "../../designs/custom";
 import { inspectLayout, missingLayoutField } from "../../designs/layout";
-import { studioMedia, withStudioPhoto } from "../../designs/media";
+import { studioMedia, withStudioPhoto, studioMenuMedia, withMenuPhoto, retainMenuPhotos } from "../../designs/media";
 import { Controls } from "../../designs/controls";
 import "./panel.css";
 import { BirthdayFields } from "./birthday-fields";
@@ -324,13 +324,17 @@ export function InstantStudio({
                     (spec.profile && panel === "Design")) && (
                     <Controls
                       spec={spec}
+                      photos={spec.menu ? {
+                        urls:Object.fromEntries(Object.entries(studioMenuMedia(doc)).map(([id,assetId])=>[id,images[assetId]??assets[assetId]??""])),
+                        ids:Object.keys(studioMenuMedia(doc)),
+                        busy,
+                        upload:(id,file)=>void uploadPhoto(file,assetId=>{update(prev=>snapshot(prev,d.slug)?.menu?.items.some(item=>item.id===id)?withMenuPhoto(prev,id,assetId):prev);report("");}),
+                        remove:id=>{update(prev=>withMenuPhoto(prev,id,""));report("");}
+                      } : undefined}
                       change={(next) => {
-                        update({
-                          ...doc,
-                          metadata: {
-                            ...doc.metadata,
-                            studio: JSON.parse(JSON.stringify(next)),
-                          },
+                        update(prev=>{
+                          const updated={...prev,metadata:{...prev.metadata,studio:JSON.parse(JSON.stringify(next))}};
+                          return next.menu?retainMenuPhotos(updated,next.menu.items.flatMap(item=>item.id?[item.id]:[])):updated;
                         });
                         report("");
                       }}

@@ -30,13 +30,37 @@ export type Profile = {
   sections: { title: string; entries: Entry[] }[];
 };
 export type Dish = {
+  id?: string;
+  badge?: string;
   category: string;
   name: string;
   description: string;
   price: number;
   available: boolean;
 };
-export type Menu = { table: boolean; delivery: boolean; items: Dish[] };
+export const menuLayouts = ["list", "grid", "compact"] as const;
+export type MenuDesign = {
+  layout: typeof menuLayouts[number];
+  accent?: string;
+  surface?: string;
+  radius?: number;
+  initialOpen?: boolean;
+  categoryFilter?: boolean;
+};
+export type Menu = { table: boolean; delivery: boolean; items: Dish[]; design?: MenuDesign };
+// Deterministic legacy conversion: preserve IDs across edits and never generate
+// random IDs during server rendering. New entries receive IDs on user action.
+export function withDishIds(menu: Menu): Menu {
+  const used = new Set(menu.items.flatMap(item=>item.id ? [item.id] : []));
+  return {...menu,items:menu.items.map((item,i)=>{
+    if(item.id) return item;
+    let n=i+1;
+    while(used.has("dish-"+n)) n++;
+    const id="dish-"+n;
+    used.add(id);
+    return {...item,id};
+  })};
+}
 export type Package = {
   topic?: Topic;
   profile?: Profile;
@@ -244,7 +268,16 @@ export function parsePackage(input: unknown): Package {
   }
   if (menu) {
     const m = p.menu;
-    record(m, ["table", "delivery", "items"]);
+    record(m, ["table", "delivery", "items","design"]);
+    if(m?.design !== undefined){
+      const d=m.design;
+      record(d,["layout","accent","surface","radius","initialOpen","categoryFilter"]);
+      check(menuLayouts.includes(d.layout),"Choose list, grid or compact menu layout");
+      for(const c of [d.accent,d.surface]) check(c===undefined || (typeof c==="string" && /^#[0-9a-f]{6}$/i.test(c)),"Use six-digit hex menu colours");
+      check(d.radius===undefined || Number.isInteger(d.radius) && d.radius>=0 && d.radius<=32,"Menu radius must be 0–32");
+      check(d.initialOpen===undefined || typeof d.initialOpen==="boolean","Invalid menu opening setting");
+      check(d.categoryFilter===undefined || typeof d.categoryFilter==="boolean","Invalid category filter setting");
+    }
     check(
       m &&
         typeof m.table === "boolean" &&
@@ -256,8 +289,14 @@ export function parsePackage(input: unknown): Package {
       Array.isArray(m.items) && m.items.length >= 1 && m.items.length <= 80,
       "Add 1–80 menu items",
     );
+    const dishIds=new Set<string>();
     for (const item of m.items) {
-      record(item, ["category", "name", "description", "price", "available"]);
+      record(item, ["category", "name", "description", "price", "available","id","badge"]);
+      if(item.id!==undefined){
+        check(typeof item.id==="string" && /^[a-z][a-z0-9-]{0,39}$/.test(item.id) && !dishIds.has(item.id),"Use unique item IDs");
+        dishIds.add(item.id);
+      }
+      if(item.badge!==undefined)str(item.badge,32,"Item badge",true);
       str(item.category, 48, "Category", true);
       str(item.name, 80, "Item", true);
       str(item.description, 200, "Description", true);
@@ -273,6 +312,7 @@ export function parsePackage(input: unknown): Package {
   return p;
 }
 export function seed(p: Package): SiteDocument {
+  if(p.menu) p={...p,menu:withDishIds(p.menu)};
   const d = designFor(p.base)!;
   const doc = documentFor({ ...d, sample: p.content }, true);
   doc.metadata.studio = JSON.parse(
@@ -299,7 +339,7 @@ export function seed(p: Package): SiteDocument {
 export function snapshot(doc: SiteDocument, slug: string) {
   try {
     const p = parsePackage(doc.metadata?.studio);
-    return p.base === slug ? p : undefined;
+    return p.base === slug ? (p.menu ? {...p,menu:withDishIds(p.menu)} : p) : undefined;
   } catch {
     return undefined;
   }
