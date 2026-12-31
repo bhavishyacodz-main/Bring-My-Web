@@ -81,12 +81,21 @@ export function BirthdayPage({doc,assets={},editorPreview=false}:{doc:SiteDocume
   const b = readBirthday(doc);
   const jumpId = useId();
   const [opened,setOpened] = useState(editorPreview);
+  const [opening,setOpening] = useState(false);
+  const introTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(()=>()=>{if(introTimer.current) clearTimeout(introTimer.current);},[]);
   const [burst,setBurst] = useState(0);
   const [revealed,setRevealed] = useState<string[]>([]);
   const [photo,setPhoto] = useState<null | { src:string; caption:string }>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(()=>{ if(photo && dialog.current && !dialog.current.open) dialog.current.showModal(); },[photo]);
   const celebrate = ()=>setBurst(n=>n+1);
+  function openGift() {
+    if(opening) return;
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setOpened(true);celebrate();return;}
+    setOpening(true);
+    introTimer.current = setTimeout(()=>{setOpened(true);setOpening(false);celebrate();},450);
+  }
   const intro = b.intro && !opened;
   const title = b.heading || "Happy Birthday!";
   return <article className="bday" data-birthday-theme={b.theme}>
@@ -95,8 +104,8 @@ export function BirthdayPage({doc,assets={},editorPreview=false}:{doc:SiteDocume
       <span className="bday-kicker"><Gift size={15}/> A birthday surprise</span>
       <h1>{b.recipient ? <>A special delivery for <em>{b.recipient}</em></> : title}</h1>
       <p>Something lovely is waiting inside.</p>
-      <button className="bday-envelope" type="button" aria-label="Open your gift" onClick={()=>{setOpened(true);celebrate();}}><span className="bday-flap"/><span className="bday-seal"><Heart fill="currentColor" size={24}/></span><span className="bday-address">{b.recipient ? "For "+b.recipient : "Just for you"}</span></button>
-      <button type="button" onClick={()=>{setOpened(true);celebrate();}}>Open your surprise <Sparkles size={17}/></button>
+      <button className={"bday-envelope"+(opening?" is-opening":"")} type="button" aria-label="Open your gift" disabled={opening} onClick={openGift}><span className="bday-flap"/><span className="bday-seal"><Heart fill="currentColor" size={24}/></span><span className="bday-address">{b.recipient ? "For "+b.recipient : "Just for you"}</span></button>
+      <button type="button" disabled={opening} onClick={openGift}>Open your surprise <Sparkles size={17}/></button>
     </div> : <>
       <header className="bday-hero">
         {b.music && <BirthdayMusic/>}

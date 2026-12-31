@@ -14,9 +14,11 @@
 .bday-intro{min-height:min(740px,92vh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:clamp(20px,5cqw,60px)}
 .bday-intro h1{max-width:760px}.bday-intro em{color:var(--ink);font-style:italic}
 .bday-kicker{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;padding:9px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--ink);margin-bottom:14px}
-.bday .bday-envelope{position:relative;display:block;width:min(310px,88%);aspect-ratio:1.5;background:var(--envelope);border-radius:17px;border:1px solid var(--border);box-shadow:0 24px 46px #331d3340;margin:12px 0 20px;padding:0;color:var(--ink);animation:bday-float 3.6s ease-in-out infinite}
-.bday-flap{position:absolute;inset:0 0 auto;height:62%;background:var(--flap);clip-path:polygon(0 0,100% 0,50% 100%);border-radius:16px 16px 0 0}
+.bday .bday-envelope{position:relative;display:block;width:min(310px,88%);aspect-ratio:1.5;background:var(--envelope);border-radius:17px;border:1px solid var(--border);box-shadow:0 24px 46px #331d3340;margin:12px 0 20px;padding:0;color:var(--ink)}
+.bday-flap{position:absolute;inset:0 0 auto;height:62%;background:var(--flap);clip-path:polygon(0 0,100% 0,50% 100%);border-radius:16px 16px 0 0;transform-origin:top center;transition:transform .45s ease;}
 .bday-seal{position:absolute;top:47%;left:50%;translate:-50% -10%;display:grid;place-items:center;background:var(--accent);color:white;width:52px;height:52px;border-radius:50%;box-shadow:0 4px 12px #0004,inset 0 0 0 3px #ffffff50}
+.bday-envelope.is-opening .bday-flap{transform:rotateX(170deg)}
+.bday-envelope.is-opening .bday-seal{opacity:0;transition:opacity .25s}
 .bday-address{position:absolute;inset:auto 10px 8%;font:italic 20px Georgia;color:var(--ink)}
 .bday-hero{padding:clamp(44px,7cqw,92px) 18px 35px;position:relative}
 .bday-hero p{max-width:540px;margin:18px auto;font-size:clamp(15px,2.7cqw,20px)}
