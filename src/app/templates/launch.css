@@ -29,3 +29,15 @@
  .gallery-showcase {padding:14px}
  .gallery-chrome {padding:7px 10px}
 }
+.bm-detail{max-width:1100px;margin:auto;padding:clamp(16px,4vw,48px);color:var(--ui-text);overflow-wrap:anywhere}
+.bm-detail header:not(.customer-template-preview *){margin:32px 0}
+.bm-detail>header h1{font-size:clamp(32px,5vw,62px);line-height:1.1;letter-spacing:-.05em;margin:8px 0}
+.bm-detail>header small{color:var(--ui-muted);text-transform:uppercase;letter-spacing:.12em}
+.bm-detail>section:not(.customer-template-preview){line-height:1.6;padding:24px 0}
+.bm-detail>footer{position:sticky;bottom:0;z-index:5;display:flex;justify-content:flex-end;padding:14px 0;background:var(--ui-surface);border-top:1px solid var(--ui-border)}
+.customer-catalogue-shell .customer-template-grid .customer-template-card-copy{display:grid;gap:12px;align-content:start}
+.customer-catalogue-shell .customer-template-grid .customer-template-card-copy h2{font-size:clamp(21px,2vw,28px)}
+.customer-catalogue-shell .gallery-showcase{padding:16px}
+.customer-catalogue-shell .customer-template-grid .customer-template-card{background:var(--ui-surface);border-color:var(--ui-border)}
+@media(min-width:1350px){.customer-catalogue-shell .customer-template-grid:not(:has(>:only-child)){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.customer-template-card .gallery-window{transition:transform .22s ease}.customer-template-card:hover .gallery-window{transform:translateY(-3px)}}

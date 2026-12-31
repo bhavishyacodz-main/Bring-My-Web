@@ -115,7 +115,7 @@ export default async function TemplatesPage({
               <p className="customer-template-card-kicker">{base.name}</p><h2>{p.name}</h2><p>{p.description}</p>
               <p>{prices.map(t=>"₹"+t.priceInr+" / "+formatPlanDuration(t.durationDays)).join(" · ")||"Pricing unavailable"}</p>
               {prior?<><p>This design shares the one-site limit with {base.name}. Your existing site is unchanged.</p><Link className="secondary-button" href={"/dashboard/sites/"+prior.id+"/edit"}>Open existing site</Link></>:pkg&&canCreateTemplate(pkg.manifest,templateVersions)&&<CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id} nextPath={galleryReturnTo}/>}
-              <details><summary>Preview design</summary><TemplatePreviewFrame templateId={base.id} document={seed(p)}/></details>
+              <Link href={"/templates/design/"+id} className="secondary-button">Preview &amp; details →</Link>
               </div></li>
           })}
           {templates.map((template) => {

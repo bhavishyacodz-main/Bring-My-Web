@@ -1,4 +1,8 @@
 "use client";
+import Link from "next/link";
+import { customPrompt, fromHTML, demos } from "./import-html";
+import { LayoutFields } from "./custom";
+import { includesTag } from "./layout";
 import { convertResume } from "./resume-import";
 import { Controls } from "./controls";
 import { useState } from "react";
@@ -24,14 +28,42 @@ export function Library({
     [notice, tell] = useState(""),
     [busy, wait] = useState(false);
   const [responses, setResponses] = useState<string[]>([]);
+  const [saved, remember] = useState<{
+    id: string;
+    raw: string;
+    listed: boolean;
+  }>();
+  const [tab, setTab] = useState("All");
+  const [mode, setMode] = useState("HTML");
+  const [mobile, setMobile] = useState(false);
   const router = useRouter();
+  const promptText = mode === "HTML" ? customPrompt : prompt;
+  const visible = rows.filter(
+    (r) => tab === "All" || (tab === "Published") === r.listed,
+  );
+  const current = saved?.raw === raw ? saved : undefined;
+  function modify(next: Package) {
+    show(next);
+    write(pretty(next));
+    tell("");
+  }
   function load(value: string) {
+    remember(undefined);
     write(value);
     show(undefined);
     setResponses([]);
     tell("");
     try {
-      const parsed = JSON.parse(value);
+      const clean = value
+        .trim()
+        .replace(/^```(?:html|json)?\s*/i, "")
+        .replace(/\s*```$/, "");
+      if (clean.startsWith("<")) {
+        modify(fromHTML(clean));
+        tell("HTML converted. Check your layout and fields before saving.");
+        return;
+      }
+      const parsed = JSON.parse(clean);
       if (parsed?.personal && parsed?.settings && !parsed.base) {
         const result = convertResume(parsed);
         show(result);
@@ -53,10 +85,14 @@ export function Library({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(id ? { action, id } : { action, package: spec }),
       });
-      if (!res.ok) throw Error((await res.json()).error);
+      const result = await res.json();
+      if (!res.ok) throw Error(result.error);
+      if (action === "save") remember({ id: result.id, raw, listed: false });
+      else if (saved && saved.id === id)
+        remember({ ...saved, listed: action === "list" });
       tell(
         action === "save"
-          ? "Private version saved. Publish it from Saved versions below."
+          ? "Saved privately. Ready to publish to the gallery."
           : action === "list"
             ? "Published in gallery."
             : "Hidden from new customers. Existing sites are unchanged.",
@@ -71,22 +107,34 @@ export function Library({
   const base = spec && designFor(spec.base);
   return (
     <div className="bm-library">
+      <nav className="bm-top">
+        <a href="#bm-import">Import a design</a>
+        <a href="#bm-versions">Saved versions ({rows.length})</a>
+        <Link href="/templates">View gallery ↗</Link>
+      </nav>
       <details>
-        <summary>Convert HTML with ChatGPT · Get the prompt</summary>
+        <summary>Convert with ChatGPT · Copy a prompt</summary>
+        <button aria-pressed={mode === "HTML"} onClick={() => setMode("HTML")}>
+          Custom HTML layout
+        </button>
+        <button aria-pressed={mode === "JSON"} onClick={() => setMode("JSON")}>
+          Native package
+        </button>
         <p>
           Copy this prompt and attach your HTML in ChatGPT. Remove private data
-          first. Upload the JSON reply below.
+          first. Paste the reply below. Use HTML for custom pages and native
+          packages for carts, birthdays and profiles.
         </p>
         <textarea
           aria-label="Conversion instructions"
           readOnly
-          value={prompt}
+          value={promptText}
           onFocus={(e) => e.target.select()}
         />
         <button
           onClick={async () => {
             try {
-              await navigator.clipboard.writeText(prompt);
+              await navigator.clipboard.writeText(promptText);
               tell("Prompt copied.");
             } catch {
               tell("Select the prompt above and copy it manually.");
@@ -98,7 +146,18 @@ export function Library({
       </details>
       <div className="bm-grid">
         <section>
-          <h2>Import a design</h2>
+          <h2 id="bm-import">Import a design</h2>
+          <p>
+            Try a custom layout or upload your own HTML with inline styles.
+            Scripts and external resources are unsupported.
+          </p>
+          <button className="bm-demo night" onClick={() => load(demos[0])}>
+            After Hours <small>Registration</small>
+          </button>
+          <button className="bm-demo lunch" onClick={() => load(demos[1])}>
+            The Sunday Table <small>RSVP</small>
+          </button>
+          <h3>Native starters</h3>
           <p>
             Paste a package or choose a starter. For Resume Studio, use Export
             JSON without a photo. Use fictional details only. Gallery templates
@@ -110,10 +169,10 @@ export function Library({
             </button>
           ))}
           <label>
-            JSON file · up to 60 KB
+            HTML or JSON · up to 60 KB
             <input
               type="file"
-              accept=".json,application/json"
+              accept=".html,.htm,text/html,.json,application/json"
               onChange={async (e) => {
                 const file = e.target.files?.[0];
                 e.target.value = "";
@@ -133,9 +192,9 @@ export function Library({
             />
           </label>
           <textarea
-            placeholder="Paste your .bmw.json here"
+            placeholder="Paste HTML or a .bmw.json package"
             value={raw}
-            aria-label="Template JSON"
+            aria-label="HTML or template JSON"
             onChange={(e) => {
               write(e.target.value);
               show(undefined);
@@ -214,25 +273,162 @@ export function Library({
               >
                 Download JSON
               </button>
-              {spec.content.map((v, i) => (
-                <label key={i}>
-                  {spec.labels[i]}
-                  <textarea
-                    rows={2}
-                    value={v}
-                    onChange={(e) => {
-                      const next = {
-                        ...spec,
-                        content: spec.content.map((s, j) =>
-                          i === j ? e.target.value : s,
-                        ),
-                      };
-                      show(next);
-                      write(pretty(next));
-                    }}
-                  />
-                </label>
-              ))}
+              {spec.layout ? (
+                <>
+                  <LayoutFields spec={spec} change={modify} />
+                  {includesTag(spec.layout, "registration") && (
+                    <details>
+                      <summary>
+                        Registration questions ({spec.questions?.length})
+                      </summary>
+                      <p>
+                        Name, phone and consent are included. Add up to five
+                        extra fields.
+                      </p>
+                      {spec.questions?.map((q, i) => (
+                        <div key={i}>
+                          <label>
+                            Field label
+                            <input
+                              maxLength={36}
+                              value={q.label}
+                              onChange={(e) =>
+                                modify({
+                                  ...spec,
+                                  questions: spec.questions?.map((x, j) =>
+                                    j === i
+                                      ? { ...x, label: e.target.value }
+                                      : x,
+                                  ),
+                                })
+                              }
+                            />
+                          </label>
+                          <select
+                            aria-label="Question type"
+                            value={q.type}
+                            onChange={(e) =>
+                              modify({
+                                ...spec,
+                                questions: spec.questions?.map((x, j) =>
+                                  j === i
+                                    ? {
+                                        label: q.label,
+                                        required: q.required,
+                                        type: e.target.value as typeof q.type,
+                                        ...(e.target.value === "select"
+                                          ? {
+                                              choices: ["Option A", "Option B"],
+                                            }
+                                          : {}),
+                                      }
+                                    : x,
+                                ),
+                              })
+                            }
+                          >
+                            {["text", "select", "email", "number", "date"].map(
+                              (t) => (
+                                <option key={t}>{t}</option>
+                              ),
+                            )}
+                          </select>
+                          {q.type === "select" && (
+                            <label>
+                              Options, one per line
+                              <textarea
+                                value={q.choices?.join("\n")}
+                                onChange={(e) =>
+                                  modify({
+                                    ...spec,
+                                    questions: spec.questions?.map((x, j) =>
+                                      j === i
+                                        ? {
+                                            ...x,
+                                            choices: e.target.value.split("\n"),
+                                          }
+                                        : x,
+                                    ),
+                                  })
+                                }
+                              />
+                            </label>
+                          )}
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={q.required}
+                              onChange={() =>
+                                modify({
+                                  ...spec,
+                                  questions: spec.questions?.map((x, j) =>
+                                    j === i
+                                      ? { ...x, required: !x.required }
+                                      : x,
+                                  ),
+                                })
+                              }
+                            />{" "}
+                            Required
+                          </label>
+                          <button
+                            onClick={() =>
+                              modify({
+                                ...spec,
+                                questions: spec.questions?.filter(
+                                  (_, j) => i !== j,
+                                ),
+                              })
+                            }
+                          >
+                            Remove field
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        disabled={spec.questions?.length === 5}
+                        onClick={() =>
+                          modify({
+                            ...spec,
+                            questions: [
+                              ...(spec.questions ?? []),
+                              {
+                                type: "text",
+                                required: false,
+                                label:
+                                  "Question " +
+                                  ((spec.questions?.length ?? 0) + 1),
+                              },
+                            ],
+                          })
+                        }
+                      >
+                        Add question
+                      </button>
+                    </details>
+                  )}
+                </>
+              ) : (
+                spec.content.map((v, i) => (
+                  <label key={i}>
+                    {spec.labels[i]}
+                    <textarea
+                      rows={2}
+                      value={v}
+                      onChange={(e) => {
+                        const next = {
+                          ...spec,
+                          content: spec.content.map((s, j) =>
+                            i === j ? e.target.value : s,
+                          ),
+                        };
+                        show(next);
+                        write(pretty(next));
+                      }}
+                    />
+                  </label>
+                ))
+              )}
               <p>
                 Shared {base.name} pricing ·{" "}
                 {plans
@@ -256,12 +452,21 @@ export function Library({
         </section>
         <section>
           <h2>Customer preview</h2>
+          <button aria-pressed={!mobile} onClick={() => setMobile(false)}>
+            Full width
+          </button>
+          <button aria-pressed={mobile} onClick={() => setMobile(true)}>
+            Phone
+          </button>
           {spec && base ? (
             <>
               <p>
                 Test submissions stay on this screen and disappear on reload.
               </p>
-              <div className="bm-window">
+              <div
+                className="bm-window"
+                style={{ maxWidth: mobile ? 375 : "100%", margin: "auto" }}
+              >
                 <InstantPage
                   key={spec.slug + responses.length}
                   design={base}
@@ -296,19 +501,41 @@ export function Library({
           )}
         </section>
       </div>
-      {notice && (
-        <p className="bm-notice" role="status">
-          {notice}
-        </p>
+      {(notice || current) && (
+        <div className="bm-notice" role="status">
+          <span>{notice || spec?.name}</span>
+          {current &&
+            (current.listed ? (
+              <a href={"/templates/design/" + current.id}>
+                View published design ↗
+              </a>
+            ) : (
+              <button
+                className="bm-primary"
+                disabled={busy}
+                onClick={() => {
+                  if (confirm("Publish " + spec?.name + " to the gallery?"))
+                    void send("list", current.id);
+                }}
+              >
+                Publish to gallery →
+              </button>
+            ))}
+        </div>
       )}
       <section>
-        <h2>Saved versions</h2>
+        <h2 id="bm-versions">Saved versions</h2>
+        {["All", "Private", "Published"].map((t) => (
+          <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+            {t}
+          </button>
+        ))}
         <p>
           Publish a saved version to the gallery. To roll back, hide the current
           listing and publish the earlier one. Changes above must be saved
           first.
         </p>
-        {rows.map((row) => (
+        {visible.map((row) => (
           <article key={row.id}>
             <div>
               <strong>{row.package.name}</strong> ·{" "}
@@ -324,6 +551,11 @@ export function Library({
               <button
                 onClick={() => {
                   load(pretty(row.package));
+                  remember({
+                    raw: pretty(row.package),
+                    id: row.id,
+                    listed: row.listed,
+                  });
                   window.scrollTo(0, 0);
                 }}
               >

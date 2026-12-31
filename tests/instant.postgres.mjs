@@ -47,7 +47,7 @@ try {
     }
     if(d.slug==="smart-registration"){
       const draft=(await row("sites where id=$1",id)).draft_content;
-      draft.metadata.studio={theme:"forest",questions:[{label:"College",type:"text",required:true}]};
+      draft.metadata.studio={version:2,layout:{tag:"section",children:[{tag:"h1",text:"Custom title"},{tag:"registration"}]},theme:"forest",questions:[{label:"College",type:"text",required:true}]};
       revision=Number((await row("save_site_draft($1,0,$2,2)",id,JSON.stringify(draft))).revision);
       assert.equal((await row("sites where id=$1",id)).draft_content.metadata.studio.theme,"forest");
     }
@@ -100,6 +100,10 @@ try {
         +new Date(ent.expires_at) - new Date(ent.starts_at),
         days * 86400000,
       );
+      if(d.slug==="smart-registration"){
+        const published=await row("site_publications where site_id=$1 and publication_version=1",id);
+        assert.equal(published.snapshot.metadata.studio.layout.children[0].text,"Custom title");
+      }
       if (d.slug === "birthday-surprise") {
         const snapshot=await row("site_publications where site_id=$1 and publication_version=1",id);
         assert.equal(snapshot.snapshot.sections[0].props.birthdayTheme,"midnight-gold");

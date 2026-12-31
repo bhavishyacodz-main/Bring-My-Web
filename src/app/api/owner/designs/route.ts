@@ -24,17 +24,27 @@ export async function POST(req: Request) {
     const x = JSON.parse(body.text);
     if (x.action === "save") {
       const p = parsePackage(x.package);
+      if (p.menu?.items.some((item) => !item.name.trim() || !item.price))
+        return fail("Give each menu item a name and price before saving.");
       if (
         !validateTemplateDocument(seed(p), instantPackage(designFor(p.base)!))
           .valid
       )
         return fail("This package cannot create a valid draft.");
-      const { error } = await table.insert({
-        slug: p.slug,
-        package: p,
-        created_by: user.id,
-      });
-      if (error) return fail("Could not save the design.", 503);
+      const { data, error } = await table
+        .insert({
+          slug: p.slug,
+          package: p,
+          created_by: user.id,
+        })
+        .select("id")
+        .single();
+      if (error || !data)
+        return fail(
+          "Could not save the design. Check the package size and connection.",
+          503,
+        );
+      return Response.json({ ok: true, id: data.id });
     } else if (
       (x.action === "list" || x.action === "hide") &&
       typeof x.id === "string"

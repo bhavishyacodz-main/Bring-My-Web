@@ -1,0 +1,48 @@
+.bm-custom {
+  container-type: inline-size;
+  isolation: isolate;
+  contain: paint;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+  background: white;
+  color: #172233;
+  color-scheme: light;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  text-align: left;
+}
+.bm-custom * {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.bm-custom .bm-native {
+  min-height: 0;
+  padding: 4%;
+  background: #fff;
+  color: #172233;
+}
+.bm-custom .bm-native form {
+  margin: 0 auto;
+  max-width: 650px;
+}
+.bm-custom .bm-photo {
+  aspect-ratio: 16/9;
+  background: center/cover no-repeat;
+}
+.bm-fields label {
+  display: block;
+  margin: 12px 0;
+}
+.bm-fields textarea {
+  width: 100%;
+  resize: vertical;
+}
+@container (max-width:480px) {
+  .bm-custom :is(section, div, article, header, footer):not(.bm-native *) {
+    grid-template-columns: 1fr !important;
+    flex-wrap: wrap !important;
+  }
+}

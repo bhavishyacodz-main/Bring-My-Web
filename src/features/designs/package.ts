@@ -1,3 +1,4 @@
+import { inspectLayout, includesTag, type Block } from "./layout";
 import { designFor, documentFor } from "../templates/instant/model";
 import { birthdayThemes } from "../templates/instant/birthday-model";
 import type { SiteDocument } from "../templates/template-types";
@@ -38,7 +39,8 @@ export type Menu = { table: boolean; delivery: boolean; items: Dish[] };
 export type Package = {
   profile?: Profile;
   menu?: Menu;
-  version: 1;
+  version: 1 | 2;
+  layout?: Block;
   slug: string;
   name: string;
   description: string;
@@ -86,7 +88,19 @@ export function parsePackage(input: unknown): Package {
   const profile =
       p?.base === "interactive-resume" || p?.base === "marriage-biodata",
     menu = p?.base === "product-catalogue";
+  if (p?.version === 2) {
+    if (!p.layout || (!menu && !signup && p.base !== "digital-invitation"))
+      throw Error(
+        "Choose Registration, Invitation or Catalogue for custom layouts.",
+      );
+    inspectLayout(p.layout);
+    if (includesTag(p.layout, "menu") !== menu)
+      throw Error("Menu slot requires the catalogue base.");
+    if (includesTag(p.layout, signup ? "rsvp" : "registration"))
+      throw Error("Form does not match this design.");
+  }
   record(input, [
+    ...(p?.version === 2 ? ["layout"] : []),
     ...(profile ? ["profile"] : menu ? ["menu"] : []),
     "version",
     "slug",
@@ -103,13 +117,13 @@ export function parsePackage(input: unknown): Package {
         : []),
   ]);
   check(
-    p.version === 1 &&
+    (p.version === 1 || p.version === 2) &&
       (birthday ||
         signup ||
         profile ||
         menu ||
         p.base === "digital-invitation"),
-    "Use version 1 and a supported base",
+    "Use a supported design type",
   );
   check(
     typeof p.slug === "string" && /^[a-z][a-z0-9-]{2,47}$/.test(p.slug),

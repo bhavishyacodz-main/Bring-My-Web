@@ -351,3 +351,7 @@
 .workspace-instant-cover-art { flex: 0 0 27%; aspect-ratio: 1; border-radius: 38% 38% 16% 16%; background: var(--cover-accent); display: grid; place-items: center; }
 .workspace-site-cover-frame { transition: opacity .18s ease; }
 @media(prefers-reduced-motion:reduce) { .workspace-site-cover-frame { transition: none; } }
+.wm-library .workspace-site-cards--grid .workspace-site-card:not(:only-child) .workspace-site-cover{aspect-ratio:1.85}
+.wm-library .workspace-site-cards .workspace-site-card{background:var(--ui-surface);border-color:var(--ui-border)}
+.wm-library .workspace-site-card-copy{overflow-wrap:anywhere;min-width:0}
+@media(prefers-reduced-motion:no-preference){.wm-library .workspace-site-card{transition:box-shadow .2s ease,border-color .2s ease}.wm-library .workspace-site-card:is(:hover,:focus-within){border-color:#8581ff;box-shadow:0 9px 24px #15133812}}

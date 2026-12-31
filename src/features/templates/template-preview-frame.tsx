@@ -104,7 +104,7 @@ export default function TemplatePreviewFrame({
     >
       {!compact && (
         <div className="customer-template-preview-toolbar">
-          <span>Try the form with sample details</span>
+          <span>Interactive preview</span>
           <div role="group" aria-label="Preview device">
             {(["auto", "desktop", "tablet", "mobile"] as const).map((item) => (
               <button

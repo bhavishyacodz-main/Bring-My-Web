@@ -1,11 +1,11 @@
 # Owner template studio · testing
 
-Use the testing clone on branch feature/owner-template-studio and BMW-Staging gybhwscrnbzalhrgvgqi. Migration 20261231083637_owner_studio_designs.sql was applied on staging as 20261231084100 (bmw_staging_20261231083637_owner_studio_designs). Do not reapply it. Production has not been updated.
+Use the testing clone on branch feature/template-engine-v2 and BMW-Staging gybhwscrnbzalhrgvgqi. Migration 20261231083637_owner_studio_designs.sql was applied on staging as 20261231084100 (bmw_staging_20261231083637_owner_studio_designs). Do not reapply it. Production has not been updated.
 
 1. Sign in as owner and complete verification. Open /dashboard/owner/templates. Select a starter for a quick test or open the conversion instructions, copy the prompt and send it with your HTML to ChatGPT. Use fictional data. Never attach secrets.
-2. Save the raw JSON as design.bmw.json (up to 60 KB) or paste it and select Validate & preview. No Markdown fences. No raw HTML, scripts, archives or remote resources. Correct errors with the same prompt and the error message.
+2. For native packages save the raw JSON as design.bmw.json (up to 60 KB) or paste it and select Validate & preview. No Markdown fences. No raw HTML, scripts, archives or remote resources. Correct errors with the same prompt and the error message.
 3. Edit the defaults and palette. Check the preview. For registration, fill in the test form and verify the test inbox. Preview responses are local and reset when you reload. Use only demo data. All package defaults become customer content and may become public.
-4. Save private version. Open that saved row to verify the right version before publishing. Publishing lists that saved version in the gallery. It does not publish an individual customer's site. Hide it to stop new drafts. To replace or roll back, hide the current listing and publish another saved version with the same slug. Existing sites keep their saved settings.
+4. Select **Save private version**. Review the saved design, click **Publish to gallery** in the status bar and confirm. Select **View published design**. To resume later, open **Saved versions** and filter by **Private**. Publishing lists that saved version in the gallery. It does not publish an individual customer's site. Hide it to stop new drafts. To replace or roll back, hide the current listing and publish another saved version with the same slug. Existing sites keep their saved settings.
 5. On /templates create a site from the listing. Check prefilled details, edit, refresh, upload a cover and preview. Verify the base plan and use only Test checkout in staging. Check the published link in another browser. Submit synthetic responses and confirm the correct site receives them and another account cannot access them. Hide test listings when finished.
 
 The six bases are Birthday Surprise, Digital Invitation, Smart Registration, Interactive Résumé, Marriage Biodata and Product Catalogue. Their native editing tools, checkout plans, quotas, inbox rules and My Sites names apply. Prices are shared across each base. Changing a base price affects all its designs. No per-design price override. Birthday has fixed field labels. Registration supports up to five extra questions checked by the browser, sent as labelled text in the standard message field. They are not independent verified columns. Never use this for sensitive records. New layouts, backend actions, native components or independent plans require engineering work. The public creator marketplace is disabled.
@@ -20,3 +20,24 @@ Use the current prompt from the console. Old prompts only know three bases. A pa
 - WhatsApp Food Menu uses Product Catalogue. Set table service, delivery or both. Add up to 80 dishes with categories, descriptions, whole-rupee prices and availability. In the actual site editor set a public WhatsApp business number including country code (digits only). After publishing, open the public menu and select Menu QR, then Download QR. Scan it from another device before printing. A QR opens the website and requires a working published URL. Tables are entered manually.
 - Preview only shows the order summary. On a published site, the customer reviews the subtotal, opens WhatsApp and taps Send. The restaurant must check items, pricing, availability, delivery fees and acceptance. No payment, order tracking, inventory reservation or delivery confirmation occurs. No customer delivery details are stored in the BringMyWeb database by this cart. The details are passed in a WhatsApp link on continuing.
 - One site per base applies for résumé, biodata and catalogue. A new listing does not replace an existing customer's site. Use an unused test account if necessary. No new database migration is required for these additions after the original studio migration.
+
+## Custom layouts in V2
+
+On the testing branch open /dashboard/owner/templates. Try After Hours and The Sunday Table first. For your own design, expand **Convert with ChatGPT**, choose **Custom HTML layout**, copy the prompt and attach a sanitized example to ChatGPT. Upload the resulting .html file or paste the HTML. Click **Validate & preview**. If validation fails, send ChatGPT the error and the same prompt. Check the actual mobile and desktop previews before saving. Only the supported subset of HTML and CSS is converted. No uploaded JavaScript runs.
+
+For a quick menu test paste this example.
+
+```html
+<title>My Cafe</title>
+<section style="padding:6%;background:#fff5dd;color:#312015">
+  <h1 data-label="Restaurant">My Cafe</h1>
+  <p>Fresh today</p>
+  <div data-bmw="menu"></div>
+</section>
+```
+
+Expand New item and enter a dish and price. Configure table or delivery options. Open the menu, add items and check the subtotal. Set the restaurant number in the customer site editor before publishing a real menu.
+
+The importer accepts up to 60 KB, 150 elements, 50 text fields and 12 levels. Use one optional cover slot and at most one interactive slot. Replace menu with registration for a signup form or rsvp for an invitation. Omit the interactive slot for a static layout. Static pages use Smart Registration plans. Each design inherits its base pricing and site limits. Existing designs remain usable. Before returning to a V1 server, hide V2 listings and check compatibility of any sites and saved drafts that already use V2.
+
+Publishing a listing affects only the connected environment. Keep production and testing credentials separate. Deploy the compatible engine before transferring approved packages to a different environment. No additional database migration is required on staging for V2.

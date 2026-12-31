@@ -4,6 +4,8 @@ import type { SiteDocument, JsonValue } from "../template-types";
 import { snapshot,palettes } from "../../designs/package";
 import { keys, type Design } from "./model";
 import { InstantPage } from "./page";
+import { LayoutFields } from "../../designs/custom";
+import {inspectLayout} from "../../designs/layout";
 import { Controls } from "../../designs/controls";
 import { BirthdayFields } from "./birthday-fields";
 
@@ -93,7 +95,8 @@ export function InstantStudio({
     return () => clearTimeout(timer);
   }, [dirty, busy, error, doc, save]);
   const issue =
-    !p.heading.trim() || !p.body.trim()
+    spec?.layout&&!inspectLayout(spec.layout).fields.some(f=>f.text?.trim())?"Add page content before publishing.":
+    !spec?.layout&&(!p.heading.trim() || !p.body.trim())
       ? "Add a title and a message before publishing."
       : spec?.menu && (!/^[1-9]\d{7,14}$/.test(p.contact)||spec.menu.items.some(item=>!item.name.trim()||!item.price)||!spec.menu.items.some(item=>item.available))
         ? "Enter your WhatsApp number with country code, name and price every item and enable at least one."
@@ -137,7 +140,11 @@ export function InstantStudio({
             {spec && !spec.profile && <label>Colour palette<select value={spec.theme} onChange={e=>{const theme=e.target.value;update({...doc,metadata:{...doc.metadata,studio:JSON.parse(JSON.stringify({...spec,theme}))}})}}>{Object.keys(palettes).map(t=><option key={t}>{t}</option>)}</select></label>}
             {spec&&<Controls spec={spec} change={next=>{update({...doc,metadata:{...doc.metadata,studio:JSON.parse(JSON.stringify(next))}});report("")}}/>}
             {spec?.menu&&<p>Use the restaurant’s public WhatsApp number, digits only. Customers must send the message in WhatsApp. Open the published link to download your menu QR.</p>}
-            {fields.map((label, i) => (
+            {spec?.layout&&spec.menu&&<><label>Restaurant WhatsApp number<input type="tel" value={p.contact} maxLength={15} onChange={e=>edit("contact",e.target.value.replace(/\D/g,""))}/></label><label>Order instructions<input value={p.extra} maxLength={1600} onChange={e=>edit("extra",e.target.value)}/></label></>}
+            {spec?.layout?<LayoutFields spec={spec} change={next=>{
+              const title=inspectLayout(next.layout!).fields.find(f=>f.tag==="h1")?.text?.trim().slice(0,120)||spec.name;
+              update({...doc,site:{...doc.site,title},metadata:{...doc.metadata,studio:JSON.parse(JSON.stringify(next))}});report("")
+            }}/>:fields.map((label, i) => (
               <label key={i}>
                 {label}
                 {i >= 2 && i < 5 ? (
@@ -158,7 +165,7 @@ export function InstantStudio({
                 )}
               </label>
             ))}
-            <label>
+            {(!spec?.layout||inspectLayout(spec.layout).covers>0)&&<label>
               {spec?.profile?"Profile photo":"Cover photo"} (optional)
               <input
                 type="file"
@@ -180,7 +187,7 @@ export function InstantStudio({
                   }
                 }}
               />
-            </label>
+            </label>}
             {p.heroImageAssetId && (
               <button onClick={() => edit("heroImageAssetId", "")}>
                 Remove photo

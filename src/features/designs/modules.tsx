@@ -58,12 +58,13 @@ export function ProfilePage({ p, image, a, live }: Props & { a: Profile }) {
   );
 }
 export function MenuPage({
+  embedded = false,
   p,
   image,
   live,
   m,
   theme,
-}: Props & { m: Menu; theme: string }) {
+}: Props & { m: Menu; theme: string; embedded?: boolean }) {
   const [open, toggle] = useState(false),
     [cart, set] = useState<Record<number, number>>({}),
     [delivery, change] = useState(!m.table),
@@ -102,9 +103,13 @@ export function MenuPage({
             : {}
         }
       >
-        <small>{p.subtitle}</small>
-        <h1>{p.heading}</h1>
-        <p>{p.body}</p>
+        {!embedded && (
+          <>
+            <small>{p.subtitle}</small>
+            <h1>{p.heading}</h1>
+            <p>{p.body}</p>
+          </>
+        )}
         <button
           aria-expanded={open}
           onClick={() => {

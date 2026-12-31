@@ -1,0 +1,130 @@
+export type Block = {
+  tag: string;
+  style?: Record<string, string>;
+  label?: string;
+  text?: string;
+  children?: Block[];
+};
+const tags =
+  "div header footer main article section aside h1 h2 h3 h4 p small strong b em span ul ol li blockquote details summary br hr cover registration rsvp menu".split(
+    " ",
+  );
+const styles =
+  "display flex flexDirection flexWrap flexBasis flexGrow justifyContent alignItems alignSelf gap rowGap columnGap gridTemplateColumns gridColumn padding paddingLeft paddingRight paddingTop paddingBottom margin marginTop marginBottom marginLeft marginRight width maxWidth minHeight color background backgroundColor fontFamily fontSize fontStyle fontWeight letterSpacing lineHeight textAlign textTransform textDecoration border borderBottom borderLeft borderRight borderTop borderRadius boxShadow".split(
+    " ",
+  );
+export function inspectLayout(root: Block) {
+  let count = 0,
+    forms = 0,
+    covers = 0;
+  const fields: Block[] = [];
+  const colors: { node: Block; key: string }[] = [];
+  function walk(node: Block, depth: number) {
+    if (
+      !node ||
+      typeof node !== "object" ||
+      Array.isArray(node) ||
+      ++count > 150 ||
+      depth > 12
+    )
+      throw Error("Use up to 150 elements, nested at most 12 levels.");
+    if (
+      !tags.includes(node.tag) ||
+      Object.keys(node).some(
+        (k) => !["tag", "style", "text", "label", "children"].includes(k),
+      )
+    )
+      throw Error("Unsupported layout element or attribute: " + node.tag);
+    if (node.style !== undefined) {
+      if (
+        !node.style ||
+        typeof node.style !== "object" ||
+        Array.isArray(node.style)
+      )
+        throw Error("Invalid style object.");
+      for (const [key, value] of Object.entries(node.style)) {
+        if (
+          typeof value === "string" &&
+          /^#[0-9a-f]{6}$/i.test(value) &&
+          ["background", "backgroundColor", "color"].includes(key)
+        )
+          colors.push({ node, key });
+        if (
+          !styles.includes(key) ||
+          typeof value !== "string" ||
+          value.length > 160 ||
+          !/^[a-zA-Z0-9#%.,() '"\-+\/]+$/.test(value) ||
+          /url|image|expression|attr|paint|element|repeat\s*\(\s*\d{3,}/i.test(
+            value,
+          )
+        )
+          throw Error(
+            "Unsupported style: " +
+              key +
+              ". Use local colours and layout values.",
+          );
+        for (const fn of value.matchAll(/([a-z-]+)\s*\(/gi))
+          if (
+            ![
+              "rgb",
+              "rgba",
+              "hsl",
+              "hsla",
+              "clamp",
+              "min",
+              "max",
+              "calc",
+              "linear-gradient",
+              "radial-gradient",
+              "repeat",
+              "minmax",
+              "var",
+            ].includes(fn[1].toLowerCase())
+          )
+            throw Error("Unsupported CSS function: " + fn[1]);
+        if (/var\s*\(/i.test(value) && !/^var\(--accent\)$/.test(value))
+          throw Error("Use only var(--accent).");
+      }
+    }
+    if (
+      node.label !== undefined &&
+      (typeof node.label !== "string" || node.label.length > 60)
+    )
+      throw Error("Shorten the field label.");
+    if (node.children !== undefined && !Array.isArray(node.children))
+      throw Error("Children must be a list.");
+    if (
+      ["registration", "rsvp", "menu", "cover", "br", "hr"].includes(node.tag)
+    ) {
+      if (node.text !== undefined || node.children?.length)
+        throw Error("Use empty slots for cover and forms.");
+      if (node.tag === "cover") covers++;
+      if (
+        node.tag === "registration" ||
+        node.tag === "rsvp" ||
+        node.tag === "menu"
+      )
+        forms++;
+    }
+    if (node.text !== undefined) {
+      if (
+        typeof node.text !== "string" ||
+        node.text.length > 1600 ||
+        node.children?.length
+      )
+        throw Error("Use plain text up to 1600 characters or child elements.");
+      fields.push(node);
+    }
+    node.children?.forEach((child) => walk(child, depth + 1));
+  }
+  walk(root, 0);
+  if (forms > 1 || covers > 1 || fields.length < 1 || fields.length > 50)
+    throw Error("Use 1–50 editable text blocks, up to one form and one cover.");
+  return { fields, covers, forms, colors };
+}
+export function includesTag(node: Block, tag: string): boolean {
+  return (
+    node.tag === tag ||
+    !!node.children?.some((child) => includesTag(child, tag))
+  );
+}
