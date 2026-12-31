@@ -95,7 +95,8 @@ export function parsePackage(input: unknown): Package {
       throw Error(
         "Choose Registration, Invitation or Catalogue for custom layouts.",
       );
-    inspectLayout(p.layout);
+    const info = inspectLayout(p.layout);
+    check(menu || !info.links.some(l => l.whatsappMessage !== undefined), "WhatsApp actions require the catalogue base.");
     if (includesTag(p.layout, "menu") !== menu)
       throw Error("Menu slot requires the catalogue base.");
     if (includesTag(p.layout, signup ? "rsvp" : "registration"))

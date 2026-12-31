@@ -1,5 +1,6 @@
 "use client";
 import {inspectLayout} from "../../designs/layout";
+import {studioMedia} from "../../designs/media";
 import {CustomPage} from "../../designs/custom";
 import {snapshot,palettes,type Question} from "../../designs/package";
 import { useState } from "react";
@@ -121,7 +122,7 @@ export function InstantPage({ design: d, doc, assets, send, editorPreview }: Pro
   const spec=snapshot(doc,d.slug);
   const colors=spec?palettes[spec.theme as keyof typeof palettes]:undefined;
   const image = assets?.[p.heroImageAssetId];
-  if(spec?.layout)return <CustomPage spec={spec} image={image} form={spec.menu?<MenuPage embedded key={JSON.stringify(spec.menu)} m={spec.menu} p={{...p,heading:inspectLayout(spec.layout).fields.find(f=>f.tag==="h1")?.text||p.heading}} theme={spec.theme} live={!!send}/>:<Responses topic={spec.topic} questions={spec.questions} invite={d.slug==="digital-invitation"} send={send}/>}/>;
+  if(spec?.layout)return <CustomPage spec={spec} image={image} photos={Object.fromEntries(Object.entries(studioMedia(doc)).map(([slot,id])=>[slot,assets?.[id] ?? ""]))} contact={p.contact} live={!!send} form={spec.menu?<MenuPage embedded key={JSON.stringify(spec.menu)} m={spec.menu} p={{...p,heading:inspectLayout(spec.layout).fields.find(f=>f.tag==="h1")?.text||p.heading}} theme={spec.theme} live={!!send}/>:<Responses topic={spec.topic} questions={spec.questions} invite={d.slug==="digital-invitation"} send={send}/>}/>;
   if(spec?.profile)return <ProfilePage a={spec.profile} p={p} image={image} live={!!send}/>;
   if(spec?.menu)return <MenuPage key={JSON.stringify(spec.menu)} m={spec.menu} p={p} image={image} theme={spec.theme} live={!!send}/>;
   const invite = d.slug === "digital-invitation",

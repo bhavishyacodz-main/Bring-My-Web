@@ -1,6 +1,6 @@
 "use client";
 import { useId, useState, createElement, type ReactNode } from "react";
-import { inspectLayout, type Block } from "./layout";
+import { inspectLayout, safeHref, type Block } from "./layout";
 import { animationCSS } from "./sdk-motion";
 import { palettes, type Package } from "./package";
 import "./custom.css";
@@ -16,7 +16,7 @@ export function LayoutFields({
 }) {
   const [selected, select] = useState(0);
   if (!spec.layout) return null;
-  const { fields, colors } = inspectLayout(spec.layout);
+  const { fields, colors, links } = inspectLayout(spec.layout);
   const index = Math.min(selected, fields.length - 1);
   const chosen = fields[index];
   const groups = new Map<string, { field: Block; i: number }[]>();
@@ -112,6 +112,53 @@ export function LayoutFields({
           ))}
         </details>
       )}
+      {panel !== "design" &&
+        links.some(
+          (l) => l.whatsappMessage !== undefined || !l.href?.startsWith("#"),
+        ) && (
+          <details className="bm-text-group">
+            <summary>Link destinations</summary>
+            {links.map(
+              (link, i) =>
+                !link.href?.startsWith("#") && (
+                  <label key={i}>
+                    {link.label || link.text || "Link"} ·{" "}
+                    {link.whatsappMessage !== undefined
+                      ? "WhatsApp message"
+                      : "Destination"}
+                    <input
+                      key={link.href ?? link.whatsappMessage}
+                      defaultValue={link.href ?? link.whatsappMessage}
+                      maxLength={500}
+                      onBlur={(e) => {
+                        const value = e.target.value.trim();
+                        if (
+                          link.whatsappMessage !== undefined
+                            ? !value
+                            : !safeHref(value) || value.startsWith("#")
+                        ) {
+                          e.target.setCustomValidity(
+                            "Enter a valid destination or message.",
+                          );
+                          e.target.reportValidity();
+                          e.target.value =
+                            link.href ?? link.whatsappMessage ?? "";
+                          e.target.setCustomValidity("");
+                          return;
+                        }
+                        const next = structuredClone(spec.layout!);
+                        const target = inspectLayout(next).links[i];
+                        if (link.whatsappMessage !== undefined)
+                          target.whatsappMessage = value;
+                        else target.href = value;
+                        change({ ...spec, layout: next });
+                      }}
+                    />
+                  </label>
+                ),
+            )}
+          </details>
+        )}
       {panel === "all" && <h3>Page content</h3>}
       {panel !== "design" &&
         [...groups].map(([name, items], g) => (
@@ -160,10 +207,16 @@ export function CustomPage({
   spec,
   image,
   form,
+  photos = {},
+  contact = "",
+  live = false,
 }: {
   spec: Package;
   image?: string;
   form: ReactNode;
+  photos?: Record<string, string>;
+  contact?: string;
+  live?: boolean;
 }) {
   const scope = "bm-r" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const fields = inspectLayout(spec.layout!).fields;
@@ -195,31 +248,76 @@ export function CustomPage({
       );
     }
 
-    if (node.tag === "menu") return <div key={i}>{form}</div>;
+    const id = node.anchor ? scope + "-" + node.anchor : undefined;
+    if (node.tag === "menu")
+      return (
+        <div key={i} id={id} className={cls} style={node.style}>
+          {form}
+        </div>
+      );
     if (node.tag === "registration" || node.tag === "rsvp")
       return (
         <div
           key={i}
-          className="ix bm-native"
-          style={{ "--accent": accent } as React.CSSProperties}
+          id={id}
+          className={"ix bm-native " + cls}
+          style={{ ...node.style, "--accent": accent } as React.CSSProperties}
         >
           {form}
         </div>
       );
-    if (node.tag === "cover")
-      return image ? (
+    if (node.tag === "cover" || node.tag === "photo") {
+      const src = node.tag === "cover" ? image : Object.hasOwn(photos, node.slot!) ? photos[node.slot!] : undefined;
+      return src ? (
         <div
           role="img"
           aria-label={node.label || "Cover"}
           key={i}
-          className="bm-photo"
-          style={{ ...node.style, backgroundImage: 'url("' + image + '")' }}
+          id={id}
+          className={"bm-photo " + cls}
+          style={{ ...node.style, backgroundImage: 'url("' + src + '")' }}
         />
+      ) : !live && node.tag === "photo" ? (
+        <div
+          key={i}
+          id={id}
+          className={"bm-photo bm-photo-empty " + cls}
+          style={node.style}
+        >
+          {node.label || "Upload photo"}
+        </div>
       ) : null;
+    }
+    const href =
+      node.tag === "a"
+        ? node.href?.startsWith("#")
+          ? "#" + scope + "-" + node.href.slice(1)
+          : node.whatsappMessage !== undefined
+            ? /^[1-9]\d{7,14}$/.test(contact)
+              ? "https://wa.me/" +
+                contact +
+                "?text=" +
+                encodeURIComponent(node.whatsappMessage)
+              : undefined
+            : node.href
+        : undefined;
     return createElement(
       node.tag === "main" ? "div" : node.tag,
       {
         key: i,
+        id,
+        ...(node.tag === "a"
+          ? {
+              href,
+              onClick: (e: React.MouseEvent) => {
+                if (!href || (!live && !href.startsWith("#")))
+                  e.preventDefault();
+              },
+              ...(href?.startsWith("https:")
+                ? { target: "_blank", rel: "noopener noreferrer" }
+                : {}),
+            }
+          : {}),
         className: cls + (node.motion ? " bm-motion-" + node.motion : ""),
         style: node.style,
         "data-text-index":

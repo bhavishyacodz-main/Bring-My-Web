@@ -6,6 +6,7 @@ import { keys, type Design } from "./model";
 import { InstantPage } from "./page";
 import { LayoutFields } from "../../designs/custom";
 import { inspectLayout, missingLayoutField } from "../../designs/layout";
+import { studioMedia, withStudioPhoto } from "../../designs/media";
 import { Controls } from "../../designs/controls";
 import "./panel.css";
 import { BirthdayFields } from "./birthday-fields";
@@ -68,6 +69,8 @@ export function InstantStudio({
   const shop = d.slug === "product-catalogue",
     cv = d.slug === "interactive-resume";
   const spec = snapshot(doc, d.slug);
+  const layoutInfo = spec?.layout ? inspectLayout(spec.layout) : undefined;
+  const photoRefs = studioMedia(doc);
   const accentAvailable =
     spec &&
     (!spec.layout ||
@@ -80,7 +83,7 @@ export function InstantStudio({
     "Content",
     ...(designAvailable ? ["Design"] : []),
     ...(spec?.menu ? ["Menu"] : []),
-    ...(!spec?.layout || inspectLayout(spec.layout).covers ? ["Photo"] : []),
+    ...(!layoutInfo || layoutInfo.covers || layoutInfo.photos.length ? ["Photo"] : []),
   ];
   const stepTabs = birthday
     ? ["Design", "Photo", "Notes"]
@@ -408,7 +411,7 @@ export function InstantStudio({
                         )}
                       </label>
                     ))}
-                {panel === "Photo" && (
+                {panel === "Photo" && (!layoutInfo || !!layoutInfo.covers) && (
                   <label>
                     {spec?.profile ? "Profile photo" : "Cover photo"} (optional)
                     <input
@@ -438,11 +441,22 @@ export function InstantStudio({
                     />
                   </label>
                 )}
-                {panel === "Photo" && p.heroImageAssetId && (
+                {panel === "Photo" && (!layoutInfo || !!layoutInfo.covers) && p.heroImageAssetId && (
                   <button onClick={() => edit("heroImageAssetId", "")}>
                     Remove photo
                   </button>
                 )}
+                {panel === "Photo" && layoutInfo?.photos.map(photo => (
+                  <div key={photo.slot} className="bm-text-group">
+                    <label>{photo.label || photo.slot} (optional)
+                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{
+                        const file=e.target.files?.[0]; e.target.value="";
+                        if(file) void uploadPhoto(file,id=>{update(prev=>withStudioPhoto(prev,photo.slot!,id));report("");});
+                      }}/>
+                    </label>
+                    {photoRefs[photo.slot!] && <button type="button" disabled={busy} onClick={()=>{update(prev=>withStudioPhoto(prev,photo.slot!,""));report("");}}>Remove {photo.label || "photo"}</button>}
+                  </div>
+                ))}
               </>
             )}
             <div className="ix-foot">

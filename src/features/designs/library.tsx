@@ -168,7 +168,7 @@ export function Library({
       <details>
         <summary>Create with any AI · Copy master prompt</summary>
         <button aria-pressed={mode === "SDK"} onClick={() => setMode("SDK")}>
-          Template SDK V1
+          Template SDK V1.1
         </button>
         <button aria-pressed={mode === "HTML"} onClick={() => setMode("HTML")}>
           Custom HTML layout
@@ -179,7 +179,7 @@ export function Library({
         <p>
           Attach your HTML and copy the master prompt into your preferred AI.
           Upload its JSON file or paste the reply below. For new designs use
-          Template SDK V1; for existing native experiences choose the native
+          Template SDK V1.1; for existing native experiences choose the native
           prompt. Remove private data before sharing.
         </p>
         <textarea
@@ -331,9 +331,10 @@ export function Library({
                 {layoutInfo.colors.length} detected colour settings
               </p>
               <p>
-                {layoutInfo.covers
-                  ? "Cover photo can be replaced."
+                {layoutInfo.covers || layoutInfo.photos.length
+                  ? (layoutInfo.covers + layoutInfo.photos.length) + " editable photo slots."
                   : "No editable photo slot."}{" "}
+                {layoutInfo.links.length > 0 && layoutInfo.links.length + " links. "}
                 {layoutInfo.forms
                   ? "Native form or menu settings included."
                   : "No working form or menu included."}

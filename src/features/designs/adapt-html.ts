@@ -265,11 +265,7 @@ export function adaptHTML(source: string, sectionIndex?: number) {
       warn("Hidden elements omitted");
       return [];
     }
-    const mapped = tags.includes(tag)
-      ? tag
-      : tag === "a" || tag === "button"
-        ? "span"
-        : "div";
+    const mapped = tag === "a" || tag === "button" ? "span" : tags.includes(tag) && tag !== "photo" ? tag : "div";
     if (mapped !== tag && !["a", "button"].includes(tag))
       warn("Unsupported wrappers replaced");
     const children = Array.from(node.childNodes).flatMap((n) =>

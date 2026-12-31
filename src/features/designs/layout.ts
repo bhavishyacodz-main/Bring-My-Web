@@ -9,24 +9,57 @@ export type Block = {
   animation?: Animation;
   motion?: "fade" | "rise";
   responsive?: { maxWidth: number; style: Record<string, string> }[];
+  anchor?: string;
+  href?: string;
+  whatsappMessage?: string;
+  slot?: string;
   text?: string;
   children?: Block[];
 };
 export const tags =
-  "div header footer main article section aside h1 h2 h3 h4 p small strong b em span ul ol li blockquote details summary br hr cover registration rsvp menu".split(
+  "div header footer main article section aside h1 h2 h3 h4 p small strong b em span ul ol li blockquote details summary br hr a cover photo registration rsvp menu".split(
     " ",
   );
 export const styles =
-  "display flex flexDirection flexWrap flexBasis flexGrow justifyContent alignItems alignSelf gap rowGap columnGap gridTemplateColumns gridColumn padding paddingLeft paddingRight paddingTop paddingBottom margin marginTop marginBottom marginLeft marginRight width minWidth maxWidth height minHeight maxHeight color background backgroundColor fontFamily fontSize fontStyle fontWeight letterSpacing lineHeight textAlign textTransform textDecoration border borderBottom borderLeft borderRight borderTop borderRadius boxShadow aspectRatio fontVariant fontStretch whiteSpace columnCount textUnderlineOffset gridTemplateRows flexShrink objectFit justifyItems placeItems".split(
+  "display flex flexDirection flexWrap flexBasis flexGrow justifyContent alignItems alignSelf gap rowGap columnGap gridTemplateColumns gridColumn padding paddingLeft paddingRight paddingTop paddingBottom margin marginTop marginBottom marginLeft marginRight width minWidth maxWidth height minHeight maxHeight color background backgroundColor fontFamily fontSize fontStyle fontWeight letterSpacing lineHeight textAlign textTransform textDecoration border borderBottom borderLeft borderRight borderTop borderRadius boxShadow aspectRatio fontVariant fontStretch whiteSpace columnCount textUnderlineOffset gridTemplateRows flexShrink objectFit objectPosition justifyItems placeItems position top right bottom left zIndex overflow overflowX overflowY backdropFilter textShadow".split(
     " ",
   );
+const identifier = /^[a-z][a-z0-9-]{0,39}$/;
+export function safeHref(value: unknown): value is string {
+  if (
+    typeof value !== "string" ||
+    value.length > 500 ||
+    /[\s\\<>"'\u0000-\u001f]/.test(value)
+  )
+    return false;
+  if (value.startsWith("#")) return identifier.test(value.slice(1));
+  if (/^tel:\+?[0-9]{8,15}$/.test(value)) return true;
+  if (/^mailto:[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value))
+    return true;
+  try {
+    const url = new URL(value);
+    return (
+      /^https:\/\//i.test(value) &&
+      url.protocol === "https:" &&
+      !!url.hostname &&
+      !url.username &&
+      !url.password
+    );
+  } catch {
+    return false;
+  }
+}
 export function inspectLayout(root: Block) {
   let count = 0,
     forms = 0,
     covers = 0;
   const fields: Block[] = [];
+  const photos: Block[] = [],
+    links: Block[] = [];
+  const anchors = new Set<string>(),
+    slots = new Set<string>();
   const colors: { node: Block; key: string }[] = [];
-  function walk(node: Block, depth: number) {
+  function walk(node: Block, depth: number, insideLink = false) {
     if (
       !node ||
       typeof node !== "object" ||
@@ -51,10 +84,55 @@ export function inspectLayout(root: Block) {
             "required",
             "animation",
             "responsive",
+            "anchor",
+            "href",
+            "whatsappMessage",
+            "slot",
           ].includes(k),
       )
     )
       throw Error("Unsupported layout element or attribute: " + node.tag);
+    if (node.anchor !== undefined) {
+      if (
+        typeof node.anchor !== "string" ||
+        !identifier.test(node.anchor) ||
+        anchors.has(node.anchor)
+      )
+        throw Error("Use unique section anchors.");
+      anchors.add(node.anchor);
+    }
+    if (node.tag === "a") {
+      if (
+        insideLink ||
+        (node.href === undefined) === (node.whatsappMessage === undefined) ||
+        (node.href !== undefined && !safeHref(node.href)) ||
+        (node.whatsappMessage !== undefined &&
+          (typeof node.whatsappMessage !== "string" ||
+            !node.whatsappMessage.trim() ||
+            node.whatsappMessage.length > 500))
+      )
+        throw Error(
+          "Use one safe HTTPS, phone, email, section or WhatsApp link.",
+        );
+      links.push(node);
+    } else if (node.href !== undefined || node.whatsappMessage !== undefined)
+      throw Error("Links require tag a.");
+    if (node.tag === "photo") {
+      if (
+        typeof node.slot !== "string" ||
+        !identifier.test(node.slot) ||
+        slots.has(node.slot)
+      )
+        throw Error("Use a unique photo slot name.");
+      slots.add(node.slot);
+      photos.push(node);
+    } else if (node.slot !== undefined)
+      throw Error("Photo slot requires tag photo.");
+    if (
+      insideLink &&
+      ["menu", "registration", "rsvp", "details", "summary"].includes(node.tag)
+    )
+      throw Error("Do not nest interactive elements in a link.");
     if (
       node.motion !== undefined &&
       node.motion !== "fade" &&
@@ -64,7 +142,9 @@ export function inspectLayout(root: Block) {
     if (node.animation !== undefined) {
       if (
         node.motion !== undefined ||
-        ["registration", "rsvp", "menu", "cover", "br", "hr"].includes(node.tag)
+        ["registration", "rsvp", "menu", "cover", "photo", "br", "hr"].includes(
+          node.tag,
+        )
       )
         throw Error("Use animation on ordinary layout blocks, without motion.");
       validateAnimation(node.animation);
@@ -117,6 +197,21 @@ export function inspectLayout(root: Block) {
               key +
               ". Use local colours and layout values.",
           );
+        if (
+          key === "position" &&
+          !["static", "relative", "absolute", "sticky"].includes(value)
+        )
+          throw Error("Fixed positioning is not allowed.");
+        if (
+          key === "zIndex" &&
+          (!/^-?\d+$/.test(value) || Number(value) < -1 || Number(value) > 20)
+        )
+          throw Error("Use zIndex from -1 to 20.");
+        if (
+          key === "backdropFilter" &&
+          !/^(none|blur\((?:[0-9]|1[0-9]|20)px\))$/.test(value)
+        )
+          throw Error("Use blur up to 20px.");
         for (const fn of value.matchAll(/([a-z-]+)\s*\(/gi))
           if (
             ![
@@ -133,6 +228,7 @@ export function inspectLayout(root: Block) {
               "repeat",
               "minmax",
               "var",
+              "blur",
             ].includes(fn[1].toLowerCase())
           )
             throw Error("Unsupported CSS function: " + fn[1]);
@@ -170,7 +266,9 @@ export function inspectLayout(root: Block) {
     if (node.children !== undefined && !Array.isArray(node.children))
       throw Error("Children must be a list.");
     if (
-      ["registration", "rsvp", "menu", "cover", "br", "hr"].includes(node.tag)
+      ["registration", "rsvp", "menu", "cover", "photo", "br", "hr"].includes(
+        node.tag,
+      )
     ) {
       if (node.text !== undefined || node.children?.length)
         throw Error("Use empty slots for cover and forms.");
@@ -191,12 +289,19 @@ export function inspectLayout(root: Block) {
         throw Error("Use plain text up to 1600 characters or child elements.");
       if (node.editable !== false) fields.push(node);
     }
-    node.children?.forEach((child) => walk(child, depth + 1));
+    node.children?.forEach((child) =>
+      walk(child, depth + 1, insideLink || node.tag === "a"),
+    );
   }
   walk(root, 0);
   if (forms > 1 || covers > 1 || fields.length < 1 || fields.length > 50)
     throw Error("Use 1–50 editable text blocks, up to one form and one cover.");
-  return { fields, covers, forms, colors };
+  if (photos.length > 8 || links.length > 30)
+    throw Error("Use up to eight additional photos and 30 links.");
+  for (const link of links)
+    if (link.href?.startsWith("#") && !anchors.has(link.href.slice(1)))
+      throw Error("Link target does not exist: " + link.href);
+  return { fields, covers, forms, colors, photos, links };
 }
 export function includesTag(node: Block, tag: string): boolean {
   return (

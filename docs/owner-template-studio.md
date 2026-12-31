@@ -98,3 +98,16 @@ In the owner studio, open **Create with any AI · Copy master prompt**, choose *
 SDK V1 extends the existing validated custom layout format, including per-text group labels, fixed text, required text and numeric keyframe animations. Up to eight frames per animation, bounded duration, delay, translations, scale, rotation, opacity and repeat count. Reduced-motion preferences disable these effects. Native menu, RSVP and registration integrations remain available. Review requires essential editable text; the application publication API also checks required fields. Existing native templates and V2 layouts remain compatible.
 
 This is not a raw HTML/JS runtime, and ZIP imports do not support arbitrary CSS, JS or assets. The SDK is deliberately declarative and finite. Multi-image asset packages, arbitrary scripts, larger limits, independent pricing, additional backend integrations and database-level enforcement of SDK-required text are separate future work. Do not assume that a complex third-party export can be faithfully preserved by the prompt.
+
+### SDK V1.1 — reusable links and image slots
+
+Existing packages remain valid. The master prompt now describes up to eight named
+photo slots in addition to the legacy cover. Photos are uploaded per customer site,
+not embedded in the gallery template. They use the existing private asset checks
+and storage quotas. Named anchors, HTTPS, mailto, tel, and catalogue WhatsApp
+message actions are supported. The Content panel exposes external link destinations;
+the Photo panel exposes each named slot. The SDK supports local relative/absolute/
+sticky positioning, constrained z-index and blur, but never fixed overlays or
+arbitrary scripts. Test external links on a published test site; preview suppresses
+external navigation. HTML adaptation still omits source links. Multi-page routing,
+native per-dish photos, uploaded font files and advanced JS widgets are not included.
