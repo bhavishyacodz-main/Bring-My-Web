@@ -118,12 +118,13 @@ export default async function TemplatesPage({
             const prior=!base.multiple&&sites?.find(site=>site.templateId===base.id);
             const prices=plans.filter(t=>t.templateId===base.id);
             return <li className="customer-template-card" key={id}>
-              <div className="gallery-showcase"><Link className="bm-hit" href={detailHref(id)} aria-label={"View "+p.name}><span>View details ↗</span></Link><div className="gallery-window"><TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/></div></div>
+              <div className="gallery-showcase"><Link className="bm-hit" href={detailHref(id)} aria-label={"View "+p.name}><span>View details →</span></Link><div className="gallery-window"><TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/></div></div>
               <div className="customer-template-card-copy">
-              <p className="customer-template-card-kicker">{topicLabel(topicFor(p.base,p.topic,!!p.menu))}</p><h2>{p.name}</h2><p>{p.description}</p>
-              <p>{prices.sort((a,b)=>a.priceInr-b.priceInr).slice(0,1).map(t=>"₹"+t.priceInr+" / "+formatPlanDuration(t.durationDays)).join(" · ")||"Pricing unavailable"}</p>
-              {prior?<><p>This design shares the one-site limit with {base.name}. Your existing site is unchanged.</p><Link className="secondary-button" href={"/dashboard/sites/"+prior.id+"/edit"}>Open existing site</Link></>:pkg&&canCreateTemplate(pkg.manifest,templateVersions)&&<CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id} nextPath={galleryReturnTo}/>}
-              <Link href={detailHref(id)} className="secondary-button">Preview &amp; details →</Link>
+              <p className="customer-template-card-kicker">{topicLabel(topicFor(p.base,p.topic,!!p.menu))}</p><h2>{p.name}</h2>
+              <p className="bm-price">{prices.sort((a,b)=>a.priceInr-b.priceInr).slice(0,1).map(t=>"From ₹"+t.priceInr+" · "+formatPlanDuration(t.durationDays)).join(" · ")||"Pricing unavailable"}</p>
+              <div className="bm-quick"><details open={draftTemplate==="studio_"+id||undefined}><summary>Quick edit</summary><div><p>{p.description}</p>
+              {sites===null?<Link href={galleryReturnTo}>Refresh website status</Link>:prior?<><p>This design shares the one-site limit with {base.name}. Your existing site is unchanged.</p><Link className="secondary-button" href={"/dashboard/sites/"+prior.id+"/edit"}>Open existing site</Link></>:pkg&&canCreateTemplate(pkg.manifest,templateVersions)?<CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id} nextPath={galleryReturnTo}/>:<p>Editing temporarily unavailable</p>}</div></details>
+              <Link href={detailHref(id)} className="bm-preview">Preview design →</Link></div>
               </div></li>
           })}
           {templates.map((template) => {
@@ -156,16 +157,18 @@ export default async function TemplatesPage({
             return (
               <li className="customer-template-card" key={template.id}>
                 <div className="gallery-showcase">
-                  <Link className="bm-hit" href={"/templates/"+template.slug+"?"+new URLSearchParams({returnTo:galleryReturnTo,...(draftName?{draftName}:{}),...(draftTemplate?{draftTemplate}:{})})} aria-label={"View "+template.name}><span>View details ↗</span></Link>
+                  <Link className="bm-hit" href={"/templates/"+template.slug+"?"+new URLSearchParams({returnTo:galleryReturnTo,...(draftName?{draftName}:{}),...(draftTemplate?{draftTemplate}:{})})} aria-label={"View "+template.name}><span>View details →</span></Link>
                   <div className="gallery-window">
-                    <div className="gallery-chrome" aria-hidden="true"><i/><i/><i/><span>{template.useCases[0] || template.name} · Preview</span></div>
+
                     <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
                   </div>
                 </div>
                 <div className="customer-template-card-copy">
                   <p className="customer-template-card-kicker">{topicLabel(topicFor(template.slug))}</p>
                   <h2>{template.name}</h2>
+                  <div className="bm-quick"><details open={draftTemplate===template.id||undefined}><summary>Quick edit</summary><div>
                   <p>{template.description}</p>
+                  <small>{template.useCases[0]}</small>
                   <div className="catalogue-edit-actions">
                   {sites === null ? (
                     <div role="alert" className="customer-catalogue-note"><p>We couldn&apos;t check your existing websites. Refresh before creating another website.</p><Link className="secondary-button" href={galleryReturnTo}>Refresh website status</Link></div>
@@ -184,22 +187,20 @@ export default async function TemplatesPage({
                   ) : canCreateTemplate(templatePackage.manifest, templateVersions) ? (
                     <CreateSiteDialog templateId={template.id} templateName={template.name} accountScope={user.id} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
                   ) : <div role="status" className="customer-catalogue-note"><p>We couldn&apos;t confirm that this version is available for editing. <Link href={galleryReturnTo}>Check again</Link></p></div>}
-                  <Link className="secondary-button customer-template-preview-action" href={"/templates/" + template.slug + "?" + new URLSearchParams({
-                    returnTo: galleryReturnTo,
-                    ...(draftName ? { draftName } : {}),
-                    ...(draftTemplate ? { draftTemplate } : {}),
-                  }).toString()}>Preview design</Link>
+
                   </div>
                   <p className="customer-template-trial-state" aria-live="polite">{existingSites.length ? existingSites.length + (existingSites.length === 1 ? " website already created" : " websites already created") + " · " : ""}{trialStateLabel}</p>
                   {designFor(template.id)?.trial !== false && sites !== null && trialStatus === "unavailable" ? <p className="customer-catalogue-note"><Link href={galleryReturnTo}>Refresh trial eligibility</Link></p> : null}
+                  <p className="customer-catalogue-note">One-time purchase · no automatic renewal.</p>
+                  </div></details>                  <Link className="bm-preview" href={"/templates/" + template.slug + "?" + new URLSearchParams({
+                    returnTo: galleryReturnTo,
+                    ...(draftName ? { draftName } : {}),
+                    ...(draftTemplate ? { draftTemplate } : {}),
+                  }).toString()}>Preview design →</Link></div>
                   {(() => {
                     const templatePlans = plans.filter((plan) => plan.templateId === template.id);
                     const startingPlan = templatePlans.sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
-                    const priceLabel = plansUnavailable ? "Publishing price couldn't be loaded" : startingPlan === null ? "No publishing plan currently available" : (template.id === "tpl_gym_membership_manager_v1" ? "Gym Manager and publishing access from ₹" : "Publishing from ₹") + startingPlan.priceInr.toLocaleString("en-IN") + " for " + formatPlanDuration(startingPlan.durationDays);
-                    return <>
-                      <p className="customer-template-publishing">{priceLabel}</p>
-                      {startingPlan ? <p className="customer-catalogue-note">One-time purchase · no automatic renewal.</p> : null}
-                    </>;
+                    return <p className="bm-price">{startingPlan?"From ₹"+startingPlan.priceInr.toLocaleString("en-IN")+" · "+formatPlanDuration(startingPlan.durationDays):"Pricing unavailable"}</p>
                   })()}
 
 

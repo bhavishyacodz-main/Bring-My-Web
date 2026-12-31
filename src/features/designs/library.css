@@ -142,3 +142,6 @@
     top: 10px;
   }
 }
+.bm-library .bm-grid>section:first-child select{max-width:100%;width:100%;min-height:42px;color:var(--ui-text);background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:9px;padding:8px}
+.bm-library .bm-grid>section:first-child details{padding:12px 0;border-top:1px solid var(--ui-border)}
+.bm-library .bm-type label{display:block}

@@ -1,5 +1,5 @@
 "use client";
-import { createElement, type ReactNode } from "react";
+import { useState, createElement, type ReactNode } from "react";
 import { inspectLayout, type Block } from "./layout";
 import { palettes, type Package } from "./package";
 import "./custom.css";
@@ -7,16 +7,84 @@ import "./custom.css";
 export function LayoutFields({
   spec,
   change,
+  panel = "all",
 }: {
   spec: Package;
   change: (p: Package) => void;
+  panel?: "all" | "content" | "design";
 }) {
+  const [selected, select] = useState(0);
   if (!spec.layout) return null;
   const { fields, colors } = inspectLayout(spec.layout);
+  const index = Math.min(selected, fields.length - 1);
+  const chosen = fields[index];
+  function updateStyle(key: string, value: string) {
+    const next = structuredClone(spec.layout!);
+    const node = inspectLayout(next).fields[index];
+    const style = { ...node.style };
+    if (value) style[key] = value;
+    else delete style[key];
+    node.style = style;
+    change({ ...spec, layout: next });
+  }
   return (
     <div className="bm-fields">
-      {colors.length > 0 && (
-        <details>
+      {panel !== "content" && chosen && (
+        <details className="bm-type" open={panel === "design" || undefined}>
+          <summary>Typography</summary>
+          <label>
+            Text block
+            <select
+              value={index}
+              onChange={(e) => select(Number(e.target.value))}
+            >
+              {fields.map((f, i) => (
+                <option key={i} value={i}>
+                  {i + 1}. {f.label || f.text?.slice(0, 35) || f.tag}
+                </option>
+              ))}
+            </select>
+          </label>
+          {Object.entries({
+            fontFamily: ["system-ui", "Georgia", "Arial", "monospace"],
+            fontSize: [
+              "12px",
+              "14px",
+              "16px",
+              "18px",
+              "20px",
+              "24px",
+              "32px",
+              "40px",
+              "48px",
+              "64px",
+            ],
+            fontWeight: ["400", "500", "600", "700", "800"],
+            textAlign: ["left", "center", "right"],
+          }).map(([key, options], i) => {
+            const value = chosen.style?.[key] ?? "";
+            return (
+              <label key={key}>
+                {["Font", "Size", "Weight", "Alignment"][i]}
+                <select
+                  value={value}
+                  onChange={(e) => updateStyle(key, e.target.value)}
+                >
+                  <option value="">Inherit</option>
+                  {value && !options.includes(value) && (
+                    <option value={value}>{value}</option>
+                  )}
+                  {options.map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+        </details>
+      )}
+      {panel !== "content" && colors.length > 0 && (
+        <details open={panel === "design" || undefined}>
           <summary>Page colours ({colors.length})</summary>
           {colors.map(({ node, key }, i) => (
             <label key={i}>
@@ -36,32 +104,34 @@ export function LayoutFields({
           ))}
         </details>
       )}
-      <h3>Page content</h3>
-      {fields.map((field, i) => (
-        <label key={i}>
-          {field.label ||
-            (
-              {
-                h1: "Title",
-                h2: "Heading",
-                p: "Paragraph",
-                small: "Caption",
-              } as Record<string, string>
-            )[field.tag] ||
-            "Text"}{" "}
-          · {i + 1}
-          <textarea
-            rows={field.tag === "p" ? 3 : 2}
-            maxLength={1600}
-            value={field.text}
-            onChange={(e) => {
-              const next = structuredClone(spec.layout!);
-              inspectLayout(next).fields[i].text = e.target.value;
-              change({ ...spec, layout: next });
-            }}
-          />
-        </label>
-      ))}
+      {panel === "all" && <h3>Page content</h3>}
+      {panel !== "design" &&
+        fields.map((field, i) => (
+          <label key={i}>
+            {field.label ||
+              (
+                {
+                  h1: "Title",
+                  h2: "Heading",
+                  p: "Paragraph",
+                  small: "Caption",
+                } as Record<string, string>
+              )[field.tag] ||
+              "Text"}{" "}
+            · {i + 1}
+            <textarea
+              data-field-index={i}
+              rows={field.tag === "p" ? 3 : 2}
+              maxLength={1600}
+              value={field.text}
+              onChange={(e) => {
+                const next = structuredClone(spec.layout!);
+                inspectLayout(next).fields[i].text = e.target.value;
+                change({ ...spec, layout: next });
+              }}
+            />
+          </label>
+        ))}
     </div>
   );
 }
@@ -74,6 +144,7 @@ export function CustomPage({
   image?: string;
   form: ReactNode;
 }) {
+  const fields = inspectLayout(spec.layout!).fields;
   const [accent] = palettes[spec.theme as keyof typeof palettes];
   function render(node: Block, i: number): ReactNode {
     if (node.tag === "menu") return <div key={i}>{form}</div>;
@@ -99,7 +170,12 @@ export function CustomPage({
       ) : null;
     return createElement(
       node.tag === "main" ? "div" : node.tag,
-      { key: i, style: node.style },
+      {
+        key: i,
+        style: node.style,
+        "data-text-index":
+          node.text !== undefined ? fields.indexOf(node) : undefined,
+      },
       node.text ?? node.children?.map(render),
     );
   }

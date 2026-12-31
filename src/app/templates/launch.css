@@ -94,3 +94,25 @@
 .customer-catalogue-shell .customer-catalogue-filters .secondary-button{font-size:12px}
 .bm-results{margin-top:12px}
 }
+
+/* Gallery cards share the same hierarchy for imports and built-in designs. */
+.customer-catalogue-shell .customer-template-grid .customer-template-card{background:transparent;border:0;box-shadow:none;border-radius:0;overflow:visible;transform:none}
+.customer-catalogue-shell .customer-template-grid .customer-template-card .gallery-showcase{border-radius:13px;padding:18px;align-content:start}
+.customer-catalogue-shell .customer-template-grid .customer-template-card .customer-template-card-copy{display:flex;align-items:stretch;padding:14px 0 0;gap:6px}
+.customer-catalogue-shell .customer-template-grid .customer-template-card-copy h2{font-size:19px;letter-spacing:-.035em;line-height:1.3}
+.customer-catalogue-shell .customer-template-grid .customer-template-card-copy .bm-price{font-size:14px;color:var(--ui-text);font-weight:550}
+.customer-template-card-copy .bm-quick{order:5;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding-top:7px;align-items:start}
+.bm-quick summary,.bm-quick .bm-preview{display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:9px;font:600 13px/1.2 system-ui;min-height:43px;text-decoration:none;padding:6px 4px}
+.bm-quick summary{border:1px solid var(--ui-border);color:var(--ui-text);background:var(--ui-surface)}
+.bm-quick summary::-webkit-details-marker{display:none}
+.bm-quick summary:after{content:"+";margin-left:8px}
+.bm-quick details[open] summary:after{content:"−"}
+.bm-quick .bm-preview{background:#234fce;color:#fff}
+.bm-quick .bm-preview:hover{background:#163ca9}
+.bm-quick details[open]{grid-column:1/-1;grid-row:2;min-width:0}
+.bm-quick details[open]+.bm-preview{grid-column:1/-1;grid-row:1}
+.bm-quick details[open]>div{padding:14px;font-size:14px;line-height:1.55;border:1px solid var(--ui-border);border-radius:10px;margin-top:6px;background:var(--ui-surface)}
+.bm-quick details[open]>div>p{margin:0 0 10px}
+.bm-quick details[open] .primary-button{white-space:normal;overflow-wrap:anywhere}
+.customer-catalogue-shell .customer-template-grid{align-items:start}
+@media(min-width:1040px){.customer-catalogue-shell .customer-template-card:only-child .customer-template-card-copy{padding:24px}}

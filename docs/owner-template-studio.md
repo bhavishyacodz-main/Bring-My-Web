@@ -57,3 +57,24 @@ Older packages get a default category based on their base. Imported static HTML 
 For an acceptance check, save Photography Enquiry under Services & enquiries. Confirm the private version is absent from the customer gallery. Publish it, open Small business, search for photography, preview on mobile and return to the same results. Create a test site, submit a fictional enquiry on its published test link and verify it arrives only in that site's inbox. Hide the test listing afterwards.
 
 Feedback includes the respondent's name and phone. A waitlist or photography request needs manual follow-up. These forms do not provide anonymous feedback, secure voting, file submissions, automated marking, certificate generation, automatic attendance or guaranteed bookings. Do not advertise those features based on a category alone.
+
+## Starting from a blank design
+
+The upload field comes first. Try this original layout directly in **HTML or template JSON** and select **Validate & preview**. No starter selection is needed.
+
+```html
+<title>Honey and Rye</title>
+<section style="background:#244177;color:#ffffff;padding:8%">
+  <small>BAKEHOUSE / 12</small>
+  <h1 data-label="Shop name">Honey and Rye</h1>
+  <p>Fresh sourdough for Sunday</p>
+</section>
+<div data-bmw="cover"></div>
+<div data-bmw="registration"></div>
+```
+
+For an enquiry page select Small business → Services & enquiries and configure questions before saving. For a WhatsApp cart, replace the registration slot with a menu slot, configure the items and select Food & QR menus. Upload the actual photo in the customer's editor.
+
+The editor shows Content, Design, Menu and Photo when applicable. For imported text, tap it in the preview to jump to the corresponding field. Under Design choose a text block, set its typography or adjust six-digit hex colours. Use Preview on a phone, or Full width and Phone on a desktop. Quick edit in the gallery opens draft actions. Preview design opens the detail page.
+
+For a completely different layout use supported HTML and simple CSS. External stylesheets, media queries, arbitrary scripts, custom links, raw input elements and additional backend actions require conversion or engine work. Use the native birthday or résumé package for those built-in interactions. Check that every required interaction survives conversion before publishing.

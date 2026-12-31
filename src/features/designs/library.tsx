@@ -124,8 +124,9 @@ export function Library({
         </button>
         <p>
           Copy this prompt and attach your HTML in ChatGPT. Remove private data
-          first. Paste the reply below. Use HTML for custom pages and native
-          packages for carts, birthdays and profiles.
+          first. Paste the reply below. Use HTML for new layouts with an
+          optional form or menu. Use native packages for birthday interactions
+          and printable profiles.
         </p>
         <textarea
           aria-label="Conversion instructions"
@@ -150,39 +151,9 @@ export function Library({
         <section>
           <h2 id="bm-import">Import a design</h2>
           <p>
-            Try a custom layout or upload your own HTML with inline styles.
+            Start with your own HTML or a JSON package. A starter is optional.
             Scripts and external resources are unsupported.
           </p>
-          <button className="bm-demo night" onClick={() => load(demos[0])}>
-            After Hours <small>Registration</small>
-          </button>
-          <button className="bm-demo lunch" onClick={() => load(demos[1])}>
-            The Sunday Table <small>RSVP</small>
-          </button>
-          <h3>Browse by purpose</h3>
-          {Object.entries(groups).map(([key, name]) => (
-            <details key={key}>
-              <summary>{name}</summary>
-              {starters
-                .filter((s) => s.topic && topics[s.topic][0] === key)
-                .map((s) => (
-                  <button key={s.slug} onClick={() => load(pretty(s))}>
-                    {s.name}
-                  </button>
-                ))}
-            </details>
-          ))}
-          <h3>Native starters</h3>
-          <p>
-            Paste a package or choose a starter. For Resume Studio, use Export
-            JSON without a photo. Use fictional details only. Gallery templates
-            are shared with other users.
-          </p>
-          {samples.map((p) => (
-            <button key={p.slug} onClick={() => load(pretty(p))}>
-              {"menu" in p || "profile" in p ? p.name : designFor(p.base)!.name}
-            </button>
-          ))}
           <label>
             HTML or JSON · up to 60 KB
             <input
@@ -217,7 +188,61 @@ export function Library({
               setResponses([]);
             }}
           />
-          <button onClick={() => load(raw)}>Validate & preview</button>
+          <button className="bm-primary" onClick={() => load(raw)}>
+            Validate & preview
+          </button>
+          {!spec && (
+            <>
+              <h3>Or try a starter</h3>{" "}
+              <button className="bm-demo night" onClick={() => load(demos[0])}>
+                After Hours <small>Registration</small>
+              </button>
+              <button className="bm-demo lunch" onClick={() => load(demos[1])}>
+                The Sunday Table <small>RSVP</small>
+              </button>
+              <h3>Browse by purpose</h3>
+              {Object.entries(groups).map(([key, name]) => (
+                <details key={key}>
+                  <summary>{name}</summary>
+                  {starters
+                    .filter((s) => s.topic && topics[s.topic][0] === key)
+                    .map((s) => (
+                      <button key={s.slug} onClick={() => load(pretty(s))}>
+                        {s.name}
+                      </button>
+                    ))}
+                </details>
+              ))}
+              <h3>Native starters</h3>
+              <p>
+                Paste a package or choose a starter. For Resume Studio, use
+                Export JSON without a photo. Use fictional details only. Gallery
+                templates are shared with other users.
+              </p>
+              {samples.map((p) => (
+                <button key={p.slug} onClick={() => load(pretty(p))}>
+                  {"menu" in p || "profile" in p
+                    ? p.name
+                    : designFor(p.base)!.name}
+                </button>
+              ))}
+            </>
+          )}
+          {spec && (
+            <button
+              onClick={() => {
+                if (!current && !confirm("Discard this unsaved design?"))
+                  return;
+                remember(undefined);
+                show(undefined);
+                tell("");
+                write("");
+                setResponses([]);
+              }}
+            >
+              Start over
+            </button>
+          )}
           {spec && base && (
             <>
               <h3>Personalize</h3>

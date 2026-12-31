@@ -1,12 +1,13 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useRef, useEffect, useState, type ReactNode } from "react";
 import type { SiteDocument, JsonValue } from "../template-types";
-import { snapshot,palettes } from "../../designs/package";
+import { snapshot, palettes } from "../../designs/package";
 import { keys, type Design } from "./model";
 import { InstantPage } from "./page";
 import { LayoutFields } from "../../designs/custom";
-import {inspectLayout} from "../../designs/layout";
+import { inspectLayout } from "../../designs/layout";
 import { Controls } from "../../designs/controls";
+import "./panel.css";
 import { BirthdayFields } from "./birthday-fields";
 
 type Props = {
@@ -36,14 +37,49 @@ export function InstantStudio({
     [introPreview, setIntroPreview] = useState(false),
     [previewRevision, setPreviewRevision] = useState(0),
     [images, setImages] = useState<Record<string, string>>({});
+  const [panel, pick] = useState("Content");
+  const rail = useRef<HTMLElement>(null);
+  const [narrow, resize] = useState(false);
+  function selectPanel(name: string, index?: string) {
+    pick(name);
+    setMobilePreview(false);
+    reviewing(false);
+    requestAnimationFrame(() => {
+      const area = rail.current;
+      if (!area) return;
+      if (index === undefined) {
+        area.scrollTop = 0;
+        return;
+      }
+      const target = area.querySelector<HTMLTextAreaElement>(
+        'textarea[data-field-index="' + index + '"]',
+      );
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "center" });
+    });
+  }
   const dirty = doc !== saved;
   const p = doc.sections[0].props as Record<string, string>;
   const birthday = d.slug === "birthday-surprise";
   const shop = d.slug === "product-catalogue",
     cv = d.slug === "interactive-resume";
-  const spec=snapshot(doc,d.slug);
+  const spec = snapshot(doc, d.slug);
+  const accentAvailable =
+    spec &&
+    (!spec.layout ||
+      !!spec.menu ||
+      inspectLayout(spec.layout).forms > 0 ||
+      JSON.stringify(spec.layout).includes("var(--accent)"));
+  const designAvailable =
+    spec && (accentAvailable || !!spec.profile || !!spec.layout);
+  const tabs = [
+    "Content",
+    ...(designAvailable ? ["Design"] : []),
+    ...(spec?.menu ? ["Menu"] : []),
+    ...(!spec?.layout || inspectLayout(spec.layout).covers ? ["Photo"] : []),
+  ];
   const fields = [
-    ...(spec?.labels??d.labels),
+    ...(spec?.labels ?? d.labels),
     ...(shop
       ? ["WhatsApp number with country code"]
       : cv
@@ -53,7 +89,10 @@ export function InstantStudio({
   function edit(k: string, v: JsonValue) {
     update((prev) => ({
       ...prev,
-      site: { ...prev.site, ...(k === "heading" && typeof v === "string" ? { title: v } : {}) },
+      site: {
+        ...prev.site,
+        ...(k === "heading" && typeof v === "string" ? { title: v } : {}),
+      },
       sections: [
         { ...prev.sections[0], props: { ...prev.sections[0].props, [k]: v } },
       ],
@@ -64,11 +103,13 @@ export function InstantStudio({
     setBusy(true);
     try {
       const result = await upload(file);
-      setImages(old => ({ ...old, [result.assetId]: result.publicUrl }));
+      setImages((old) => ({ ...old, [result.assetId]: result.publicUrl }));
       done(result.assetId);
     } catch (e) {
       report(e instanceof Error ? e.message : "Upload failed.");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
   useEffect(() => {
     if (!dirty && !busy) return;
@@ -95,27 +136,93 @@ export function InstantStudio({
     return () => clearTimeout(timer);
   }, [dirty, busy, error, doc, save]);
   const issue =
-    spec?.layout&&!inspectLayout(spec.layout).fields.some(f=>f.text?.trim())?"Add page content before publishing.":
-    !spec?.layout&&(!p.heading.trim() || !p.body.trim())
-      ? "Add a title and a message before publishing."
-      : spec?.menu && (!/^[1-9]\d{7,14}$/.test(p.contact)||spec.menu.items.some(item=>!item.name.trim()||!item.price)||!spec.menu.items.some(item=>item.available))
-        ? "Enter your WhatsApp number with country code, name and price every item and enable at least one."
-      : shop && (!p.details.trim() || !/^\d{8,15}$/.test(p.contact))
-        ? "Add a product and WhatsApp number with country code, digits only."
-        : cv && p.contact && !/^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(p.contact)
-          ? "Check your contact email."
-          : "";
+    spec?.layout &&
+    !inspectLayout(spec.layout).fields.some((f) => f.text?.trim())
+      ? "Add page content before publishing."
+      : !spec?.layout && (!p.heading.trim() || !p.body.trim())
+        ? "Add a title and a message before publishing."
+        : spec?.menu &&
+            (!/^[1-9]\d{7,14}$/.test(p.contact) ||
+              spec.menu.items.some(
+                (item) => !item.name.trim() || !item.price,
+              ) ||
+              !spec.menu.items.some((item) => item.available))
+          ? "Enter your WhatsApp number with country code, name and price every item and enable at least one."
+          : shop && (!p.details.trim() || !/^\d{8,15}$/.test(p.contact))
+            ? "Add a product and WhatsApp number with country code, digits only."
+            : cv &&
+                p.contact &&
+                !/^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(p.contact)
+              ? "Check your contact email."
+              : "";
   return (
-    <div className={"ix-editor"+(birthday ? " bday-studio"+(mobilePreview?" bday-mobile-preview":""):"")}>
-      <aside>
-        <button type="button" disabled={dirty || busy} onClick={exit}>
-          ← My sites
-        </button>
-        <h1>{spec?.name??d.name}</h1>
-        {birthday && <button type="button" className="bday-mobile-only" onClick={()=>setMobilePreview(true)}>View live preview →</button>}
-        <p role="status">
-          {busy || dirty ? "Saving changes…" : "Saved privately"}
-        </p>
+    <div
+      className={
+        "ix-editor" +
+        (birthday
+          ? " bday-studio" + (mobilePreview ? " bday-mobile-preview" : "")
+          : " ix-workroom" + (mobilePreview ? " ix-show-page" : ""))
+      }
+    >
+      <aside ref={rail}>
+        {!birthday && (
+          <div className="ix-top">
+            <div>
+              <button type="button" disabled={dirty || busy} onClick={exit}>
+                ← My sites
+              </button>
+              <span role="status">
+                {error
+                  ? "Save needs attention"
+                  : busy || dirty
+                    ? "Saving…"
+                    : "✓ Saved"}
+              </span>
+              <button
+                type="button"
+                className="ix-mobile"
+                onClick={() => setMobilePreview(true)}
+              >
+                Preview →
+              </button>
+            </div>
+            <h1>{spec?.name ?? d.name}</h1>
+            {!review && (
+              <nav aria-label="Editing tools">
+                {tabs.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={t === panel}
+                    onClick={() => selectPanel(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </nav>
+            )}
+          </div>
+        )}
+        {birthday && (
+          <>
+            <button type="button" disabled={dirty || busy} onClick={exit}>
+              ← My sites
+            </button>
+            <h1>{spec?.name ?? d.name}</h1>
+            {birthday && (
+              <button
+                type="button"
+                className="bday-mobile-only"
+                onClick={() => setMobilePreview(true)}
+              >
+                View live preview →
+              </button>
+            )}
+            <p role="status">
+              {busy || dirty ? "Saving changes…" : "Saved privately"}
+            </p>
+          </>
+        )}
         {error && (
           <p role="alert">
             {error} <button onClick={() => report("")}>Retry</button>
@@ -123,7 +230,7 @@ export function InstantStudio({
         )}
         {review ? (
           <>
-            <button onClick={() => reviewing(false)}>← Edit details</button>
+            <button onClick={() => selectPanel(panel)}>← Edit details</button>
             <p>
               Anyone with your link can see these details. Remove private
               information before sharing.
@@ -133,81 +240,267 @@ export function InstantStudio({
           </>
         ) : (
           <>
-            <p>
-              Review all prefilled text before publishing. Only empty field placeholders stay private.
-            </p>
-            {birthday ? <BirthdayFields doc={doc} edit={edit} assets={{...assets,...images}} busy={busy} upload={uploadPhoto}/> : <>
-            {spec && !spec.profile && <label>Colour palette<select value={spec.theme} onChange={e=>{const theme=e.target.value;update({...doc,metadata:{...doc.metadata,studio:JSON.parse(JSON.stringify({...spec,theme}))}})}}>{Object.keys(palettes).map(t=><option key={t}>{t}</option>)}</select></label>}
-            {spec&&<Controls spec={spec} change={next=>{update({...doc,metadata:{...doc.metadata,studio:JSON.parse(JSON.stringify(next))}});report("")}}/>}
-            {spec?.menu&&<p>Use the restaurant’s public WhatsApp number, digits only. Customers must send the message in WhatsApp. Open the published link to download your menu QR.</p>}
-            {spec?.layout&&spec.menu&&<><label>Restaurant WhatsApp number<input type="tel" value={p.contact} maxLength={15} onChange={e=>edit("contact",e.target.value.replace(/\D/g,""))}/></label><label>Order instructions<input value={p.extra} maxLength={1600} onChange={e=>edit("extra",e.target.value)}/></label></>}
-            {spec?.layout?<LayoutFields spec={spec} change={next=>{
-              const title=inspectLayout(next.layout!).fields.find(f=>f.tag==="h1")?.text?.trim().slice(0,120)||spec.name;
-              update({...doc,site:{...doc.site,title},metadata:{...doc.metadata,studio:JSON.parse(JSON.stringify(next))}});report("")
-            }}/>:fields.map((label, i) => (
-              <label key={i}>
-                {label}
-                {i >= 2 && i < 5 ? (
-                  <textarea
-                    rows={3}
-                    maxLength={1600}
-                    placeholder={d.sample[i]}
-                    value={p[keys[i]]}
-                    onChange={(e) => edit(keys[i], e.target.value)}
-                  />
-                ) : (
-                  <input
-                    maxLength={i === 1 ? 180 : 120}
-                    placeholder={d.sample[i]}
-                    value={p[keys[i]]}
-                    onChange={(e) => edit(keys[i], e.target.value)}
-                  />
-                )}
-              </label>
-            ))}
-            {(!spec?.layout||inspectLayout(spec.layout).covers>0)&&<label>
-              {spec?.profile?"Profile photo":"Cover photo"} (optional)
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={busy}
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (!file) return;
-                  setBusy(true);
-                  try {
-                    const result = await upload(file);
-                    setImages(old => ({ ...old, [result.assetId]: result.publicUrl }));
-                    edit("heroImageAssetId", result.assetId);
-                  } catch (e) {
-                    report(e instanceof Error ? e.message : "Upload failed.");
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
+            {birthday ? (
+              <BirthdayFields
+                doc={doc}
+                edit={edit}
+                assets={{ ...assets, ...images }}
+                busy={busy}
+                upload={uploadPhoto}
               />
-            </label>}
-            {p.heroImageAssetId && (
-              <button onClick={() => edit("heroImageAssetId", "")}>
-                Remove photo
-              </button>
+            ) : (
+              <>
+                {panel === "Content" && (
+                  <p className="ix-help">
+                    {spec?.layout
+                      ? "Tap text in the preview to jump to its field. "
+                      : ""}
+                    Replace sample text before publishing.
+                  </p>
+                )}
+                {panel === "Design" &&
+                  accentAvailable &&
+                  spec &&
+                  !spec.profile && (
+                    <div className="ix-swatches" aria-label="Colour palette">
+                      {Object.entries(palettes).map(([name, [color]]) => (
+                        <button
+                          key={name}
+                          aria-pressed={name === spec.theme}
+                          onClick={() => {
+                            update({
+                              ...doc,
+                              metadata: {
+                                ...doc.metadata,
+                                studio: JSON.parse(
+                                  JSON.stringify({ ...spec, theme: name }),
+                                ),
+                              },
+                            });
+                            report("");
+                          }}
+                        >
+                          <i style={{ background: color }} />
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                {spec &&
+                  ((spec.menu && panel === "Menu") ||
+                    (spec.profile && panel === "Design")) && (
+                    <Controls
+                      spec={spec}
+                      change={(next) => {
+                        update({
+                          ...doc,
+                          metadata: {
+                            ...doc.metadata,
+                            studio: JSON.parse(JSON.stringify(next)),
+                          },
+                        });
+                        report("");
+                      }}
+                    />
+                  )}
+                {panel === "Menu" && spec?.menu && (
+                  <p>
+                    Use the restaurant’s public WhatsApp number, digits only.
+                    Customers must send the message in WhatsApp. Open the
+                    published link to download your menu QR.
+                  </p>
+                )}
+                {panel === "Menu" && spec?.layout && spec.menu && (
+                  <>
+                    <label>
+                      Restaurant WhatsApp number
+                      <input
+                        type="tel"
+                        value={p.contact}
+                        maxLength={15}
+                        onChange={(e) =>
+                          edit("contact", e.target.value.replace(/\D/g, ""))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Order instructions
+                      <input
+                        value={p.extra}
+                        maxLength={1600}
+                        onChange={(e) => edit("extra", e.target.value)}
+                      />
+                    </label>
+                  </>
+                )}
+                {spec?.layout
+                  ? (panel === "Content" || panel === "Design") && (
+                      <LayoutFields
+                        panel={panel === "Design" ? "design" : "content"}
+                        spec={spec}
+                        change={(next) => {
+                          const title =
+                            inspectLayout(next.layout!)
+                              .fields.find((f) => f.tag === "h1")
+                              ?.text?.trim()
+                              .slice(0, 120) || spec.name;
+                          update({
+                            ...doc,
+                            site: { ...doc.site, title },
+                            metadata: {
+                              ...doc.metadata,
+                              studio: JSON.parse(JSON.stringify(next)),
+                            },
+                          });
+                          report("");
+                        }}
+                      />
+                    )
+                  : panel === "Content" &&
+                    fields.map((label, i) => (
+                      <label key={i}>
+                        {label}
+                        {i >= 2 && i < 5 ? (
+                          <textarea
+                            rows={3}
+                            maxLength={1600}
+                            placeholder={d.sample[i]}
+                            value={p[keys[i]]}
+                            onChange={(e) => edit(keys[i], e.target.value)}
+                          />
+                        ) : (
+                          <input
+                            maxLength={i === 1 ? 180 : 120}
+                            placeholder={d.sample[i]}
+                            value={p[keys[i]]}
+                            onChange={(e) => edit(keys[i], e.target.value)}
+                          />
+                        )}
+                      </label>
+                    ))}
+                {panel === "Photo" && (
+                  <label>
+                    {spec?.profile ? "Profile photo" : "Cover photo"} (optional)
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={busy}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        setBusy(true);
+                        try {
+                          const result = await upload(file);
+                          setImages((old) => ({
+                            ...old,
+                            [result.assetId]: result.publicUrl,
+                          }));
+                          edit("heroImageAssetId", result.assetId);
+                        } catch (e) {
+                          report(
+                            e instanceof Error ? e.message : "Upload failed.",
+                          );
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    />
+                  </label>
+                )}
+                {panel === "Photo" && p.heroImageAssetId && (
+                  <button onClick={() => edit("heroImageAssetId", "")}>
+                    Remove photo
+                  </button>
+                )}
+              </>
             )}
-            </>}
-            {issue && <p>{issue}</p>}
-            <button
-              className="ix-next"
-              disabled={!!issue || dirty || busy}
-              onClick={() => reviewing(true)}
-            >
-              Review &amp; publish →
-            </button>
+            <div className={birthday ? "ix-bday-foot" : "ix-foot"}>
+              {issue && <p>{issue}</p>}
+              <button
+                className="ix-next"
+                disabled={!!issue || dirty || busy}
+                onClick={() => {
+                  reviewing(true);
+                  if (rail.current) rail.current.scrollTop = 0;
+                }}
+              >
+                Review &amp; publish →
+              </button>
+            </div>
           </>
         )}
       </aside>
       <div className="ix-preview-pane">
-        {birthday && <div className="bday-preview-toolbar"><button type="button" className="bday-mobile-only" onClick={()=>setMobilePreview(false)}>← Edit surprise</button><button type="button" onClick={()=>{setIntroPreview(true);setPreviewRevision(n=>n+1);}}>Preview gift intro</button><button type="button" onClick={()=>{setIntroPreview(false);setPreviewRevision(n=>n+1);}}>View full page</button></div>}
-        <InstantPage key={previewRevision} design={d} doc={doc} assets={{ ...assets, ...images }} editorPreview={!introPreview} />
+        {!birthday && (
+          <div className="ix-tools">
+            <button
+              className="ix-mobile"
+              onClick={() => setMobilePreview(false)}
+            >
+              ← Edit
+            </button>
+            <strong>Live preview</strong>
+            <div>
+              <button aria-pressed={!narrow} onClick={() => resize(false)}>
+                Full width
+              </button>
+              <button aria-pressed={narrow} onClick={() => resize(true)}>
+                Phone
+              </button>
+            </div>
+          </div>
+        )}
+        {birthday && (
+          <div className="bday-preview-toolbar">
+            <button
+              type="button"
+              className="bday-mobile-only"
+              onClick={() => setMobilePreview(false)}
+            >
+              ← Edit surprise
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIntroPreview(true);
+                setPreviewRevision((n) => n + 1);
+              }}
+            >
+              Preview gift intro
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIntroPreview(false);
+                setPreviewRevision((n) => n + 1);
+              }}
+            >
+              View full page
+            </button>
+          </div>
+        )}
+        <div
+          className={
+            birthday ? undefined : "ix-canvas" + (narrow ? " ix-phone" : "")
+          }
+          onClick={(e) => {
+            if (!spec?.layout || review || !(e.target instanceof Element))
+              return;
+            const index =
+              e.target.closest<HTMLElement>("[data-text-index]")?.dataset
+                .textIndex;
+            if (index !== undefined) selectPanel("Content", index);
+          }}
+        >
+          <InstantPage
+            key={previewRevision}
+            design={d}
+            doc={doc}
+            assets={{ ...assets, ...images }}
+            editorPreview={!introPreview}
+          />
+        </div>
       </div>
     </div>
   );
