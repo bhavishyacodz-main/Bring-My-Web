@@ -1,13 +1,63 @@
 import { inspectLayout, tags, styles, type Block } from "./layout";
 import { packageForLayout } from "./import-html";
 
-// Inert conversion. Never attach an imported stylesheet or markup to the live document.
-export function adaptHTML(source: string) {
-  if (new TextEncoder().encode(source).length > 1024 * 1024)
-    throw Error("Choose HTML under 1 MB.");
+export const MAX_SOURCE_BYTES = 5 * 1024 * 1024;
+export const MAX_PACKAGE_BYTES = 60 * 1024;
+
+function inertRoot(source: string) {
+  if (
+    source.length > MAX_SOURCE_BYTES ||
+    new TextEncoder().encode(source).length > MAX_SOURCE_BYTES
+  )
+    throw Error("Choose HTML up to 5 MB.");
   const template = document.createElement("template");
   template.innerHTML = source;
-  const root = template.content;
+  return template.content;
+}
+
+// Stable candidates from the inert document. No imported DOM is mounted.
+function sectionNodes(root: DocumentFragment) {
+  const candidates = new Set<HTMLElement>();
+  for (const heading of Array.from(root.querySelectorAll("h1,h2,h3,h4")).slice(
+    0,
+    200,
+  )) {
+    let el = heading.parentElement;
+    for (
+      let i = 0;
+      el && i < 4 && candidates.size < 60;
+      i++, el = el.parentElement
+    ) {
+      if (el.querySelectorAll("*").length <= 140 && el.textContent?.trim())
+        candidates.add(el);
+    }
+    if (candidates.size >= 60) break;
+  }
+  return [...candidates];
+}
+
+export function importSections(source: string) {
+  return sectionNodes(inertRoot(source)).map((el, index) => ({
+    index,
+    label: (
+      el.querySelector("h1,h2,h3,h4")?.textContent ||
+      el.textContent ||
+      "Section"
+    )
+      .trim()
+      .replace(/\s+/g, " ")
+      .slice(0, 80),
+    elements: el.querySelectorAll("*").length + 1,
+  }));
+}
+
+// Inert conversion. Never attach an imported stylesheet or markup to the live document.
+export function adaptHTML(source: string, sectionIndex?: number) {
+  const root = inertRoot(source);
+  const selected =
+    sectionIndex === undefined ? undefined : sectionNodes(root)[sectionIndex];
+  if (sectionIndex !== undefined && !selected)
+    throw Error("Choose a valid section.");
   const name =
     root.querySelector("title")?.textContent?.trim() ||
     root.querySelector("h1")?.textContent?.trim() ||
@@ -16,6 +66,10 @@ export function adaptHTML(source: string) {
   const warn = (key: string) => {
     notices[key] = (notices[key] || 0) + 1;
   };
+  if (selected)
+    warn(
+      "Only the selected section is imported. The rest of the page is omitted",
+    );
   const rules: {
     selector: string;
     values: Record<string, string>;
@@ -249,10 +303,12 @@ export function adaptHTML(source: string) {
   }
   const layout: Block = {
     tag: "div",
-    children: Array.from(root.childNodes).flatMap((n) => read(n, 1)),
+    children: (selected ? [selected] : Array.from(root.childNodes)).flatMap(
+      (n) => read(n, 1),
+    ),
   };
   const spec = packageForLayout(layout, name);
-  if (new TextEncoder().encode(JSON.stringify(spec)).length > 61440)
+  if (new TextEncoder().encode(JSON.stringify(spec)).length > MAX_PACKAGE_BYTES)
     throw Error(
       "Converted design exceeds the 60 KB package limit. Import a smaller page.",
     );

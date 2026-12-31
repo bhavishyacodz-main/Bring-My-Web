@@ -2,10 +2,16 @@
 import { topics, groups, topicFor, isTopic } from "./categories";
 import { starters } from "./starters";
 import Link from "next/link";
-import { adaptHTML } from "./adapt-html";
+import {
+  adaptHTML,
+  importSections,
+  MAX_SOURCE_BYTES,
+  MAX_PACKAGE_BYTES,
+} from "./adapt-html";
+import { formatIndiaTimestamp } from "./format-date";
 import { customPrompt, fromHTML, demos } from "./import-html";
 import { LayoutFields } from "./custom";
-import { includesTag } from "./layout";
+import { includesTag, inspectLayout } from "./layout";
 import { convertResume } from "./resume-import";
 import { Controls } from "./controls";
 import { useState } from "react";
@@ -46,14 +52,21 @@ export function Library({
   );
   const [warnings, setWarnings] = useState<string[]>([]);
   const [ack, acknowledge] = useState(false);
+  const [sections, setSections] = useState<ReturnType<typeof importSections>>(
+    [],
+  );
+  const [section, selectSection] = useState("");
   const current = saved?.raw === raw ? saved : undefined;
+  const layoutInfo = spec?.layout ? inspectLayout(spec.layout) : undefined;
   function modify(next: Package) {
     show(next);
     write(pretty(next));
     tell("");
   }
-  function load(value: string) {
+  function load(value: string, autoAdapt = false) {
     remember(undefined);
+    setSections([]);
+    selectSection("");
     setWarnings([]);
     acknowledge(false);
     write(value);
@@ -80,12 +93,18 @@ export function Library({
         );
       } else show(parsePackage(parsed));
     } catch (e) {
+      if (autoAdapt && value.trim().startsWith("<")) {
+        adapt(undefined, value);
+        return;
+      }
       tell(e instanceof Error ? e.message : "Invalid JSON");
     }
   }
-  function adapt() {
+  function adapt(sectionIndex?: number, source = raw) {
     try {
-      const result = adaptHTML(raw);
+      const result = adaptHTML(source, sectionIndex);
+      setSections([]);
+      selectSection("");
       remember(undefined);
       modify(result.spec);
       setResponses([]);
@@ -94,6 +113,13 @@ export function Library({
       tell("Adapted HTML. Review the conversion report and preview.");
     } catch (e) {
       tell(e instanceof Error ? e.message : "Could not adapt HTML.");
+      if (sectionIndex === undefined) {
+        try {
+          setSections(importSections(source));
+        } catch {
+          setSections([]);
+        }
+      }
     }
   }
   async function send(action: string, id?: string) {
@@ -177,7 +203,7 @@ export function Library({
             Scripts and external resources are unsupported.
           </p>
           <label>
-            HTML up to 1 MB for adaptation · JSON up to 60 KB
+            HTML up to 5 MB for adaptation · saved package up to 60 KB
             <input
               type="file"
               accept=".html,.htm,text/html,.json,application/json"
@@ -186,14 +212,17 @@ export function Library({
                 e.target.value = "";
                 if (!file) return;
                 if (
-                  file.size > (/\.html?$/i.test(file.name) ? 1048576 : 61440)
+                  file.size >
+                  (/\.html?$/i.test(file.name)
+                    ? MAX_SOURCE_BYTES
+                    : MAX_PACKAGE_BYTES)
                 ) {
                   load("");
-                  tell("Choose HTML under 1 MB or JSON under 60 KB.");
+                  tell("Choose HTML up to 5 MB or JSON up to 60 KB.");
                   return;
                 }
                 try {
-                  load(await file.text());
+                  load(await file.text(), true);
                 } catch {
                   load("");
                   tell("Could not read file.");
@@ -201,31 +230,98 @@ export function Library({
               }}
             />
           </label>
-          <textarea
-            placeholder="Paste HTML or a .bmw.json package"
-            value={raw}
-            aria-label="HTML or template JSON"
-            onChange={(e) => {
-              write(e.target.value);
-              setWarnings([]);
-              acknowledge(false);
-              show(undefined);
-              tell("");
-              setResponses([]);
-            }}
-          />
-          <button className="bm-primary" onClick={() => load(raw)}>
+          {!spec && raw.length > 120_000 ? (
+            <div className="bm-adapt">
+              <p>
+                Large HTML source loaded (
+                {(new TextEncoder().encode(raw).length / 1024 / 1024).toFixed(
+                  2,
+                )}{" "}
+                MB). The source is kept in memory rather than displayed in the
+                editor.
+              </p>
+              <button onClick={() => load("")}>Remove file</button>
+            </div>
+          ) : (
+            <textarea
+              placeholder="Paste HTML or a .bmw.json package"
+              value={raw}
+              aria-label="HTML or template JSON"
+              onChange={(e) => {
+                write(e.target.value);
+                setSections([]);
+                selectSection("");
+                setWarnings([]);
+                acknowledge(false);
+                show(undefined);
+                tell("");
+                setResponses([]);
+              }}
+            />
+          )}
+          <button className="bm-primary" onClick={() => load(raw, true)}>
             Validate & preview
           </button>
           {!spec && raw.trim().startsWith("<") && (
             <div className="bm-adapt">
-              <button onClick={adapt}>Adapt incompatible HTML</button>
+              <button onClick={() => adapt()}>Adapt incompatible HTML</button>
               <small>
                 Converts supported styles and text. Scripts, external assets and
                 unsupported actions are removed and reported. Original HTML
                 stays on your device.
               </small>
             </div>
+          )}
+          {!spec && sections.length > 0 && (
+            <section className="bm-report" aria-label="Import one section">
+              <h3>Import part of this page</h3>
+              <p>
+                The whole design could not be converted within the editable
+                package limits. Choose one section to use as a smaller starting
+                point.
+              </p>
+              <label>
+                Page section
+                <select
+                  value={section}
+                  onChange={(e) => selectSection(e.target.value)}
+                >
+                  <option value="">Choose a section</option>
+                  {sections.map((s) => (
+                    <option key={s.index} value={s.index}>
+                      {s.label} · {s.elements} elements
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                disabled={section === ""}
+                onClick={() => adapt(Number(section))}
+              >
+                Adapt selected section
+              </button>
+            </section>
+          )}
+          {layoutInfo && (
+            <section className="bm-report" aria-label="Editable features">
+              <h3>What customers can edit</h3>
+              <p>
+                {layoutInfo.fields.length} text blocks ·{" "}
+                {layoutInfo.colors.length} detected colour settings
+              </p>
+              <p>
+                {layoutInfo.covers
+                  ? "Cover photo can be replaced."
+                  : "No editable photo slot."}{" "}
+                {layoutInfo.forms
+                  ? "Native form or menu settings included."
+                  : "No working form or menu included."}
+              </p>
+              <small>
+                Text and supported typography are editable. Original scripts and
+                arbitrary page structure are not customer controls.
+              </small>
+            </section>
           )}
           {warnings.length > 0 && (
             <section className="bm-report" aria-label="Conversion report">
@@ -666,11 +762,7 @@ export function Library({
               <strong>{row.package.name}</strong> ·{" "}
               {row.listed ? "In gallery" : "Private"}
               <br />
-              {row.package.slug} ·{" "}
-              {new Date(row.created_at).toLocaleString("en-IN", {
-                timeZone: "Asia/Kolkata",
-              })}{" "}
-              IST
+              {row.package.slug} · {formatIndiaTimestamp(row.created_at)}
             </div>
             <div>
               <button
