@@ -1,3 +1,4 @@
+import {isTopic,type Topic} from "./categories";
 import { inspectLayout, includesTag, type Block } from "./layout";
 import { designFor, documentFor } from "../templates/instant/model";
 import { birthdayThemes } from "../templates/instant/birthday-model";
@@ -37,6 +38,7 @@ export type Dish = {
 };
 export type Menu = { table: boolean; delivery: boolean; items: Dish[] };
 export type Package = {
+  topic?: Topic;
   profile?: Profile;
   menu?: Menu;
   version: 1 | 2;
@@ -102,6 +104,7 @@ export function parsePackage(input: unknown): Package {
   record(input, [
     ...(p?.version === 2 ? ["layout"] : []),
     ...(profile ? ["profile"] : menu ? ["menu"] : []),
+    "topic",
     "version",
     "slug",
     "name",
@@ -129,6 +132,7 @@ export function parsePackage(input: unknown): Package {
     typeof p.slug === "string" && /^[a-z][a-z0-9-]{2,47}$/.test(p.slug),
     "Slug needs 3–48 lowercase letters, numbers or hyphens, starting with a letter",
   );
+  check(p.topic===undefined||isTopic(p.topic),"Choose a valid gallery category");
   str(p.name, 60, "Name");
   str(p.description, 200, "Description");
   check(

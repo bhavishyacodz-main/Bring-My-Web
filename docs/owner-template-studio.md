@@ -41,3 +41,19 @@ Expand New item and enter a dish and price. Configure table or delivery options.
 The importer accepts up to 60 KB, 150 elements, 50 text fields and 12 levels. Use one optional cover slot and at most one interactive slot. Replace menu with registration for a signup form or rsvp for an invitation. Omit the interactive slot for a static layout. Static pages use Smart Registration plans. Each design inherits its base pricing and site limits. Existing designs remain usable. Before returning to a V1 server, hide V2 listings and check compatibility of any sites and saved drafts that already use V2.
 
 Publishing a listing affects only the connected environment. Keep production and testing credentials separate. Deploy the compatible engine before transferring approved packages to a different environment. No additional database migration is required on staging for V2.
+
+## Choosing a category for Levels 1–3
+
+Use **Browse by purpose** for eight additional starters or import a design. Select **Gallery category** under **Personalize** before saving a private version. Publish it to make the design available in the corresponding collection. To recategorize a listing, open it, change the category, save another private version and replace the old listing. Existing customer sites retain their snapshots.
+
+| Collection | Categories | Available behavior |
+| --- | --- | --- |
+| Personal & occasions | Birthdays, invitations, memories, profiles, student projects | Birthday interactions, guest replies, printable profiles and custom pages |
+| Forms & tools | Registrations, feedback, applications | Identified form responses with up to five extra questions in the site's registration inbox |
+| Small business | Food, products, services, portfolios, tuition | WhatsApp menus, catalogues and contact requests |
+
+Older packages get a default category based on their base. Imported static HTML defaults to Student projects, so pick its intended category before publishing. New packages may optionally include a topic from src/features/designs/categories.ts. The topic controls discovery and form wording. The base controls storage, site limits, billing and supported interactions.
+
+For an acceptance check, save Photography Enquiry under Services & enquiries. Confirm the private version is absent from the customer gallery. Publish it, open Small business, search for photography, preview on mobile and return to the same results. Create a test site, submit a fictional enquiry on its published test link and verify it arrives only in that site's inbox. Hide the test listing afterwards.
+
+Feedback includes the respondent's name and phone. A waitlist or photography request needs manual follow-up. These forms do not provide anonymous feedback, secure voting, file submissions, automated marking, certificate generation, automatic attendance or guaranteed bookings. Do not advertise those features based on a category alone.

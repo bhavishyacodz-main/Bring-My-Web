@@ -1,4 +1,6 @@
 "use client";
+import { topics, groups, topicFor, isTopic } from "./categories";
+import { starters } from "./starters";
 import Link from "next/link";
 import { customPrompt, fromHTML, demos } from "./import-html";
 import { LayoutFields } from "./custom";
@@ -157,6 +159,19 @@ export function Library({
           <button className="bm-demo lunch" onClick={() => load(demos[1])}>
             The Sunday Table <small>RSVP</small>
           </button>
+          <h3>Browse by purpose</h3>
+          {Object.entries(groups).map(([key, name]) => (
+            <details key={key}>
+              <summary>{name}</summary>
+              {starters
+                .filter((s) => s.topic && topics[s.topic][0] === key)
+                .map((s) => (
+                  <button key={s.slug} onClick={() => load(pretty(s))}>
+                    {s.name}
+                  </button>
+                ))}
+            </details>
+          ))}
           <h3>Native starters</h3>
           <p>
             Paste a package or choose a starter. For Resume Studio, use Export
@@ -206,6 +221,35 @@ export function Library({
           {spec && base && (
             <>
               <h3>Personalize</h3>
+              <label>
+                Gallery category
+                <select
+                  value={topicFor(spec.base, spec.topic, !!spec.menu)}
+                  onChange={(e) => {
+                    const topic = e.target.value;
+                    if (!isTopic(topic)) return;
+                    const next = { ...spec, topic };
+                    show(next);
+                    write(pretty(next));
+                  }}
+                >
+                  {Object.entries(groups).map(([key, name]) => (
+                    <optgroup label={name} key={key}>
+                      {Object.entries(topics)
+                        .filter(([, v]) => v[0] === key)
+                        .map(([value, v]) => (
+                          <option value={value} key={value}>
+                            {v[1]}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <small>
+                Changing the category moves the listing. Its features and
+                publishing plans stay the same.
+              </small>
               {!spec.profile && (
                 <label>
                   Theme

@@ -1,5 +1,6 @@
 "use client";
 
+import {groups,topics,isTopic} from "../designs/categories";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -9,13 +10,14 @@ export function TemplateSearchFilters({
   category,
   draftName,
   draftTemplate,
-  categories,
+  categories, counts,
   suggestions,
 }: {
   query: string;
   category?: string;
   draftName?: string;
   draftTemplate?: string;
+  counts?:Record<string,number>;
   categories: readonly string[];
   suggestions: string[];
 }) {
@@ -105,6 +107,7 @@ export function TemplateSearchFilters({
 
   return (
     <form className="customer-catalogue-filters" role="search" onSubmit={submitSearch}>
+      <div className="bm-tabs" role="group" aria-label="Template collections">{Object.entries({"":"All templates",...groups}).map(([key,name])=><button key={key} type="button" aria-pressed={(isTopic(category)?topics[category][0]:category??"")===key} onClick={()=>updateCategory(key)}>{name} <small>{counts?.[key]}</small></button>)}</div>
       <div className="customer-catalogue-search-field">
         <label htmlFor={searchInputId}>Search templates</label>
         <div style={{ position: "relative" }}>
@@ -172,7 +175,7 @@ export function TemplateSearchFilters({
         <span>Category</span>
         <select name="category" value={category ?? ""} onChange={(event) => updateCategory(event.target.value)}>
           <option value="">All categories</option>
-          {categories.map((item) => <option key={item} value={item}>{item === "education" ? "Education" : "Occasions, personal & business"}</option>)}
+          {Object.entries(groups).map(([key,name])=><optgroup key={key} label={name}><option value={key}>All {name.toLowerCase()}</option>{categories.map(item=>isTopic(item)&&topics[item][0]===key?<option key={item} value={item}>{topics[item][1]}</option>:null)}</optgroup>)}
         </select>
       </label>
       {draftName ? <input type="hidden" name="draftName" value={draftName} /> : null}

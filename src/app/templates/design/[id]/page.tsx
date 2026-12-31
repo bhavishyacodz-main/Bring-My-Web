@@ -1,3 +1,5 @@
+import {Related} from "@/features/designs/related";
+import {topicFor,topicLabel,topics} from "@/features/designs/categories";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { designs } from "@/server/templates/studio";
@@ -16,8 +18,9 @@ import CreateSiteDialog from "@/features/templates/create-site-dialog";
 import "../../launch.css";
 export const dynamic = "force-dynamic";
 export default async function DesignDetail({
-  params,
+  params,searchParams,
 }: {
+  searchParams:Promise<{returnTo?:string}>;
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
@@ -36,12 +39,15 @@ export default async function DesignDetail({
   const existing =
     !base.multiple && sites.find((site) => site.templateId === base.id);
   const prices = plans.filter((plan) => plan.templateId === base.id);
+  const topic=topicFor(p.base,p.topic,!!p.menu)
+  const back=(await searchParams).returnTo;
+  const gallery=typeof back==="string"&&back.startsWith("/templates?")?back:"/templates"
   const info = p.layout ? inspectLayout(p.layout) : null;
   return (
     <main className="bm-detail">
-      <Link href="/templates">← All templates</Link>
+      <Link href={gallery}>← Template Gallery</Link>
       <header>
-        <small>{base.name}</small>
+        <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link>
         <h1>{p.name}</h1>
         <p>{p.description}</p>
       </header>
@@ -81,6 +87,7 @@ export default async function DesignDetail({
           No automatic renewal.
         </p>
       </section>
+      <Related topic={topic} path={path}/>
       <footer>
         {existing ? (
           <Link

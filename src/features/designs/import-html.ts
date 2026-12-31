@@ -127,6 +127,13 @@ export function fromHTML(source: string) {
     name.slice(0, 60).replace(/[<>]/g, "").trim() || "Custom design";
   return parsePackage({
     version: 2,
+    topic: shop
+      ? "food"
+      : invite
+        ? "invitations"
+        : includesTag(layout, "registration")
+          ? "registration"
+          : "projects",
     layout,
     slug:
       (title

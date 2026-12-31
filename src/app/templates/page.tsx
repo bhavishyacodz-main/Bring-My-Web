@@ -9,7 +9,7 @@ import { canCreateTemplate, listAvailableTemplateVersions } from "@/server/templ
 import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
 import { launchTemplates } from "@/server/templates/customer-catalogue";
 import "./launch.css";
-import { listCustomerTemplateCategories } from "@/features/templates/customer-catalogue";
+import {groups,topics,isTopic,topicFor,topicLabel,searchDesign,matchesTopic} from "@/features/designs/categories";
 import { formatPlanDuration } from "@/features/billing/format-plan-duration";
 import { getTemplateTrialStatus } from "@/features/templates/template-trial-status";
 import CreateSiteDialog from "@/features/templates/create-site-dialog";
@@ -35,11 +35,8 @@ export default async function TemplatesPage({
 }) {
   const params = await searchParams;
   const publishedPackages = launchTemplates();
-  const categories = listCustomerTemplateCategories(publishedPackages);
-  const requestedCategory = typeof params.category === "string" ? params.category : "";
-  const category = categories.includes(requestedCategory as "business" | "education")
-    ? requestedCategory as "business" | "education"
-    : undefined;
+  const requested = params.category;
+  const category = typeof requested==="string"&&(Object.hasOwn(groups,requested)||isTopic(requested))?requested:undefined;
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
   const draftName = typeof params.draftName === "string" ? params.draftName.trim().slice(0, 80) || undefined : undefined;
   const requestedDraftTemplate = typeof params.draftTemplate === "string" ? params.draftTemplate : "";
@@ -65,9 +62,18 @@ export default async function TemplatesPage({
   const plans = plansResult.status === "fulfilled" ? plansResult.value : [];
   const plansUnavailable = plansResult.status === "rejected";
   const listings=await designs().catch(()=>null);
-  const imported=(listings??[]).filter(({package:p})=>(!category||category==="business")&&(p.name+" "+p.description+" "+p.base).toLowerCase().includes(query.toLowerCase()));
-  const templates = listCustomerTemplates({ query, category });
-
+  const all=listCustomerTemplates()
+  const available=[...all.map(t=>topicFor(t.slug)),...(listings??[]).map(({package:p})=>topicFor(p.base,p.topic,!!p.menu))];
+  const categories=Object.keys(topics).filter(t=>available.some(a=>a===t)||category===t);
+  const imported=(listings??[]).filter(({package:p})=>{
+    const t=topicFor(p.base,p.topic,!!p.menu)
+    return matchesTopic(t,category)&&searchDesign(t,query,[p.name,p.description,p.base,p.menu?"WhatsApp food order cart":""])
+  });
+  const templates=all.filter(p=>{
+    const t=topicFor(p.slug)
+    return matchesTopic(t,category)&&searchDesign(t,query,[p.name,p.description,p.slug,...p.tags,...p.useCases])
+  });
+  const detailHref=(id:string)=>"/templates/design/"+id+"?"+new URLSearchParams({returnTo:galleryReturnTo});
   return (
     <div className="workspace-shell workspace-shell-light customer-workspace-shell">
       <WorkspaceNavigation active="templates" accountLabel={user.email ?? "Your account"} />
@@ -75,7 +81,8 @@ export default async function TemplatesPage({
         <main className="customer-catalogue-shell">
       <header className="customer-catalogue-heading">
 
-        <h1>Template Gallery</h1>
+        <small className="bm-eyebrow">BringMyWeb / Template Gallery</small>
+        <h1>{isTopic(category)?topics[category][1]:category?groups[category as keyof typeof groups]:"Find your template"}</h1>
         <p>Start with a free draft. Your edits stay private until you publish.</p>
       </header>
       {publishedPackages.length > 1 || query || category ? <TemplateSearchFilters
@@ -83,8 +90,8 @@ export default async function TemplatesPage({
         category={category}
         draftName={draftName}
         draftTemplate={draftTemplate}
-        categories={categories}
-        suggestions={[...new Set(publishedPackages.flatMap((item) => [item.manifest.name, ...item.manifest.useCases]))].slice(0, 16)}
+        categories={categories} counts={Object.fromEntries(["",...Object.keys(groups)].map(k=>[k,available.filter(t=>matchesTopic(t,k)).length]))}
+        suggestions={[...new Set([...all.map(t=>t.name),...(listings??[]).map(t=>t.package.name),...all.flatMap(t=>t.useCases)])].slice(0, 16)}
       /> : null}
 
       {templateVersions === null ? (
@@ -102,6 +109,7 @@ export default async function TemplatesPage({
         <p className="customer-catalogue-note">Publishing plans are currently unavailable. Editing is free.</p>
       ) : null}
       {listings===null&&<p role="status">Additional designs could not load. Refresh to try again.</p>}
+      <div className="bm-results"><strong aria-live="polite">{templates.length+imported.length} {templates.length+imported.length===1?"template":"templates"}</strong><span>Free to edit · Preview before publishing</span></div>
       {templates.length || imported.length ? (
         <ul className="customer-template-grid">
           {imported.map(({id,package:p})=>{
@@ -110,12 +118,12 @@ export default async function TemplatesPage({
             const prior=!base.multiple&&sites?.find(site=>site.templateId===base.id);
             const prices=plans.filter(t=>t.templateId===base.id);
             return <li className="customer-template-card" key={id}>
-              <div className="gallery-showcase"><div className="gallery-window"><TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/></div></div>
+              <div className="gallery-showcase"><Link className="bm-hit" href={detailHref(id)} aria-label={"View "+p.name}><span>View details ↗</span></Link><div className="gallery-window"><TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/></div></div>
               <div className="customer-template-card-copy">
-              <p className="customer-template-card-kicker">{base.name}</p><h2>{p.name}</h2><p>{p.description}</p>
-              <p>{prices.map(t=>"₹"+t.priceInr+" / "+formatPlanDuration(t.durationDays)).join(" · ")||"Pricing unavailable"}</p>
+              <p className="customer-template-card-kicker">{topicLabel(topicFor(p.base,p.topic,!!p.menu))}</p><h2>{p.name}</h2><p>{p.description}</p>
+              <p>{prices.sort((a,b)=>a.priceInr-b.priceInr).slice(0,1).map(t=>"₹"+t.priceInr+" / "+formatPlanDuration(t.durationDays)).join(" · ")||"Pricing unavailable"}</p>
               {prior?<><p>This design shares the one-site limit with {base.name}. Your existing site is unchanged.</p><Link className="secondary-button" href={"/dashboard/sites/"+prior.id+"/edit"}>Open existing site</Link></>:pkg&&canCreateTemplate(pkg.manifest,templateVersions)&&<CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id} nextPath={galleryReturnTo}/>}
-              <Link href={"/templates/design/"+id} className="secondary-button">Preview &amp; details →</Link>
+              <Link href={detailHref(id)} className="secondary-button">Preview &amp; details →</Link>
               </div></li>
           })}
           {templates.map((template) => {
@@ -148,13 +156,14 @@ export default async function TemplatesPage({
             return (
               <li className="customer-template-card" key={template.id}>
                 <div className="gallery-showcase">
+                  <Link className="bm-hit" href={"/templates/"+template.slug+"?"+new URLSearchParams({returnTo:galleryReturnTo,...(draftName?{draftName}:{}),...(draftTemplate?{draftTemplate}:{})})} aria-label={"View "+template.name}><span>View details ↗</span></Link>
                   <div className="gallery-window">
-                    <div className="gallery-chrome" aria-hidden="true"><i/><i/><i/><span>{template.name} · Preview</span></div>
+                    <div className="gallery-chrome" aria-hidden="true"><i/><i/><i/><span>{template.useCases[0] || template.name} · Preview</span></div>
                     <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
                   </div>
                 </div>
                 <div className="customer-template-card-copy">
-                  <p className="customer-template-card-kicker">{[template.useCases[0], template.useCases[1]].filter(Boolean).join(" · ")}</p>
+                  <p className="customer-template-card-kicker">{topicLabel(topicFor(template.slug))}</p>
                   <h2>{template.name}</h2>
                   <p>{template.description}</p>
                   <div className="catalogue-edit-actions">
@@ -210,7 +219,7 @@ export default async function TemplatesPage({
       )}
       <p className="customer-catalogue-footnote">Previewing a design won&apos;t create a website or save a draft.</p>
         <div className="customer-catalogue-promise" aria-label="BringMyWeb pricing model">
-          <span><strong>1 · Preview</strong><small>Try the contact form</small></span>
+          <span><strong>1 · Preview</strong><small>Explore the design</small></span>
           <span><strong>2 · Edit free</strong><small>Add your details</small></span>
           <span><strong>3 · Publish</strong><small>Choose a plan or eligible trial</small></span>
         </div>

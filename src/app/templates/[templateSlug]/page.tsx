@@ -1,3 +1,6 @@
+import {Related} from "@/features/designs/related";
+import {topicFor,topicLabel,topics} from "@/features/designs/categories";
+import "../launch.css";
 import { designFor } from "@/features/templates/instant/model";
 import { matchesGalleryDesign } from "@/features/templates/classlink/model";
 import type { Metadata } from "next";
@@ -61,6 +64,7 @@ export default async function CustomerTemplatePreviewPage({
   const startingPlan = plans
     .filter((plan) => plan.templateId === template.manifest.id)
     .sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
+  const topic=topicFor(template.manifest.slug);
   const planBenefits = startingPlan ? getCustomerPlanBenefits(startingPlan, template.manifest.category) : [];
   const startingPlanDuration = startingPlan ? formatPlanDuration(startingPlan.durationDays) : "";
   const templateVersions = await listAvailableTemplateVersions();
@@ -90,7 +94,7 @@ export default async function CustomerTemplatePreviewPage({
       <Link className="template-preview-back" href={signedIn ? returnTo : "/"}>← {signedIn ? "Template Gallery" : "BringMyWeb"}</Link>
       <header className="customer-template-detail-heading">
 
-        <h1>{template.manifest.name}</h1>
+        <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link><h1>{template.manifest.name}</h1>
         <p>{template.manifest.description}</p>
         <div className="catalogue-edit-actions">
         {siteLookupFailed ? (
@@ -129,6 +133,7 @@ export default async function CustomerTemplatePreviewPage({
 
       </section>
       <p className="customer-catalogue-note">Private previews never send responses.</p>
+        {signedIn&&<Related topic={topic} path={"/templates/"+template.manifest.slug}/>}
         </main>
       </div>
     </div>
