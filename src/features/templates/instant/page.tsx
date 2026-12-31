@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { SiteDocument } from "../template-types";
 import type { Design } from "./model";
 import "./instant.css";
+import { BirthdayExperience } from "./birthday-experience";
 
 type Props = {
   design: Design;
@@ -108,6 +109,7 @@ function Responses({ invite, send }: { invite: boolean; send: Props["send"] }) {
 }
 
 export function InstantPage({ design: d, doc, assets, send }: Props) {
+  if (d.slug === "birthday-surprise") return <BirthdayExperience doc={doc} assets={assets ?? {}} />;
   const [opened, open] = useState(false);
   const p = doc.sections[0].props as Record<string, string>;
   const image = assets?.[p.heroImageAssetId];

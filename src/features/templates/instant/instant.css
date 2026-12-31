@@ -294,3 +294,23 @@
 .ix-editor aside :is(input, textarea, button):focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; }
 :root[data-theme="dark"] .ix-editor aside { background: var(--ui-surface); color: var(--ui-text); }
 :root[data-theme="dark"] .ix-editor aside > button:not(.ix-next) { background: var(--ui-surface-raised); color: var(--ui-text); }
+
+
+/* Birthday Surprise native experience */
+.ix-birthday-surprise { --wash:#f8dce8; --paper:#fffaf8; --ink:#492b42; --accent:#a83f70; background:radial-gradient(circle at 10% 8%,#fff0b8,transparent 26%),radial-gradient(circle at 90% 88%,#d9c9ff,transparent 34%),var(--wash); }
+.ix-birthday-surprise[data-birthday-theme="midnight-gold"] { --wash:#17152b; --paper:#29233c; --ink:#fff2d1; --accent:#e8bf70; }
+.ix-birthday-surprise[data-birthday-theme="lavender-dream"] { --wash:#e8ddff; --paper:#fffaff; --ink:#382b58; --accent:#8056b8; }
+.ix-birthday-surprise[data-birthday-theme="sunshine"] { --wash:#fff0bd; --paper:#fffdf4; --ink:#513b20; --accent:#bd6b24; }
+.ix-birthday-surprise .ix-paper { max-width:900px; border:1px solid color-mix(in srgb,var(--accent) 30%,transparent); }
+.ix-birthday-surprise .birthday-intro { padding:20px; border:1px dashed var(--accent); border-radius:22px; margin-bottom:26px; }
+.ix-birthday-surprise .birthday-intro button,.ix-birthday-surprise .birthday-actions button,.ix-birthday-surprise .birthday-note button { background:var(--accent); color:white; border:0; border-radius:99px; padding:12px 18px; cursor:pointer; }
+.ix-birthday-surprise .birthday-candles { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:22px 0; }
+.ix-birthday-surprise .birthday-candle { font-size:34px; background:transparent; color:var(--accent); border:1px solid color-mix(in srgb,var(--accent) 35%,transparent); border-radius:14px; padding:8px 12px; }
+.ix-birthday-surprise .birthday-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:14px; text-align:left; }
+.ix-birthday-surprise .birthday-memory,.ix-birthday-surprise .birthday-note { padding:18px; border-radius:16px; background:color-mix(in srgb,var(--wash) 45%,var(--paper)); border:1px solid color-mix(in srgb,var(--accent) 20%,transparent); }
+.ix-birthday-surprise .birthday-memory h3 { font:600 1em system-ui; }
+.ix-birthday-surprise .birthday-note button { width:100%; }
+.ix-birthday-surprise .birthday-note p { margin-top:12px; }
+.ix-birthday-controls { border-top:1px solid var(--ui-border); margin-top:22px; padding-top:12px; }
+.ix-birthday-controls select { display:block; width:100%; padding:11px; margin-top:6px; border-radius:10px; background:var(--ui-input); color:var(--ui-text); border:1px solid var(--ui-border); }
+@media (prefers-reduced-motion:no-preference) { .ix-birthday-surprise .birthday-intro { animation:letter-in .55s ease-out; } }

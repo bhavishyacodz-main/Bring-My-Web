@@ -40,6 +40,11 @@ export function InstantStudio({
         ? ["Contact email (optional)"]
         : []),
   ];
+  function editBirthday(key: "theme" | "memories" | "notes", value: string) {
+    update((prev) => ({ ...prev, metadata: { ...prev.metadata, birthdaySurprise: { ...(prev.metadata.birthdaySurprise && typeof prev.metadata.birthdaySurprise === "object" && !Array.isArray(prev.metadata.birthdaySurprise) ? prev.metadata.birthdaySurprise : {}), [key]: value } } }));
+    report("");
+  }
+  const birthdayMeta = doc.metadata.birthdaySurprise && typeof doc.metadata.birthdaySurprise === "object" && !Array.isArray(doc.metadata.birthdaySurprise) ? doc.metadata.birthdaySurprise as Record<string, unknown> : {};
   function edit(k: string, v: string) {
     update((prev) => ({
       ...prev,
@@ -134,6 +139,23 @@ export function InstantStudio({
                 )}
               </label>
             ))}
+            {d.slug === "birthday-surprise" && (
+              <section className="ix-birthday-controls" aria-label="Birthday experience settings">
+                <h2>Birthday experience</h2>
+                <label>Colour theme
+                  <select value={typeof birthdayMeta.theme === "string" ? birthdayMeta.theme : "romantic-rose"} onChange={(e) => editBirthday("theme", e.target.value)}>
+                    <option value="romantic-rose">Romantic rose</option><option value="midnight-gold">Midnight gold</option><option value="lavender-dream">Lavender dream</option><option value="sunshine">Sunshine</option>
+                  </select>
+                </label>
+                <label>Photo memories (one caption per line)
+                  <textarea rows={4} maxLength={1200} placeholder="Our favourite day together\nThat unforgettable adventure\nA moment I will always treasure" value={typeof birthdayMeta.memories === "string" ? birthdayMeta.memories : ""} onChange={(e) => editBirthday("memories", e.target.value)} />
+                </label>
+                <label>Hidden notes (one message per line)
+                  <textarea rows={4} maxLength={1200} placeholder="You make every day brighter\nNever stop being wonderful\nHere is to many more memories" value={typeof birthdayMeta.notes === "string" ? birthdayMeta.notes : ""} onChange={(e) => editBirthday("notes", e.target.value)} />
+                </label>
+                <p>Changes save with your birthday draft. Your uploaded cover photo uses Bring-My-Web media storage.</p>
+              </section>
+            )}
             <label>
               Cover photo (optional)
               <input
