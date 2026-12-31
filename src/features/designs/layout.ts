@@ -17,7 +17,7 @@ export const tags =
     " ",
   );
 export const styles =
-  "display flex flexDirection flexWrap flexBasis flexGrow justifyContent alignItems alignSelf gap rowGap columnGap gridTemplateColumns gridColumn padding paddingLeft paddingRight paddingTop paddingBottom margin marginTop marginBottom marginLeft marginRight width maxWidth minHeight color background backgroundColor fontFamily fontSize fontStyle fontWeight letterSpacing lineHeight textAlign textTransform textDecoration border borderBottom borderLeft borderRight borderTop borderRadius boxShadow aspectRatio fontVariant fontStretch whiteSpace columnCount textUnderlineOffset gridTemplateRows flexShrink objectFit justifyItems placeItems".split(
+  "display flex flexDirection flexWrap flexBasis flexGrow justifyContent alignItems alignSelf gap rowGap columnGap gridTemplateColumns gridColumn padding paddingLeft paddingRight paddingTop paddingBottom margin marginTop marginBottom marginLeft marginRight width minWidth maxWidth height minHeight maxHeight color background backgroundColor fontFamily fontSize fontStyle fontWeight letterSpacing lineHeight textAlign textTransform textDecoration border borderBottom borderLeft borderRight borderTop borderRadius boxShadow aspectRatio fontVariant fontStretch whiteSpace columnCount textUnderlineOffset gridTemplateRows flexShrink objectFit justifyItems placeItems".split(
     " ",
   );
 export function inspectLayout(root: Block) {

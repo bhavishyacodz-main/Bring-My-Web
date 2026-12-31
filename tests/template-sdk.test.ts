@@ -5,6 +5,7 @@ import { parsePackage, seed, snapshot } from "@/features/designs/package";
 import { inspectLayout, missingLayoutField } from "@/features/designs/layout";
 import { animationCSS, validateAnimation } from "@/features/designs/sdk-motion";
 import { readSDKZip } from "@/features/designs/sdk-zip";
+import menu from "@/features/designs/menu.json";
 
 function zip(text: string, method = 0, filename = "template.bmw.json") {
   const name = Buffer.from(filename),
@@ -83,6 +84,83 @@ describe("Template SDK V1", () => {
     expect(() => animationCSS("evil;}body", a)).toThrow();
     expect(() =>
       inspectLayout({ tag: "p", text: "x", editable: false, required: true }),
+    ).toThrow();
+  });
+  it("accepts common bakery badge and numbered circle dimensions in catalogue packages", () => {
+    const spec = parsePackage({
+      ...menu,
+      version: 2,
+      topic: "food",
+      theme: "amber",
+      layout: {
+        tag: "div",
+        children: [
+          {
+            tag: "header",
+            children: [
+              {
+                tag: "span",
+                editable: false,
+                text: "CH",
+                style: {
+                  display: "inline-flex",
+                  width: "32px",
+                  height: "32px",
+                  borderRadius: "999px",
+                  alignItems: "center",
+                  justifyContent: "center",
+                },
+              },
+              {
+                tag: "span",
+                text: "Bakery",
+                label: "Bakery name",
+                required: true,
+                group: "Header",
+              },
+            ],
+          },
+          {
+            tag: "h1",
+            text: "Freshly baked",
+            animation: {
+              duration: 800,
+              delay: 80,
+              easing: "ease-out",
+              frames: [
+                { at: 0, y: 28, opacity: 0 },
+                { at: 100, y: 0, opacity: 1 },
+              ],
+            },
+          },
+          { tag: "cover" },
+          { tag: "menu" },
+          {
+            tag: "span",
+            text: "1",
+            editable: false,
+            style: {
+              width: "44px",
+              height: "44px",
+              minWidth: "32px",
+              maxHeight: "48px",
+              fontVariant: "tabular-nums",
+            },
+            responsive: [{ maxWidth: 640, style: { height: "36px" } }],
+          },
+        ],
+      },
+    });
+    expect(snapshot(seed(spec), spec.base)?.layout).toEqual(spec.layout);
+    expect(sdkPrompt).toContain(
+      "width, minWidth, maxWidth, height, minHeight, maxHeight",
+    );
+    expect(() =>
+      inspectLayout({
+        tag: "p",
+        text: "x",
+        style: { height: "1px;}body{color:red" },
+      }),
     ).toThrow();
   });
   it("reads stored and deflated single-manifest ZIPs and rejects disguised files", async () => {
