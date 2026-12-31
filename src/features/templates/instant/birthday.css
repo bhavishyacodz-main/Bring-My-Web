@@ -1,0 +1,78 @@
+.bday{--bg:#fff8f6;--surface:#fff;--ink:#3b1d24;--muted:#7a4b56;--accent:#a33153;--accent2:#c96362;--soft:#fce5e9;--envelope:#f6cbd5;--flap:#edacbc;--border:#e9c1cc;position:relative;isolation:isolate;container-type:inline-size;min-height:76vh;overflow:hidden;background:radial-gradient(ellipse at top right,var(--soft),var(--bg) 65%);color:var(--ink);font:16px/1.65 system-ui,sans-serif;text-align:center}
+.bday[data-birthday-theme="midnight-gold"]{--bg:#0b1020;--surface:#161e34;--ink:#fff4db;--muted:#c4c9dc;--accent:#8d6014;--accent2:#a57626;--soft:#273352;--envelope:#263351;--flap:#3e5076;--border:#6b5a37;color-scheme:dark}
+.bday[data-birthday-theme="pastel-dream"]{--bg:#f7f4ff;--surface:#fff;--ink:#2d2647;--muted:#625783;--accent:#6547b7;--accent2:#a34f80;--soft:#eae1ff;--envelope:#e7dcff;--flap:#d1bdfa;--border:#d4c4ef}
+.bday[data-birthday-theme="neon-party"]{--bg:#090912;--surface:#17172a;--ink:#fff;--muted:#c1c1db;--accent:#b00064;--accent2:#8125bd;--soft:#342048;--envelope:#26204a;--flap:#403071;--border:#8f528c;color-scheme:dark}
+.bday *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+.bday h1,.bday h2{font-family:Georgia,serif;font-weight:600;line-height:1.08;letter-spacing:-.035em;color:var(--ink);margin:0}
+.bday h1{font-size:clamp(32px,6.8cqw,68px);text-wrap:balance}
+.bday h2{font-size:clamp(25px,4cqw,36px)}
+.bday p{color:var(--muted);margin:12px 0;white-space:pre-line}
+.bday button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;border:0;border-radius:999px;font:600 15px/1.4 system-ui;padding:13px 22px;cursor:pointer;transition:transform .2s}
+.bday button:hover:not(:disabled){transform:translateY(-2px)}
+.bday button:focus-visible,.bday-editor button:focus-visible{outline:3px solid #6783ff;outline-offset:3px}
+.bday .bday-secondary{background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+.bday-intro{min-height:min(740px,92vh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:clamp(20px,5cqw,60px)}
+.bday-intro h1{max-width:760px}.bday-intro em{color:var(--ink);font-style:italic}
+.bday-kicker{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;padding:9px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--ink);margin-bottom:14px}
+.bday .bday-envelope{position:relative;display:block;width:min(310px,88%);aspect-ratio:1.5;background:var(--envelope);border-radius:17px;border:1px solid var(--border);box-shadow:0 24px 46px #331d3340;margin:12px 0 20px;padding:0;color:var(--ink);animation:bday-float 3.6s ease-in-out infinite}
+.bday-flap{position:absolute;inset:0 0 auto;height:62%;background:var(--flap);clip-path:polygon(0 0,100% 0,50% 100%);border-radius:16px 16px 0 0}
+.bday-seal{position:absolute;top:47%;left:50%;translate:-50% -10%;display:grid;place-items:center;background:var(--accent);color:white;width:52px;height:52px;border-radius:50%;box-shadow:0 4px 12px #0004,inset 0 0 0 3px #ffffff50}
+.bday-address{position:absolute;inset:auto 10px 8%;font:italic 20px Georgia;color:var(--ink)}
+.bday-hero{padding:clamp(44px,7cqw,92px) 18px 35px;position:relative}
+.bday-hero p{max-width:540px;margin:18px auto;font-size:clamp(15px,2.7cqw,20px)}
+.bday-music{display:flex;justify-content:center;align-items:center;flex-direction:column;margin-bottom:22px}
+.bday-music button{padding:8px 14px;font-size:13px;background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+.bday-cover{display:block;width:min(400px,90%);height:auto;max-height:360px;object-fit:cover;border:8px solid #fff;border-radius:15px;box-shadow:0 12px 35px #0002;margin:25px auto}
+.bday-jumps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.bday-jumps a{color:var(--ink);text-decoration:none;border:1px solid var(--border);padding:6px 12px;border-radius:999px}
+.bday-content{display:grid;gap:30px;max-width:950px;margin:0 auto;padding:15px clamp(14px,4cqw,35px) 32px}
+.bday-card{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:26px;padding:clamp(20px,5cqw,42px);box-shadow:0 15px 40px #0000000d}
+.bday-card>svg{display:block;margin:0 auto 12px;color:var(--muted)}
+.bday-cake-art{position:relative;margin:10px auto 20px;width:min(280px,100%);aspect-ratio:320/230}
+.bday-cake-art>svg{width:100%;height:100%}
+.bday-candles{position:absolute;top:1%;left:32%;right:32%;height:34%;display:flex;justify-content:space-evenly;align-items:flex-end;gap:3px}
+.bday .bday-candles button{position:relative;width:20%;height:100%;display:flex;flex-direction:column;justify-content:flex-end;border-radius:0;background:none;padding:0;gap:3px}
+.bday-candles button i{display:block;height:49%;width:65%;background:var(--candle);border-radius:4px 4px 0 0}
+.bday-candles button span{display:block;width:65%;height:36%;background:radial-gradient(ellipse at bottom,#fff4bf 15%,#ffb746 55%,#df642c);border-radius:90% 30% 70% 60%;animation:bday-flicker .8s ease-in-out infinite}
+.bday-candles button.is-blown span{visibility:hidden}.bday-candles button:disabled{cursor:default}
+.bday-wish{padding:17px;background:var(--soft);border-radius:15px;font:italic 20px/1.5 Georgia!important;color:var(--ink)!important}
+.bday-letter{text-align:left;max-width:720px;justify-self:center}
+.bday-letter>svg{margin-left:0}.bday-letter p{color:var(--ink);line-height:1.85}.bday-signature{border-top:1px solid var(--border);padding-top:20px;margin-top:18px;font:italic 26px Georgia;color:var(--ink)}
+.bday-gallery h2{margin-bottom:15px}.bday-photo-grid,.bday-note-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px}
+.bday-photo-grid figure{margin:0;background:#fff;color:#3b1d24;padding:10px 10px 16px;border-radius:14px;box-shadow:0 8px 24px #0002;transform:rotate(-1deg)}
+.bday-photo-grid figure:nth-child(even){transform:rotate(1deg)}
+.bday .bday-photo-button{padding:0;width:100%;border-radius:8px;overflow:hidden;background:#f3e6ed;display:block}
+.bday-photo-button img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.bday-photo-placeholder{display:grid;place-items:center;background:#f7e4eb;color:#ae6483;aspect-ratio:4/3;border-radius:9px}
+.bday-photo-grid figcaption{font:italic 18px/1.4 Georgia;margin-top:12px}
+.bday .bday-note{display:flex;flex-direction:column;min-height:145px;height:100%;width:100%;border-radius:20px;background:var(--surface);color:var(--ink);border:1px solid var(--border);padding:20px;white-space:pre-line}
+.bday .bday-note.is-revealed{background:var(--soft);animation:bday-reveal .3s ease-out}
+.bday-note small{font-size:11px;color:var(--muted)}.bday-note strong{font-weight:600}
+.bday footer{border-top:1px solid var(--border);padding:22px 15px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;color:var(--muted)}
+.bday footer button{font-size:12px;padding:8px 14px}
+.bday-confetti{pointer-events:none;position:absolute;inset:0;overflow:hidden;z-index:5}
+.bday-confetti i{position:absolute;top:0;width:8px;height:13px;opacity:0;animation:bday-fall 1.6s ease-out forwards}
+.bday-lightbox[open]{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;border:0;background:#100a18f2;z-index:100;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:24px;color:#fff}
+.bday-lightbox img{max-width:100%;max-height:72vh;object-fit:contain;width:auto;height:auto}.bday-lightbox p{color:#fff}
+.bday-editor .bday-tabbar{display:flex;flex-wrap:wrap;gap:5px;margin:16px 0}
+.bday-editor .bday-tabbar button,.bday-editor .bday-mini{font:600 12px system-ui;padding:9px 12px;color:var(--ui-text,#172034);background:var(--ui-surface-raised,#eef0f8);border:1px solid var(--ui-border,#ddd);border-radius:10px;cursor:pointer}
+.bday-editor .bday-tabbar button[aria-pressed="true"]{background:#4438bd;color:white}
+.bday-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bday-palette button{border:2px solid transparent;padding:12px 8px;border-radius:12px;text-align:left;font-size:12px;font-weight:700;cursor:pointer;color:#371d2b;background:#fce5e9}
+.bday-palette button:nth-child(2){background:#18213b;color:#f8e2ad}.bday-palette button:nth-child(3){background:#e9ddff;color:#514080}.bday-palette button:nth-child(4){background:#23183d;color:#ff9bd6}
+.bday-palette button[aria-pressed="true"]{border-color:#756bff;outline:2px solid #756bff;outline-offset:1px}
+.bday-editor fieldset{border:1px solid var(--ui-border,#ddd);border-radius:12px;padding:12px;margin:12px 0}
+.bday-editor fieldset legend{font-size:13px;font-weight:700}.bday-editor fieldset img{width:100%;height:110px;object-fit:cover;border-radius:8px}
+.bday-editor .bday-actions{display:flex;gap:6px;flex-wrap:wrap}.bday-editor .bday-toggle{display:flex;align-items:center;gap:8px}.bday-editor .bday-toggle input{width:auto;margin:0}
+@keyframes bday-float{50%{transform:translateY(-6px)}}
+@keyframes bday-flicker{50%{transform:scale(.88,1.04)}}
+@keyframes bday-fall{0%{opacity:1;transform:translateY(-15px) rotate(0)}100%{opacity:0;transform:translateY(620px) rotate(260deg)}}
+@keyframes bday-reveal{from{opacity:.5;transform:scale(.97)}}
+@media(prefers-reduced-motion:reduce){.bday *, .bday *::before,.bday *::after{animation:none!important;transition:none!important}.bday-confetti{display:none}}
+.ix-editor .bday{min-height:100dvh}
+@media(max-width:760px){.ix-editor .bday{min-height:0}.bday-intro{min-height:580px}}
+
+.bday-mobile-only{display:none!important}
+.bday-preview-toolbar{display:flex;gap:8px;flex-wrap:wrap;background:var(--ui-surface,#fff);padding:10px 14px;border-bottom:1px solid var(--ui-border,#ddd)}
+.bday-preview-toolbar button{background:var(--ui-surface-raised,#eef0f8);color:var(--ui-text,#172034);border:1px solid var(--ui-border,#ddd);border-radius:9px;padding:9px 13px;cursor:pointer;font:600 13px system-ui}
+@media(max-width:760px){.bday-studio .bday-mobile-only{display:inline-flex!important}.bday-studio:not(.bday-mobile-preview) .ix-preview-pane{display:none}.bday-studio.bday-mobile-preview>aside{display:none}}

@@ -3,13 +3,13 @@
     "slug": "birthday-surprise",
     "name": "Birthday Surprise",
     "intent": "Celebrate someone",
-    "description": "Send a photo and a personal letter that opens with a tap.",
+    "description": "Unwrap an animated gift, make a wish, share photo memories and reveal heartfelt notes.",
     "trial": false,
     "multiple": true,
     "inbox": "",
     "plans": [
-      [3, 49],
-      [7, 99]
+      [3, 29],
+      [7, 59]
     ],
     "labels": [
       "Birthday greeting",

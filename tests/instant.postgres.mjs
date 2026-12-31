@@ -19,16 +19,29 @@ try {
     await auth(user);
     const create = () =>
       row(
-        "create_site_draft_idempotent('Test',$1,$2,'1.0.0',2,$3)",
+        "create_site_draft_idempotent('Test',$1,$2,$3,2,$4)",
         "test-" + randomUUID(),
         template,
+        d.slug === "birthday-surprise" ? "1.1.0" : "1.0.0",
         randomUUID(),
       );
     const { id } = await create();
     if (d.multiple) assert.notEqual((await create()).id, id);
+    let revision = 0;
+    if (d.slug === "birthday-surprise") {
+      const old = await row("sites where id=$1",id);
+      const draft = old.draft_content;
+      Object.assign(draft.sections[0].props,{heading:"Happy Birthday!",body:"A letter",birthdayTheme:"midnight-gold",birthdayRecipient:"Ira",birthdayMemories:[{id:"m1",assetId:"",caption:"A memory"}],birthdayNotes:[{id:"n1",front:"Reveal",back:"A message"}]});
+      const invalid = structuredClone(draft); invalid.sections[0].props.birthdayTheme="unknown";
+      await assert.rejects(row("save_site_draft($1,0,$2,2)",id,JSON.stringify(invalid)),/schema/);
+      const foreign = structuredClone(draft); foreign.sections[0].props.birthdayMemories[0].assetId=randomUUID();
+      await assert.rejects(row("save_site_draft($1,0,$2,2)",id,JSON.stringify(foreign)),/media/);
+      revision = Number((await row("save_site_draft($1,0,$2,2)",id,JSON.stringify(draft))).revision);
+      assert.equal(revision,1);
+    }
     const rights = await row("get_my_site_publication_entitlement($1)", id);
     assert.equal(rights.trial_eligible, d.trial);
-    const publish = () => row("publish_site_snapshot($1,0,null)", id);
+    const publish = () => row("publish_site_snapshot($1,$2,null)", id, revision);
     if (!d.trial) {
       await assert.rejects(publish(), /PUBLISH_ENTITLEMENT_REQUIRED/);
       const [days, price] = d.plans[0];
@@ -65,6 +78,13 @@ try {
         +new Date(ent.expires_at) - new Date(ent.starts_at),
         days * 86400000,
       );
+      if (d.slug === "birthday-surprise") {
+        const snapshot=await row("site_publications where site_id=$1 and publication_version=1",id);
+        assert.equal(snapshot.snapshot.sections[0].props.birthdayTheme,"midnight-gold");
+        assert.equal(snapshot.snapshot.sections[0].props.birthdayNotes[0].back,"A message");
+        const seven=await row("commercial_plan_catalog where template_id=$1 and duration_days=7",template);
+        assert.equal(seven.price_inr,59);
+      }
       await auth(user);
     }
     if (d.trial) assert.equal(Number((await publish()).publication_version), 1);

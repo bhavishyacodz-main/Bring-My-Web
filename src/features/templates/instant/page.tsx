@@ -3,11 +3,13 @@ import { useState } from "react";
 import type { SiteDocument } from "../template-types";
 import type { Design } from "./model";
 import "./instant.css";
+import { BirthdayPage } from "./birthday-page";
 
 type Props = {
   design: Design;
   doc: SiteDocument;
   assets?: Record<string, string>;
+  editorPreview?: boolean;
   send?: (payload: Record<string, unknown>) => Promise<unknown>;
 };
 
@@ -107,12 +109,11 @@ function Responses({ invite, send }: { invite: boolean; send: Props["send"] }) {
   );
 }
 
-export function InstantPage({ design: d, doc, assets, send }: Props) {
-  const [opened, open] = useState(false);
+export function InstantPage({ design: d, doc, assets, send, editorPreview }: Props) {
+  if (d.slug === "birthday-surprise") return <BirthdayPage doc={doc} assets={assets} editorPreview={editorPreview}/>;
   const p = doc.sections[0].props as Record<string, string>;
   const image = assets?.[p.heroImageAssetId];
-  const birthday = d.slug === "birthday-surprise",
-    invite = d.slug === "digital-invitation",
+  const invite = d.slug === "digital-invitation",
     shop = d.slug === "product-catalogue",
     cv = d.slug === "interactive-resume",
     bio = d.slug === "marriage-biodata";
@@ -134,9 +135,7 @@ export function InstantPage({ design: d, doc, assets, send }: Props) {
           />
         ) : (
           <div aria-hidden className="ix-emblem">
-            {birthday
-              ? "✦ ✧ ✦"
-              : invite
+            {invite
                 ? "❦"
                 : shop
                   ? "◒"
@@ -150,18 +149,8 @@ export function InstantPage({ design: d, doc, assets, send }: Props) {
         <header>
           {p.subtitle && <strong>{p.subtitle}</strong>}
           <h1>{p.heading || d.name}</h1>
-          {birthday && (
-            <button
-              type="button"
-              aria-expanded={opened}
-              onClick={() => open(!opened)}
-            >
-              {opened ? "Fold letter" : "Open your letter ♡"}
-            </button>
-          )}
         </header>
-        {(!birthday || opened) && (
-          <div className="ix-content">
+        <div className="ix-content">
             <p>{p.body}</p>
             {shop ? (
               <div className="ix-items">
@@ -214,11 +203,7 @@ export function InstantPage({ design: d, doc, assets, send }: Props) {
             ) : (
               p.details && (
                 <section>
-                  {!birthday && (
-                    <h2>
-                      {invite ? "Venue" : bio ? "Background" : "Location"}
-                    </h2>
-                  )}
+                  <h2>{invite ? "Venue" : bio ? "Background" : "Location"}</h2>
                   <p>{p.details}</p>
                 </section>
               )
@@ -229,8 +214,7 @@ export function InstantPage({ design: d, doc, assets, send }: Props) {
                 <p>{p.extra}</p>
               </section>
             )}
-          </div>
-        )}
+        </div>
         {d.inbox && <Responses invite={invite} send={send} />}
       </div>
     </article>

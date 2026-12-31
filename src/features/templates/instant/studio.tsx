@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import type { SiteDocument } from "../template-types";
+import type { SiteDocument, JsonValue } from "../template-types";
 import { keys, type Design } from "./model";
 import { InstantPage } from "./page";
+import { BirthdayFields } from "./birthday-fields";
 
 type Props = {
   design: Design;
@@ -27,9 +28,13 @@ export function InstantStudio({
     [busy, setBusy] = useState(false),
     [error, report] = useState(""),
     [review, reviewing] = useState(false),
+    [mobilePreview, setMobilePreview] = useState(false),
+    [introPreview, setIntroPreview] = useState(false),
+    [previewRevision, setPreviewRevision] = useState(0),
     [images, setImages] = useState<Record<string, string>>({});
   const dirty = doc !== saved;
   const p = doc.sections[0].props as Record<string, string>;
+  const birthday = d.slug === "birthday-surprise";
   const shop = d.slug === "product-catalogue",
     cv = d.slug === "interactive-resume";
   const fields = [
@@ -40,15 +45,25 @@ export function InstantStudio({
         ? ["Contact email (optional)"]
         : []),
   ];
-  function edit(k: string, v: string) {
+  function edit(k: string, v: JsonValue) {
     update((prev) => ({
       ...prev,
-      site: { ...prev.site, ...(k === "heading" ? { title: v } : {}) },
+      site: { ...prev.site, ...(k === "heading" && typeof v === "string" ? { title: v } : {}) },
       sections: [
         { ...prev.sections[0], props: { ...prev.sections[0].props, [k]: v } },
       ],
     }));
     report("");
+  }
+  async function uploadPhoto(file: File, done: (id: string) => void) {
+    setBusy(true);
+    try {
+      const result = await upload(file);
+      setImages(old => ({ ...old, [result.assetId]: result.publicUrl }));
+      done(result.assetId);
+    } catch (e) {
+      report(e instanceof Error ? e.message : "Upload failed.");
+    } finally { setBusy(false); }
   }
   useEffect(() => {
     if (!dirty && !busy) return;
@@ -83,12 +98,13 @@ export function InstantStudio({
           ? "Check your contact email."
           : "";
   return (
-    <div className="ix-editor">
+    <div className={"ix-editor"+(birthday ? " bday-studio"+(mobilePreview?" bday-mobile-preview":""):"")}>
       <aside>
         <button type="button" disabled={dirty || busy} onClick={exit}>
           ← My sites
         </button>
         <h1>{d.name}</h1>
+        {birthday && <button type="button" className="bday-mobile-only" onClick={()=>setMobilePreview(true)}>View live preview →</button>}
         <p role="status">
           {busy || dirty ? "Saving changes…" : "Saved privately"}
         </p>
@@ -113,6 +129,7 @@ export function InstantStudio({
               Fill in your details and check the preview. Examples in empty
               fields stay private.
             </p>
+            {birthday ? <BirthdayFields doc={doc} edit={edit} assets={{...assets,...images}} busy={busy} upload={uploadPhoto}/> : <>
             {fields.map((label, i) => (
               <label key={label}>
                 {label}
@@ -147,7 +164,7 @@ export function InstantStudio({
                   setBusy(true);
                   try {
                     const result = await upload(file);
-                    setImages({ [result.assetId]: result.publicUrl });
+                    setImages(old => ({ ...old, [result.assetId]: result.publicUrl }));
                     edit("heroImageAssetId", result.assetId);
                   } catch (e) {
                     report(e instanceof Error ? e.message : "Upload failed.");
@@ -162,6 +179,7 @@ export function InstantStudio({
                 Remove photo
               </button>
             )}
+            </>}
             {issue && <p>{issue}</p>}
             <button
               className="ix-next"
@@ -173,8 +191,9 @@ export function InstantStudio({
           </>
         )}
       </aside>
-      <div>
-        <InstantPage design={d} doc={doc} assets={{ ...assets, ...images }} />
+      <div className="ix-preview-pane">
+        {birthday && <div className="bday-preview-toolbar"><button type="button" className="bday-mobile-only" onClick={()=>setMobilePreview(false)}>← Edit surprise</button><button type="button" onClick={()=>{setIntroPreview(true);setPreviewRevision(n=>n+1);}}>Preview gift intro</button><button type="button" onClick={()=>{setIntroPreview(false);setPreviewRevision(n=>n+1);}}>View full page</button></div>}
+        <InstantPage key={previewRevision} design={d} doc={doc} assets={{ ...assets, ...images }} editorPreview={!introPreview} />
       </div>
     </div>
   );

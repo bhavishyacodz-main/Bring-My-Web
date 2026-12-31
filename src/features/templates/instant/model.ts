@@ -1,4 +1,5 @@
 import designs from "./designs.json";
+import { birthdayProperties, birthdaySample } from "./birthday-model";
 import type { TemplatePackage, SiteDocument } from "../template-types";
 export const instant = designs.map((d) => ({
   ...d,
@@ -25,7 +26,7 @@ export function documentFor(d: Design, preview = false): SiteDocument {
         id: "hero",
         type: "hero",
         enabled: true,
-        props: Object.fromEntries(keys.map((k, i) => [k, values[i] ?? ""])),
+        props: { ...Object.fromEntries(keys.map((k, i) => [k, values[i] ?? ""])), ...(d.slug === "birthday-surprise" && preview ? birthdaySample : {}) },
       },
     ],
     registration: { fields: [] },
@@ -33,11 +34,12 @@ export function documentFor(d: Design, preview = false): SiteDocument {
   };
 }
 export function instantPackage(d: Design): TemplatePackage {
+  const version = d.slug === "birthday-surprise" ? "1.1.0" : "1.0.0";
   const propsSchema = {
     type: "object" as const,
     additionalProperties: false,
     required: [...keys],
-    properties: Object.fromEntries(
+    properties: { ...Object.fromEntries(
       keys.map((k, i) => [
         k,
         {
@@ -45,14 +47,14 @@ export function instantPackage(d: Design): TemplatePackage {
           maxLength: i === 0 ? 120 : i === 1 ? 180 : i >= 5 ? 120 : 1600,
         },
       ]),
-    ),
+    ), ...(d.slug === "birthday-surprise" ? birthdayProperties : {}) },
   };
   return {
     manifest: {
       id: d.id,
       slug: d.slug,
       name: d.name,
-      version: "1.0.0",
+      version,
       documentSchemaVersion: 2,
       category: "business",
       description: d.description,
@@ -79,7 +81,7 @@ export function instantPackage(d: Design): TemplatePackage {
       assetPurposes: ["hero"],
       manifestFormatVersion: 1,
       packageId: d.id,
-      packageVersion: "1.0.0",
+      packageVersion: version,
       documentSchemaVersion: 2,
       registration: { maxFields: 0 },
       sections: [
