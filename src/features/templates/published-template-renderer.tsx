@@ -17,12 +17,12 @@ import type { SiteDocument } from "./template-types";
 import { toPublicEnquiryPayload } from "./public-enquiry-payload";
 
 function usePublishedEnquirySubmitter(siteId: string | undefined) {
-  const submissionId = useRef<string | null>(null);
+  const submissionIds = useRef<Record<string,string>>(Object.create(null));
   const submissionInFlight = useRef(false);
-  const storageKey = siteId ? "bmw:pending-enquiry:" + siteId : "";
 
-  function getSubmissionId() {
-    if (submissionId.current) return submissionId.current;
+
+  function getSubmissionId(storageKey: string) {
+    if (submissionIds.current[storageKey]) return submissionIds.current[storageKey];
     let candidate = "";
     try {
       candidate = window.sessionStorage.getItem(storageKey) ?? "";
@@ -32,7 +32,7 @@ function usePublishedEnquirySubmitter(siteId: string | undefined) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate)) {
       candidate = crypto.randomUUID();
     }
-    submissionId.current = candidate;
+    submissionIds.current[storageKey] = candidate;
     try { window.sessionStorage.setItem(storageKey, candidate); } catch {
       // The in-memory key still makes retries safe while this page stays open.
     }
@@ -46,7 +46,9 @@ function usePublishedEnquirySubmitter(siteId: string | undefined) {
     }
     submissionInFlight.current = true;
     try {
-      const currentSubmissionId = getSubmissionId();
+      const formId = typeof payload.formId==="string" && /^[a-z][a-z0-9-]{0,39}$/.test(payload.formId) ? payload.formId : "";
+      const storageKey = "bmw:pending-enquiry:" + siteId + (formId ? ":"+formId : "");
+      const currentSubmissionId = getSubmissionId(storageKey);
       const response = await fetch("/api/public/sites/" + encodeURIComponent(siteId) + "/enquiries", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -58,7 +60,7 @@ function usePublishedEnquirySubmitter(siteId: string | undefined) {
       catch { throw new Error("The enquiry service returned an invalid response. Please retry."); }
       if (!response.ok || result?.ok !== true) throw new Error(result?.error ?? "Your enquiry could not be sent. Please try again.");
       const nextSubmissionId = crypto.randomUUID();
-      submissionId.current = nextSubmissionId;
+      submissionIds.current[storageKey] = nextSubmissionId;
       try { window.sessionStorage.setItem(storageKey, nextSubmissionId); } catch {
         // The in-memory key remains available for the next submission.
       }

@@ -66,13 +66,15 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   }
 
   const payload = body as Record<string, unknown>;
-  const allowed = ["name", "email", "phone", "message", "consent", "website", "submissionId"];
+  const allowed = ["name", "email", "phone", "message", "consent", "website", "submissionId", "formId", "answers"];
   if (Object.keys(payload).some((key) => !allowed.includes(key)) ||
       ["name", "email", "phone", "message", "website", "submissionId"].some((key) => typeof payload[key] !== "string") ||
       typeof payload.consent !== "boolean") {
     return NextResponse.json({ error: "The enquiry details are invalid." }, { status: 400 });
   }
 
+  const modular = Object.hasOwn(payload,"formId") || Object.hasOwn(payload,"answers");
+  if(modular && (typeof payload.formId !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(payload.formId) || !Object.hasOwn(payload,"answers"))) return NextResponse.json({error:"Invalid form details."},{status:400});
   const enquiry: EnquiryPayload = {
     name: String(payload.name ?? "").trim(),
     email: String(payload.email ?? "").trim().toLowerCase(),
@@ -106,6 +108,20 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   }
 
   try {
+    if(modular){
+      if (!enquiry.phone) return NextResponse.json({error:"Please provide your phone number."},{status:400});
+      const {getPublicSitePublication}=await import("@/server/sites/public-site");
+      const {snapshot}=await import("@/features/designs/package");
+      const {designFor}=await import("@/features/templates/instant/model");
+      const {studioFormMessage}=await import("@/features/designs/forms");
+      const publication=await getPublicSitePublication(siteId);
+      const base=publication && designFor(publication.templateId);
+      const spec=publication && base ? snapshot(publication.document,base.slug) : undefined;
+      const form=spec?.forms?.find(item=>item.id===payload.formId);
+      if(!form) return NextResponse.json({error:"This published form is unavailable. Refresh the website."},{status:404});
+      try {enquiry.message=studioFormMessage(form,payload.answers);} catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Invalid answers."},{status:400});}
+      if(enquiry.message.length>4000) return NextResponse.json({error:"The answers are too long."},{status:400});
+    }
     const supabase = createPublicSupabaseClient();
     const { data, error } = await supabase.rpc("submit_public_site_enquiry", {
       p_site_id: siteId.toLowerCase(),

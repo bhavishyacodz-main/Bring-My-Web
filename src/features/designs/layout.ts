@@ -23,6 +23,7 @@ export type Block = {
   page?: string;
   whatsappMessage?: string;
   slot?: string;
+  formId?: string;
   defaultImageUrl?: string;
   text?: string;
   children?: Block[];
@@ -64,6 +65,7 @@ export function inspectLayout(root: Block) {
   const fields: Block[] = [];
   const photos: Block[] = [],
     links: Block[] = [];
+  const formSlots: Block[] = [];
   const anchors = new Set<string>(),
     slots = new Set<string>();
   const colors: { node: Block; key: string }[] = [];
@@ -100,6 +102,7 @@ export function inspectLayout(root: Block) {
             "page",
             "whatsappMessage",
             "slot",
+            "formId",
             "defaultImageUrl",
           ].includes(k),
       )
@@ -194,6 +197,7 @@ export function inspectLayout(root: Block) {
       throw Error(
         "Default image must be a public HTTPS URL on a photo or cover slot.",
       );
+    if (node.formId !== undefined && (node.tag !== "registration" || typeof node.formId !== "string" || !identifier.test(node.formId))) throw Error("Use a named form ID only on registration slots.");
     if (node.tag === "photo") {
       if (
         typeof node.slot !== "string" ||
@@ -373,7 +377,7 @@ export function inspectLayout(root: Block) {
         node.tag === "rsvp" ||
         node.tag === "menu"
       )
-        forms++;
+        { forms++; formSlots.push(node); }
     }
     if (node.text !== undefined) {
       if (
@@ -390,20 +394,20 @@ export function inspectLayout(root: Block) {
   }
   walk(root, 0);
   if (
-    forms > 1 ||
+    forms > 4 ||
     covers > 1 ||
     fields.length < 1 ||
     fields.length > MAX_LAYOUT_FIELDS
   )
     throw Error(
-      "Use 1–100 editable text blocks, up to one form and one cover.",
+      "Use 1–100 editable text blocks, up to four functional slots and one cover.",
     );
   if (photos.length > 8 || links.length > 30)
     throw Error("Use up to eight additional photos and 30 links.");
   for (const link of links)
     if (link.href?.startsWith("#") && !anchors.has(anchorTarget(link.href)))
       throw Error("Link target does not exist: " + link.href);
-  return { fields, covers, forms, colors, photos, links };
+  return { fields, covers, forms, formSlots, colors, photos, links };
 }
 export function includesTag(node: Block, tag: string): boolean {
   return (

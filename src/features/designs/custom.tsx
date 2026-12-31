@@ -355,6 +355,7 @@ export function CustomPage({
   spec,
   image,
   form,
+  renderForm,
   photos = {},
   contact = "",
   live = false,
@@ -365,6 +366,7 @@ export function CustomPage({
   spec: Package;
   image?: string;
   form: ReactNode;
+  renderForm?: (node: Block) => ReactNode;
   photos?: Record<string, string>;
   contact?: string;
   live?: boolean;
@@ -483,7 +485,7 @@ export function CustomPage({
           className={"ix bm-native " + cls}
           style={{ ...node.style, "--accent": accent } as React.CSSProperties}
         >
-          {form}
+          {renderForm ? renderForm(node) : form}
         </div>
       );
     if (node.tag === "cover" || node.tag === "photo") {

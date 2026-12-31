@@ -3,6 +3,7 @@ import { useRef, useEffect, useState, type ReactNode } from "react";
 import type { SiteDocument, JsonValue } from "../template-types";
 import { snapshot, palettes, packageLayouts, missingPackageField, pageLayout, type Package } from "../../designs/package";
 import { keys, type Design } from "./model";
+import { StudioFormControls } from "../../designs/form-controls";
 import { InstantPage } from "./page";
 import { LayoutFields, PagePicker } from "../../designs/custom";
 import { inspectLayout } from "../../designs/layout";
@@ -87,6 +88,7 @@ export function InstantStudio({
     "Content",
     ...(designAvailable ? ["Design"] : []),
     ...(spec?.menu ? ["Menu"] : []),
+    ...(spec?.forms ? ["Forms"] : []),
     ...(!layoutInfo || allInfo.some(info=>info.covers || info.photos.length) ? ["Photo"] : []),
   ];
   const stepTabs = birthday
@@ -347,6 +349,7 @@ export function InstantStudio({
                       }}
                     />
                   )}
+                {panel === "Forms" && spec?.forms && <StudioFormControls forms={spec.forms} change={forms=>{update(prev=>({...prev,metadata:{...prev.metadata,studio:JSON.parse(JSON.stringify({...spec,forms}))}}));report("");}}/>}
                 {panel === "Menu" && spec?.menu && (
                   <p>
                     Use the restaurant’s public WhatsApp number, digits only.

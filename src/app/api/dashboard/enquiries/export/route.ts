@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     .eq("user_id", user.id)
     .eq("id", site)
     .maybeSingle();
-  if (!data || !designFor(data.template_id)?.inbox)
+  if (!data || (!designFor(data.template_id)?.inbox && data.template_id !== "tpl_product_catalogue_v1"))
     return new Response(null, { status: 404 });
   const records = [
     ["Name", "Phone", "Email", "Response", "Submitted (UTC)", "Archived"],

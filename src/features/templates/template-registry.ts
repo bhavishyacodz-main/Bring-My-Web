@@ -145,5 +145,6 @@ export function validateDocumentForTemplate(idOrSlug: string, document: unknown)
 
 
 export function templateSupportsEnquiries(idOrSlug: string): boolean {
-  return getTemplatePackage(idOrSlug)?.manifest.capabilities?.enquiries === true;
+  const manifest=getTemplatePackage(idOrSlug)?.manifest;
+  return manifest?.capabilities?.enquiries === true || manifest?.id === "tpl_product_catalogue_v1";
 }

@@ -6,5 +6,6 @@ export function toPublicEnquiryPayload(payload: Record<string, unknown>) {
     message: payload.message ?? "",
     consent: payload.consent === true,
     website: typeof payload.website === "string" ? payload.website : "",
+    ...(typeof payload.formId === "string" ? {formId:payload.formId,answers:payload.answers} : {}),
   };
 }

@@ -1,6 +1,7 @@
+import {validateStudioForms,type StudioForm} from "./forms";
 import {paletteKeys,type ColorPalette} from "./palette";
 import {isTopic,type Topic} from "./categories";
-import { inspectLayout, includesTag, missingLayoutField, safeDefaultImage, anchorTarget, type Block } from "./layout";
+import { inspectLayout, missingLayoutField, safeDefaultImage, anchorTarget, type Block } from "./layout";
 import { designFor, documentFor } from "../templates/instant/model";
 import { birthdayThemes } from "../templates/instant/birthday-model";
 import type { SiteDocument } from "../templates/template-types";
@@ -87,6 +88,7 @@ export type Package = {
   content: string[];
   theme: string;
   questions?: Question[];
+  forms?: StudioForm[];
   recipient?: string;
   notes?: { front: string; back: string }[];
   music?: boolean;
@@ -164,10 +166,12 @@ export function parsePackage(input: unknown): Package {
         if(page.description!==undefined)str(page.description,200,"Page description",true);
       }
     }
+    if(p.forms!==undefined) validateStudioForms(p.forms);
     const pages=packageLayouts(p);
     const pageIds=new Set(pages.map(page=>page.slug));
     const slots=new Set<string>();
     let menus=0, forms=0, covers=0, photos=0;
+    const usedForms=new Set<string>();
     for(const page of pages){
       const info=inspectLayout(page.layout);
       check(menu || !info.links.some(l=>l.whatsappMessage!==undefined),"WhatsApp actions require the catalogue base.");
@@ -179,14 +183,23 @@ export function parsePackage(input: unknown): Package {
       photos+=info.photos.length;
       forms+=info.forms;
       covers+=info.covers;
-      if(includesTag(page.layout,"menu"))menus++;
-      if(includesTag(page.layout,signup?"rsvp":"registration") || (p.base!=="digital-invitation"&&includesTag(page.layout,"rsvp")))throw Error("Form does not match this design.");
+      for(const slot of info.formSlots){
+        if(slot.tag==="menu"){menus++;continue;}
+        if(p.forms){
+          check(slot.tag==="registration"&&!!slot.formId&&p.forms.some(f=>f.id===slot.formId)&&!usedForms.has(slot.formId),"Each named form must be placed once using a registration slot with its formId.");
+          usedForms.add(slot.formId!);
+        }else{
+          check(slot.formId===undefined&&((signup&&slot.tag==="registration")||(p.base==="digital-invitation"&&slot.tag==="rsvp")),"Form does not match this design.");
+        }
+      }
     }
-    check(forms<=1 && covers<=1 && photos<=8,"Use one native form/menu, one cover and up to eight named photos across the website.");
+    check(covers<=1 && photos<=8,"Use one cover and up to eight named photos across the website.");
+    if(p.forms) check(usedForms.size===p.forms.length&&forms===p.forms.length+menus,"Place each configured form once.");
+    else check(forms<=1,"Use one native form/menu, or configure named forms.");
     check(menus===(menu?1:0),"Menu slot requires the catalogue base.");
   }
   record(input, [
-    ...(p?.version === 2 ? ["layout","pages","colorPalettes","paletteIndex"] : []),
+    ...(p?.version === 2 ? ["layout","pages","colorPalettes","paletteIndex","forms"] : []),
     ...(profile ? ["profile"] : menu ? ["menu"] : []),
     "topic",
     "version",
@@ -260,7 +273,7 @@ export function parsePackage(input: unknown): Package {
       str(n.back, 500, "Note back");
     });
   }
-  if (signup) {
+  if (signup && (!p.forms || p.questions !== undefined)) {
     check(
       Array.isArray(p.questions) && p.questions.length <= 5,
       "Supply questions as a list of up to five items",

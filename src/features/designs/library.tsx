@@ -1,4 +1,5 @@
 "use client";
+import {studioFormMessage} from "./forms";
 import { topics, groups, topicFor, isTopic } from "./categories";
 import { starters } from "./starters";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { customPrompt, fromHTML, demos } from "./import-html";
 import { LayoutFields, PagePicker } from "./custom";
 import { includesTag, inspectLayout } from "./layout";
 import { convertResume } from "./resume-import";
+import { StudioFormControls } from "./form-controls";
 import { Controls } from "./controls";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -179,7 +181,7 @@ export function Library({
       <details>
         <summary>Create with any AI · Copy master prompt</summary>
         <button aria-pressed={mode === "SDK"} onClick={() => setMode("SDK")}>
-          Template SDK V1.5
+          Template SDK V1.6
         </button>
         <button aria-pressed={mode === "HTML"} onClick={() => setMode("HTML")}>
           Custom HTML layout
@@ -190,7 +192,7 @@ export function Library({
         <p>
           Attach your HTML and copy the master prompt into your preferred AI.
           Upload its JSON file or paste the reply below. For new designs use
-          Template SDK V1.5; for existing native experiences choose the native
+          Template SDK V1.6; for existing native experiences choose the native
           prompt. Remove private data before sharing.
         </p>
         <textarea
@@ -432,6 +434,7 @@ export function Library({
           {spec && base && (
             <>
               <h3>Personalize</h3>
+              {spec.forms && <details><summary>Forms ({spec.forms.length})</summary><StudioFormControls forms={spec.forms} change={forms=>modify({...spec,forms})}/></details>}
               <label>
                 Gallery category
                 <select
@@ -532,7 +535,7 @@ export function Library({
                 <>
                   <PagePicker spec={spec} page={page} select={choosePage} change={modify}/>
                   <LayoutFields key={page} spec={spec} page={page} change={modify} />
-                  {packageLayouts(spec).some(p=>includesTag(p.layout, "registration")) && (
+                  {!spec.forms && packageLayouts(spec).some(p=>includesTag(p.layout, "registration")) && (
                     <details>
                       <summary>
                         Registration questions ({spec.questions?.length})
@@ -730,7 +733,7 @@ export function Library({
                   page={page}
                   onPageChange={choosePage}
                   send={
-                    !base.inbox
+                    !base.inbox && !spec.forms
                       ? undefined
                       : async (data) => {
                           setResponses((prev) => [
@@ -738,14 +741,14 @@ export function Library({
                               " · " +
                               String(data.phone) +
                               " · " +
-                              String(data.message),
+                              (spec.forms?.find(f=>f.id===data.formId) ? studioFormMessage(spec.forms.find(f=>f.id===data.formId)!,data.answers) : String(data.message)),
                             ...prev,
                           ]);
                         }
                   }
                 />
               </div>
-              {base.inbox && (
+              {(base.inbox || spec.forms) && (
                 <>
                   <h3>Test inbox · {responses.length}</h3>
                   {responses.map((r, i) => (

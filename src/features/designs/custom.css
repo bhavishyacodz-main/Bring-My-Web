@@ -102,3 +102,7 @@
 .bm-custom.bm-palette-active .bm-native { --ink:var(--text); --paper:var(--surface); }
 .bm-custom.bm-palette-active .bm-native :is(input:not([type=checkbox]),select) { background:var(--surface); color:var(--text); border-color:var(--border); }
 .bm-custom.bm-palette-active .bm-native :is(label,p,small,strong) { color:var(--text); }
+.bm-custom .bm-native textarea { display:block; width:100%; padding:11px; font:inherit; resize:vertical; border:1px solid var(--border,#8889); border-radius:10px; color:inherit; background:var(--surface,#fff); margin-top:6px; }
+.bm-custom .bm-native fieldset { border:1px solid var(--border,#8889); border-radius:10px; padding:12px; margin:12px 0; }
+.bm-custom .bm-native input[type=radio] { display:inline-block; width:auto; margin:0 8px 0 0; }
+.bm-custom.bm-palette-active .bm-native textarea { color:var(--text); background:var(--surface); }

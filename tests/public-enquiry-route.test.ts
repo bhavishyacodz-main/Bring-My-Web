@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { rpcMock, createPublicClientMock } = vi.hoisted(() => ({
+const { rpcMock, createPublicClientMock, publicationMock } = vi.hoisted(() => ({
   rpcMock: vi.fn(),
   createPublicClientMock: vi.fn(),
+  publicationMock: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -10,6 +11,9 @@ vi.mock("@/server/sites/public-supabase-client", () => ({
   createPublicSupabaseClient: createPublicClientMock,
 }));
 
+vi.mock("@/server/sites/public-site", () => ({getPublicSitePublication:publicationMock}));
+import {parsePackage,seed} from "@/features/designs/package";
+import menu from "@/features/designs/menu.json";
 import { POST } from "@/app/api/public/sites/[siteId]/enquiries/route";
 
 const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -124,4 +128,18 @@ describe("public website enquiry route", () => {
     const response = await POST(request(validPayload), { params: Promise.resolve({ siteId }) });
     expect(response.status).toBe(404);
   });
+});
+
+it("validates named responses and records canonical form labels instead of visitor-supplied messages", async()=>{
+  const spec=parsePackage({...menu,version:2,forms:[{id:"cake",title:"Cake inquiry",fields:[{id:"size",label:"Cake size",type:"select",required:true,choices:["500g","1kg"]}]}],layout:{tag:"div",children:[{tag:"h1",text:"Bakery"},{tag:"menu"},{tag:"registration",formId:"cake"}]}});
+  publicationMock.mockResolvedValue({templateId:"tpl_product_catalogue_v1",document:seed(spec)});
+  const payload={...validPayload,phone:"9876543210",formId:"cake",answers:{size:"1kg"},message:"Untrusted text"};
+  const context={params:Promise.resolve({siteId})};
+  expect((await POST(request(payload),context)).status).toBe(201);
+  expect(rpcMock).toHaveBeenCalledWith("submit_public_site_enquiry",expect.objectContaining({p_message:"[Form: cake] Cake inquiry\nCake size: 1kg"}));
+  rpcMock.mockClear();
+  expect((await POST(request({...payload,answers:{size:"2kg"}}),context)).status).toBe(400);
+  expect((await POST(request({...payload,formId:"unknown"}),context)).status).toBe(404);
+  expect((await POST(request({...payload,phone:""}),context)).status).toBe(400);
+  expect(rpcMock).not.toHaveBeenCalled();
 });

@@ -199,7 +199,7 @@ export default async function EnquiriesPage({ searchParams }: {
             </div>
             <Link className="sites-secondary-button" href={`/dashboard/sites/${siteParam}/edit`}>Edit website</Link>
             <Link className="sites-secondary-button" href={refreshHref}>Refresh enquiries</Link>
-            {selected && designFor(selected.template_id)?.inbox && <a className="sites-secondary-button" href={"/api/dashboard/enquiries/export?site="+siteParam}>Export all responses (CSV)</a>}
+            {selected && (designFor(selected.template_id)?.inbox || selected.template_id === "tpl_product_catalogue_v1") && <a className="sites-secondary-button" href={"/api/dashboard/enquiries/export?site="+siteParam}>Export all responses (CSV)</a>}
           </div>
           {sitesError ? <section className="bmw-enquiries-empty" role="alert">
             <h2>Website details could not be loaded</h2>

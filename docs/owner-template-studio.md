@@ -159,3 +159,19 @@ the existing entitlement-gated sitemap; private invitation pages remain excluded
 Use the SDK master prompt for the updated contract. A section link such as `#menu` is normalized to `#sec_menu` internally to match the shared draft validator. The anchor still uses `menu`. Validation now checks the seeded draft before saving and reports the affected paths. Existing canonical links are unchanged.
 
 A cover, named photo, or native menu item may specify `defaultImageUrl` with an approved existing public HTTPS image. Do not embed images or use private/signed URLs. The owner must confirm reuse permission on upload. The browser loads remote defaults with no referrer; no server-side image fetching or Supabase storage copy is performed. Remote hosts can receive visitor IPs, restrict use, or remove images; upload a customer-owned replacement to avoid this dependency. Customer uploads take priority and removing the replacement restores the default. The original HTML adapter can keep the cover plus up to eight named photos. Arbitrary media files, script execution and durable owner-managed template image storage are not included.
+
+### SDK V1.6 (modular forms)
+
+A custom v2 layout may declare 1–3 named forms, each with up to eight
+custom fields. Place each form exactly once using a registration slot with
+the matching `formId`. A catalogue can also retain its native menu and
+WhatsApp cart. Each response includes a stable form identifier and its
+title in the existing private enquiries inbox and CSV export. The visitor
+provides name, phone, optional email and consent. Supported fields are
+text, textarea, email, date, number, select, radio and checkbox. The server
+validates answers against the published package; preview responses are
+local only. Existing legacy single-slot packages remain compatible.
+Apply the modular studio forms migration before enabling catalogue form
+submissions in a deployed environment. Arbitrary scripts, payments, file
+uploads, conditional logic and separate form-specific databases are not
+part of this release.
