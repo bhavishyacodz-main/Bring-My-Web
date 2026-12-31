@@ -419,3 +419,17 @@ Give the assistant this guide and the current repository URL, and choose one req
 > Read both maintenance guides. I made changes directly in production. Treat production as read-only. Inspect the deployed branch, Git commits, migration histories, schema, policies, grants, triggers, storage settings, template registry and plan versions. Identify missing changes while preserving unfinished staging work and legitimate test-only settings, stricter safeguards and test data. Bring the latest production code into the testing workflow and apply only verified missing migrations to BMW-Staging, following Direction A and the recorded grouped-baseline/connector history precautions. Never copy production accounts, customer data, payments, entitlements, assets or secrets. Never reset or blindly push an entire migration history. Verify schema readiness and relevant test flows using synthetic data and Test Razorpay, update the synchronization record in the appropriate testing/documentation branch, and give the next Termux commands. Do not modify or deploy production. State all remaining differences and verification gaps; give manual commands if access is unavailable.
 
 References: [Supabase deployment/migration workflow](https://supabase.com/docs/guides/deployment/database-migrations), [Supabase CLI reference](https://supabase.com/docs/reference/cli), [template maintenance guide](template-maintenance.md).
+
+
+## 11. Birthday Surprise v2 — staging release record (31 December 2026)
+
+- Production checkpoint: `editing-plus-web-betterment` at `1d4d002812652753b68c26b103006d1d4d0e7eca`.
+- Feature branch: `template/birthday-surprise-v2`; implementation commit `a634405adb8ed00a8862c30002f7cecf689b2c64`, envelope animation follow-up `3b14b78b846f80255cd3f58bae88d808bdf9bb6f`.
+- Migration: `supabase/migrations/20261231071538_birthday_surprise_studio.sql`; Git blob `68a9497b34bebefe712dc9500299e9cc5a1cdbf6`.
+- BMW-Staging (`gybhwscrnbzalhrgvgqi`): connector applied the reviewed file as migration version `20261231072242`, name `bmw_staging_20261231071538_birthday_surprise_studio`. **Already applied: do not replay the original filename or blindly push migration history.**
+- Staging post-check: Birthday package 1.1.0, schema 2, 3 days ₹29 / 7 days ₹59, no trial, billing readiness true; existing site count unchanged (2). No birthday drafts existed before the migration.
+- Verification: 75 focused tests passed; disposable Postgres integration across all six instant templates passed including birthday persistence, foreign media rejection, simulated checkout and expiry; TypeScript passed; production build and lint passed before the final envelope animation adjustment. Browser component fixture passed mobile and desktop interaction checks; this is not authenticated application testing.
+- Pending: authenticated staging Google login, photo upload and persistence, real Razorpay **Test** checkout and webhook, and the resulting published recipient link. No real payment was initiated and no hosting deployment was made. Run full repository checks before release approval.
+- Production Bmw (`noclvtkwkgyxatfjokra`): read-only verification confirmed Birthday 1.0.0, previous ₹49 / ₹99 prices, and billing readiness true. No production migration, merge or deployment performed.
+- Release only via Direction B after staging approval, confirming backup/recovery and compatibility with the current production data. The migration retains historical publications and plan versions; do not reset a database or copy staging customer data.
+
