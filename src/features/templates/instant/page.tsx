@@ -2,7 +2,7 @@
 import {inspectLayout} from "../../designs/layout";
 import {studioMedia,studioMenuMedia} from "../../designs/media";
 import {CustomPage} from "../../designs/custom";
-import {snapshot,palettes,type Question} from "../../designs/package";
+import {snapshot,palettes,pageLayout,type Package,type Question} from "../../designs/package";
 import { useState } from "react";
 import type { SiteDocument } from "../template-types";
 import type { Design } from "./model";
@@ -15,6 +15,9 @@ type Props = {
   doc: SiteDocument;
   assets?: Record<string, string>;
   editorPreview?: boolean;
+  page?:string;
+  publicBase?:string;
+  onPageChange?:(page:string)=>void;
   send?: (payload: Record<string, unknown>) => Promise<unknown>;
 };
 
@@ -116,14 +119,24 @@ function Responses({ invite, send, questions,topic }: {topic?:string; questions?
   );
 }
 
-export function InstantPage({ design: d, doc, assets, send, editorPreview }: Props) {
+function CustomWebsite({spec,doc,assets,send,page,publicBase,onPageChange,design}:Props & {spec:Package}){
+  const [selected,select]=useState("home");
+  const requested=page??selected;
+  const current=pageLayout(spec,requested)?requested:"home";
+  const p=doc.sections[0].props as Record<string,string>;
+  const image=assets?.[p.heroImageAssetId];
+  const menuPhotos=Object.fromEntries(Object.entries(studioMenuMedia(doc)).map(([slot,id])=>[slot,assets?.[id]??""]));
+  return <CustomPage key={current} spec={spec} page={current} publicBase={publicBase} onPageChange={onPageChange??select} image={image} photos={Object.fromEntries(Object.entries(studioMedia(doc)).map(([slot,id])=>[slot,assets?.[id]??""]))} contact={p.contact} live={!!publicBase} form={spec.menu?<MenuPage embedded key={JSON.stringify(spec.menu)} photos={menuPhotos} m={spec.menu} p={{...p,heading:inspectLayout(spec.layout!).fields.find(f=>f.tag==="h1")?.text||p.heading}} theme={spec.theme} live={!!publicBase}/>:<Responses topic={spec.topic} questions={spec.questions} invite={design.slug==="digital-invitation"} send={send}/>}/>;
+}
+
+export function InstantPage({ design: d, doc, assets, send, editorPreview,page,publicBase,onPageChange }: Props) {
   if (d.slug === "birthday-surprise") return <BirthdayPage doc={doc} assets={assets} editorPreview={editorPreview}/>;
   const p = doc.sections[0].props as Record<string, string>;
   const spec=snapshot(doc,d.slug);
   const colors=spec?palettes[spec.theme as keyof typeof palettes]:undefined;
   const image = assets?.[p.heroImageAssetId];
   const menuPhotos=Object.fromEntries(Object.entries(studioMenuMedia(doc)).map(([slot,id])=>[slot,assets?.[id]??""]));
-  if(spec?.layout)return <CustomPage spec={spec} image={image} photos={Object.fromEntries(Object.entries(studioMedia(doc)).map(([slot,id])=>[slot,assets?.[id] ?? ""]))} contact={p.contact} live={!!send} form={spec.menu?<MenuPage embedded key={JSON.stringify(spec.menu)} photos={menuPhotos} m={spec.menu} p={{...p,heading:inspectLayout(spec.layout).fields.find(f=>f.tag==="h1")?.text||p.heading}} theme={spec.theme} live={!!send}/>:<Responses topic={spec.topic} questions={spec.questions} invite={d.slug==="digital-invitation"} send={send}/>}/>;
+  if(spec?.layout)return <CustomWebsite spec={spec} design={d} doc={doc} assets={assets} send={send} page={page} publicBase={publicBase} onPageChange={onPageChange}/>;
   if(spec?.profile)return <ProfilePage a={spec.profile} p={p} image={image} live={!!send}/>;
   if(spec?.menu)return <MenuPage key={JSON.stringify(spec.menu)} photos={menuPhotos} m={spec.menu} p={p} image={image} theme={spec.theme} live={!!send}/>;
   const invite = d.slug === "digital-invitation",

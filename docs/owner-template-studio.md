@@ -123,3 +123,19 @@ site-owned assets (subject to existing storage limits), not downloadable gallery
 package assets. Removing a product also removes its photo reference from the draft.
 The cart and WhatsApp confirmation are unchanged. Owner template package previews
 have no uploaded customer photos. No new database migration is required.
+
+### SDK V1.3 — multi-page websites
+
+Existing layout is the Home page. Add up to five additional pages using the
+optional `pages` array (each: slug, title, optional description, layout). A page
+link uses `{ "tag":"a", "text":"About", "page":"about" }`; the slug "home" links
+to the original public route. Publishing creates one immutable website
+snapshot and its routes under /s/{publicSlug}/{pageSlug}. Each subpage uses the
+same entitlement/publication lookup, approved asset manifest and native enquiry
+endpoint. Unknown pages return 404, and each page has canonical URL and its own
+title/description. The page picker in the owner and customer studios switches
+both fields and live preview; page title/description can be edited. The package
+limit stays 60 KiB, with a maximum of 150 nodes and 50 editable texts per page.
+One native form/menu, one legacy cover and eight named photo slots across all
+pages. No arbitrary relative paths, nested pages, shared dynamic navigation,
+or independent backend per page. Raw HTML import remains single page.

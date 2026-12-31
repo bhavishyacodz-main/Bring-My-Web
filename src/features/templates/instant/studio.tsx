@@ -1,11 +1,11 @@
 "use client";
 import { useRef, useEffect, useState, type ReactNode } from "react";
 import type { SiteDocument, JsonValue } from "../template-types";
-import { snapshot, palettes } from "../../designs/package";
+import { snapshot, palettes, packageLayouts, missingPackageField, pageLayout, type Package } from "../../designs/package";
 import { keys, type Design } from "./model";
 import { InstantPage } from "./page";
-import { LayoutFields } from "../../designs/custom";
-import { inspectLayout, missingLayoutField } from "../../designs/layout";
+import { LayoutFields, PagePicker } from "../../designs/custom";
+import { inspectLayout } from "../../designs/layout";
 import { studioMedia, withStudioPhoto, studioMenuMedia, withMenuPhoto, retainMenuPhotos } from "../../designs/media";
 import { Controls } from "../../designs/controls";
 import "./panel.css";
@@ -39,6 +39,7 @@ export function InstantStudio({
     [previewRevision, setPreviewRevision] = useState(0),
     [images, setImages] = useState<Record<string, string>>({});
   const [panel, pick] = useState("Content");
+  const [selectedPage,choosePage]=useState("home");
   const [step, setStep] = useState(1);
   const rail = useRef<HTMLElement>(null);
   const [narrow, resize] = useState(false);
@@ -69,21 +70,24 @@ export function InstantStudio({
   const shop = d.slug === "product-catalogue",
     cv = d.slug === "interactive-resume";
   const spec = snapshot(doc, d.slug);
-  const layoutInfo = spec?.layout ? inspectLayout(spec.layout) : undefined;
+  const activeLayout=spec? pageLayout(spec,selectedPage):undefined;
+  const pages=spec?packageLayouts(spec):[];
+  const layoutInfo = spec?.layout ? inspectLayout(activeLayout??spec.layout) : undefined;
+  const allInfo=pages.map(p=>inspectLayout(p.layout));
   const photoRefs = studioMedia(doc);
   const accentAvailable =
     spec &&
     (!spec.layout ||
       !!spec.menu ||
-      inspectLayout(spec.layout).forms > 0 ||
-      JSON.stringify(spec.layout).includes("var(--accent)"));
+      allInfo.some(info=>info.forms>0) ||
+      JSON.stringify(pages).includes("var(--accent)"));
   const designAvailable =
     spec && (accentAvailable || !!spec.profile || !!spec.layout);
   const tabs = [
     "Content",
     ...(designAvailable ? ["Design"] : []),
     ...(spec?.menu ? ["Menu"] : []),
-    ...(!layoutInfo || layoutInfo.covers || layoutInfo.photos.length ? ["Photo"] : []),
+    ...(!layoutInfo || allInfo.some(info=>info.covers || info.photos.length) ? ["Photo"] : []),
   ];
   const stepTabs = birthday
     ? ["Design", "Photo", "Notes"]
@@ -145,12 +149,14 @@ export function InstantStudio({
     }, 550);
     return () => clearTimeout(timer);
   }, [dirty, busy, error, doc, save]);
+  function changeLayout(next:Package){
+    const title=inspectLayout(next.layout!).fields.find(f=>f.tag==="h1")?.text?.trim().slice(0,120)||next.name;
+    update(prev=>({...prev,site:{...prev.site,title},metadata:{...prev.metadata,studio:JSON.parse(JSON.stringify(next))}}));
+    report("");
+  }
   const issue =
-    (spec?.layout ? missingLayoutField(spec.layout) : "") ||
-    (spec?.layout &&
-    !inspectLayout(spec.layout).fields.some((f) => f.text?.trim())
-      ? "Add page content before publishing."
-      : !spec?.layout && (!p.heading.trim() || !p.body.trim())
+    (spec?.layout ? missingPackageField(spec) : "") ||
+    (!spec?.layout && (!p.heading.trim() || !p.body.trim())
         ? "Add a title and a message before publishing."
         : spec?.menu &&
             (!/^[1-9]\d{7,14}$/.test(p.contact) ||
@@ -283,6 +289,7 @@ export function InstantStudio({
               />
             ) : (
               <>
+                {spec?.pages?.length ? <PagePicker spec={spec} page={selectedPage} select={choosePage} change={panel==="Content"?changeLayout:undefined}/> : null}
                 {panel === "Content" && (
                   <p className="ix-help">
                     {spec?.layout
@@ -375,22 +382,10 @@ export function InstantStudio({
                       <LayoutFields
                         panel={panel === "Design" ? "design" : "content"}
                         spec={spec}
-                        change={(next) => {
-                          const title =
-                            inspectLayout(next.layout!)
-                              .fields.find((f) => f.tag === "h1")
-                              ?.text?.trim()
-                              .slice(0, 120) || spec.name;
-                          update({
-                            ...doc,
-                            site: { ...doc.site, title },
-                            metadata: {
-                              ...doc.metadata,
-                              studio: JSON.parse(JSON.stringify(next)),
-                            },
-                          });
-                          report("");
-                        }}
+                        page={selectedPage}
+                        key={selectedPage}
+                        change={changeLayout}
+
                       />
                     )
                   : panel === "Content" &&
@@ -415,7 +410,7 @@ export function InstantStudio({
                         )}
                       </label>
                     ))}
-                {panel === "Photo" && (!layoutInfo || !!layoutInfo.covers) && (
+                {panel === "Photo" && (!layoutInfo || allInfo.some(info=>info.covers)) && (
                   <label>
                     {spec?.profile ? "Profile photo" : "Cover photo"} (optional)
                     <input
@@ -445,12 +440,12 @@ export function InstantStudio({
                     />
                   </label>
                 )}
-                {panel === "Photo" && (!layoutInfo || !!layoutInfo.covers) && p.heroImageAssetId && (
+                {panel === "Photo" && (!layoutInfo || allInfo.some(info=>info.covers)) && p.heroImageAssetId && (
                   <button onClick={() => edit("heroImageAssetId", "")}>
                     Remove photo
                   </button>
                 )}
-                {panel === "Photo" && layoutInfo?.photos.map(photo => (
+                {panel === "Photo" && allInfo.flatMap(info=>info.photos).map(photo => (
                   <div key={photo.slot} className="bm-text-group">
                     <label>{photo.label || photo.slot} (optional)
                       <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{
@@ -550,6 +545,8 @@ export function InstantStudio({
             doc={doc}
             assets={{ ...assets, ...images }}
             editorPreview={!introPreview}
+            page={selectedPage}
+            onPageChange={choosePage}
           />
         </div>
       </div>

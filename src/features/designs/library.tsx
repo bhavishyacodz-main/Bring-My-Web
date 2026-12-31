@@ -10,7 +10,7 @@ import {
 } from "./adapt-html";
 import { formatIndiaTimestamp } from "./format-date";
 import { customPrompt, fromHTML, demos } from "./import-html";
-import { LayoutFields } from "./custom";
+import { LayoutFields, PagePicker } from "./custom";
 import { includesTag, inspectLayout } from "./layout";
 import { convertResume } from "./resume-import";
 import { Controls } from "./controls";
@@ -21,7 +21,7 @@ import type { PublicCommercialPlan } from "@/server/billing/list-commercial-plan
 import { InstantPage } from "../templates/instant/page";
 import { designFor } from "../templates/instant/model";
 import { birthdayThemes } from "../templates/instant/birthday-model";
-import { palettes, parsePackage, seed, type Package } from "./package";
+import { palettes, packageLayouts, parsePackage, seed, type Package } from "./package";
 import { samples, prompt } from "./examples";
 import { sdkExample, sdkPrompt } from "./sdk-prompt";
 import { MAX_ZIP_BYTES, readSDKZip } from "./sdk-zip";
@@ -47,6 +47,7 @@ export function Library({
   const [tab, setTab] = useState("All");
   const [mode, setMode] = useState("SDK");
   const [mobile, setMobile] = useState(false);
+  const [page,choosePage]=useState("home");
   const router = useRouter();
   const promptText =
     mode === "SDK" ? sdkPrompt : mode === "HTML" ? customPrompt : prompt;
@@ -60,7 +61,10 @@ export function Library({
   );
   const [section, selectSection] = useState("");
   const current = saved?.raw === raw ? saved : undefined;
-  const layoutInfo = spec?.layout ? inspectLayout(spec.layout) : undefined;
+  const pageInfos=spec?packageLayouts(spec).map(p=>inspectLayout(p.layout)):[];
+  const layoutInfo=pageInfos.length ? {
+    fields:pageInfos.flatMap(i=>i.fields),colors:pageInfos.flatMap(i=>i.colors),photos:pageInfos.flatMap(i=>i.photos),links:pageInfos.flatMap(i=>i.links),covers:pageInfos.reduce((sum,i)=>sum+i.covers,0),forms:pageInfos.reduce((sum,i)=>sum+i.forms,0)
+  }:undefined;
   function modify(next: Package) {
     show(next);
     write(pretty(next));
@@ -68,6 +72,7 @@ export function Library({
   }
   function load(value: string, autoAdapt = false) {
     remember(undefined);
+    choosePage("home");
     setSections([]);
     selectSection("");
     setWarnings([]);
@@ -168,7 +173,7 @@ export function Library({
       <details>
         <summary>Create with any AI · Copy master prompt</summary>
         <button aria-pressed={mode === "SDK"} onClick={() => setMode("SDK")}>
-          Template SDK V1.2
+          Template SDK V1.3
         </button>
         <button aria-pressed={mode === "HTML"} onClick={() => setMode("HTML")}>
           Custom HTML layout
@@ -179,7 +184,7 @@ export function Library({
         <p>
           Attach your HTML and copy the master prompt into your preferred AI.
           Upload its JSON file or paste the reply below. For new designs use
-          Template SDK V1.2; for existing native experiences choose the native
+          Template SDK V1.3; for existing native experiences choose the native
           prompt. Remove private data before sharing.
         </p>
         <textarea
@@ -327,7 +332,7 @@ export function Library({
             <section className="bm-report" aria-label="Editable features">
               <h3>What customers can edit</h3>
               <p>
-                {layoutInfo.fields.length} text blocks ·{" "}
+                {pageInfos.length} {pageInfos.length===1?"page":"pages"} · {layoutInfo.fields.length} text blocks ·{" "}
                 {layoutInfo.colors.length} detected colour settings
               </p>
               <p>
@@ -518,8 +523,9 @@ export function Library({
               </button>
               {spec.layout ? (
                 <>
-                  <LayoutFields spec={spec} change={modify} />
-                  {includesTag(spec.layout, "registration") && (
+                  <PagePicker spec={spec} page={page} select={choosePage} change={modify}/>
+                  <LayoutFields key={page} spec={spec} page={page} change={modify} />
+                  {packageLayouts(spec).some(p=>includesTag(p.layout, "registration")) && (
                     <details>
                       <summary>
                         Registration questions ({spec.questions?.length})
@@ -714,6 +720,8 @@ export function Library({
                   key={spec.slug + responses.length}
                   design={base}
                   doc={seed(spec)}
+                  page={page}
+                  onPageChange={choosePage}
                   send={
                     !base.inbox
                       ? undefined

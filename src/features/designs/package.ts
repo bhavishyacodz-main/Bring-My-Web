@@ -1,5 +1,5 @@
 import {isTopic,type Topic} from "./categories";
-import { inspectLayout, includesTag, type Block } from "./layout";
+import { inspectLayout, includesTag, missingLayoutField, type Block } from "./layout";
 import { designFor, documentFor } from "../templates/instant/model";
 import { birthdayThemes } from "../templates/instant/birthday-model";
 import type { SiteDocument } from "../templates/template-types";
@@ -61,12 +61,14 @@ export function withDishIds(menu: Menu): Menu {
     return {...item,id};
   })};
 }
+export type StudioPage = {slug:string;title:string;description?:string;layout:Block};
 export type Package = {
   topic?: Topic;
   profile?: Profile;
   menu?: Menu;
   version: 1 | 2;
   layout?: Block;
+  pages?: StudioPage[];
   slug: string;
   name: string;
   description: string;
@@ -107,6 +109,23 @@ function str(x: unknown, max: number, key: string, optional = false) {
     key + " must be plain text, up to " + max + " characters",
   );
 }
+export function packageLayouts(spec:Package):{slug:string;title:string;layout:Block}[]{
+  return spec.layout ? [{slug:"home",title:"Home",layout:spec.layout},...(spec.pages??[])] : [];
+}
+export function pageLayout(spec:Package,slug:string):Block|undefined{
+  return slug==="home"?spec.layout:spec.pages?.find(page=>page.slug===slug)?.layout;
+}
+export function replacePageLayout(spec:Package,slug:string,layout:Block):Package{
+  return slug==="home"?{...spec,layout}:{...spec,pages:spec.pages?.map(page=>page.slug===slug?{...page,layout}:page)};
+}
+export function missingPackageField(spec:Package){
+  for(const page of packageLayouts(spec)){
+    const issue=missingLayoutField(page.layout);
+    if(issue)return page.slug==="home"?issue:page.title+": "+issue;
+    if(!inspectLayout(page.layout).fields.some(field=>field.text?.trim())) return "Add page content to "+page.title+" before publishing.";
+  }
+  return "";
+}
 export function parsePackage(input: unknown): Package {
   const p = input as Package;
   const birthday = p?.base === "birthday-surprise",
@@ -119,15 +138,40 @@ export function parsePackage(input: unknown): Package {
       throw Error(
         "Choose Registration, Invitation or Catalogue for custom layouts.",
       );
-    const info = inspectLayout(p.layout);
-    check(menu || !info.links.some(l => l.whatsappMessage !== undefined), "WhatsApp actions require the catalogue base.");
-    if (includesTag(p.layout, "menu") !== menu)
-      throw Error("Menu slot requires the catalogue base.");
-    if (includesTag(p.layout, signup ? "rsvp" : "registration"))
-      throw Error("Form does not match this design.");
+    if(p.pages!==undefined){
+      check(Array.isArray(p.pages)&&p.pages.length<=5,"Use up to five additional pages");
+      const ids=new Set(["home"]);
+      for(const page of p.pages){
+        record(page,["slug","title","description","layout"]);
+        check(typeof page.slug==="string" && /^[a-z][a-z0-9-]{0,39}$/.test(page.slug) && !ids.has(page.slug),"Use unique page slugs; home is reserved");
+        ids.add(page.slug);
+        str(page.title,80,"Page title");
+        if(page.description!==undefined)str(page.description,200,"Page description",true);
+      }
+    }
+    const pages=packageLayouts(p);
+    const pageIds=new Set(pages.map(page=>page.slug));
+    const slots=new Set<string>();
+    let menus=0, forms=0, covers=0, photos=0;
+    for(const page of pages){
+      const info=inspectLayout(page.layout);
+      check(menu || !info.links.some(l=>l.whatsappMessage!==undefined),"WhatsApp actions require the catalogue base.");
+      for(const link of info.links)check(link.page===undefined||pageIds.has(link.page),"Unknown page destination: "+String(link.page));
+      for(const photo of info.photos){
+        check(!slots.has(photo.slot!),"Photo slot names must be unique across pages");
+        slots.add(photo.slot!);
+      }
+      photos+=info.photos.length;
+      forms+=info.forms;
+      covers+=info.covers;
+      if(includesTag(page.layout,"menu"))menus++;
+      if(includesTag(page.layout,signup?"rsvp":"registration") || (p.base!=="digital-invitation"&&includesTag(page.layout,"rsvp")))throw Error("Form does not match this design.");
+    }
+    check(forms<=1 && covers<=1 && photos<=8,"Use one native form/menu, one cover and up to eight named photos across the website.");
+    check(menus===(menu?1:0),"Menu slot requires the catalogue base.");
   }
   record(input, [
-    ...(p?.version === 2 ? ["layout"] : []),
+    ...(p?.version === 2 ? ["layout","pages"] : []),
     ...(profile ? ["profile"] : menu ? ["menu"] : []),
     "topic",
     "version",

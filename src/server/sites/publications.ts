@@ -3,8 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteDraftForUser } from "./get-site-draft";
 import { collectSiteAssetIds } from "@/server/media/asset-references";
-import { parsePackage } from "@/features/designs/package";
-import { missingLayoutField } from "@/features/designs/layout";
+import { parsePackage, missingPackageField } from "@/features/designs/package";
 import { designFor } from "@/features/templates/instant/model";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -112,7 +111,7 @@ export async function publishSiteSnapshot(input: {
     try {
       const spec = parsePackage(draft.document.metadata.studio);
       if (designFor(spec.base)?.id !== draft.templateId) throw Error("Template mismatch");
-      const issue = spec.layout ? missingLayoutField(spec.layout) : "";
+      const issue = missingPackageField(spec);
       if (issue) return { ok: false, reason: "invalid", message: issue };
     } catch {
       return { ok: false, reason: "invalid", message: "The custom template could not be validated." };

@@ -110,6 +110,7 @@ export default async function PublicSitePage({ params }: PageProps) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredDataJson }} />
       <PublishedTemplateRenderer
         siteId={publication.siteId}
+        publicBase={"/s/" + encodeURIComponent(publication.publicSlug)}
         templateId={publication.templateId}
         document={visibleAcademyDocument(publication.templateId, publication.document)}
         assetUrls={assetUrls}

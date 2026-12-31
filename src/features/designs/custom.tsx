@@ -2,21 +2,30 @@
 import { useId, useState, createElement, type ReactNode } from "react";
 import { inspectLayout, safeHref, type Block } from "./layout";
 import { animationCSS } from "./sdk-motion";
-import { palettes, type Package } from "./package";
+import {
+  palettes,
+  packageLayouts,
+  pageLayout,
+  replacePageLayout,
+  type Package,
+} from "./package";
 import "./custom.css";
 
 export function LayoutFields({
   spec,
   change,
   panel = "all",
+  page = "home",
 }: {
   spec: Package;
   change: (p: Package) => void;
   panel?: "all" | "content" | "design";
+  page?: string;
 }) {
   const [selected, select] = useState(0);
-  if (!spec.layout) return null;
-  const { fields, colors, links } = inspectLayout(spec.layout);
+  const layout = pageLayout(spec, page);
+  if (!layout) return null;
+  const { fields, colors, links } = inspectLayout(layout);
   const index = Math.min(selected, fields.length - 1);
   const chosen = fields[index];
   const groups = new Map<string, { field: Block; i: number }[]>();
@@ -27,13 +36,13 @@ export function LayoutFields({
     groups.set(key, items);
   });
   function updateStyle(key: string, value: string) {
-    const next = structuredClone(spec.layout!);
+    const next = structuredClone(layout!);
     const node = inspectLayout(next).fields[index];
     const style = { ...node.style };
     if (value) style[key] = value;
     else delete style[key];
     node.style = style;
-    change({ ...spec, layout: next });
+    change(replacePageLayout(spec, page, next));
   }
   return (
     <div className="bm-fields">
@@ -102,10 +111,10 @@ export function LayoutFields({
                 style={{ height: 46, padding: 3 }}
                 value={node.style![key]}
                 onChange={(e) => {
-                  const next = structuredClone(spec.layout!);
+                  const next = structuredClone(layout!);
                   inspectLayout(next).colors[i].node.style![key] =
                     e.target.value;
-                  change({ ...spec, layout: next });
+                  change(replacePageLayout(spec, page, next));
                 }}
               />
             </label>
@@ -114,12 +123,15 @@ export function LayoutFields({
       )}
       {panel !== "design" &&
         links.some(
-          (l) => l.whatsappMessage !== undefined || !l.href?.startsWith("#"),
+          (l) =>
+            l.whatsappMessage !== undefined ||
+            (l.href !== undefined && !l.href.startsWith("#")),
         ) && (
           <details className="bm-text-group">
             <summary>Link destinations</summary>
             {links.map(
               (link, i) =>
+                link.page === undefined &&
                 !link.href?.startsWith("#") && (
                   <label key={i}>
                     {link.label || link.text || "Link"} ·{" "}
@@ -146,12 +158,12 @@ export function LayoutFields({
                           e.target.setCustomValidity("");
                           return;
                         }
-                        const next = structuredClone(spec.layout!);
+                        const next = structuredClone(layout!);
                         const target = inspectLayout(next).links[i];
                         if (link.whatsappMessage !== undefined)
                           target.whatsappMessage = value;
                         else target.href = value;
-                        change({ ...spec, layout: next });
+                        change(replacePageLayout(spec, page, next));
                       }}
                     />
                   </label>
@@ -191,15 +203,88 @@ export function LayoutFields({
                   maxLength={1600}
                   value={field.text}
                   onChange={(e) => {
-                    const next = structuredClone(spec.layout!);
+                    const next = structuredClone(layout!);
                     inspectLayout(next).fields[i].text = e.target.value;
-                    change({ ...spec, layout: next });
+                    change(replacePageLayout(spec, page, next));
                   }}
                 />
               </label>
             ))}
           </details>
         ))}
+    </div>
+  );
+}
+export function PagePicker({
+  spec,
+  page,
+  select,
+  change,
+}: {
+  spec: Package;
+  page: string;
+  select: (slug: string) => void;
+  change?: (spec: Package) => void;
+}) {
+  if (!spec.pages?.length) return null;
+  const current = spec.pages.find((p) => p.slug === page);
+  const update = (key: "title" | "description", value: string) =>
+    change?.({
+      ...spec,
+      pages: spec.pages!.map((p) =>
+        p.slug === page ? { ...p, [key]: value } : p,
+      ),
+    });
+  return (
+    <div className="bm-page-picker">
+      <label>
+        Website page
+        <select value={page} onChange={(e) => select(e.target.value)}>
+          {packageLayouts(spec).map((p) => (
+            <option key={p.slug} value={p.slug}>
+              {p.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      {current && change && (
+        <details key={current.slug}>
+          <summary>Page title and description</summary>
+          <label>
+            Page title
+            <input
+              key={current.title}
+              defaultValue={current.title}
+              maxLength={80}
+              onBlur={(e) => {
+                const val = e.target.value.trim();
+                if (!val || /[<>]/.test(val)) {
+                  e.target.value = current.title;
+                  return;
+                }
+                update("title", val);
+              }}
+            />
+          </label>
+          <label>
+            Search description
+            <textarea
+              key={current.description ?? ""}
+              rows={2}
+              maxLength={200}
+              defaultValue={current.description ?? ""}
+              onBlur={(e) => {
+                const val = e.target.value.trim();
+                if (/[<>]/.test(val)) {
+                  e.target.value = current.description ?? "";
+                  return;
+                }
+                update("description", val);
+              }}
+            />
+          </label>
+        </details>
+      )}
     </div>
   );
 }
@@ -210,6 +295,9 @@ export function CustomPage({
   photos = {},
   contact = "",
   live = false,
+  page = "home",
+  publicBase,
+  onPageChange,
 }: {
   spec: Package;
   image?: string;
@@ -217,9 +305,13 @@ export function CustomPage({
   photos?: Record<string, string>;
   contact?: string;
   live?: boolean;
+  page?: string;
+  publicBase?: string;
+  onPageChange?: (page: string) => void;
 }) {
   const scope = "bm-r" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const fields = inspectLayout(spec.layout!).fields;
+  const layout = pageLayout(spec, page)!;
+  const fields = inspectLayout(layout).fields;
   const css: string[] = [];
   let serial = 0;
   const kebab = (key: string) =>
@@ -267,7 +359,12 @@ export function CustomPage({
         </div>
       );
     if (node.tag === "cover" || node.tag === "photo") {
-      const src = node.tag === "cover" ? image : Object.hasOwn(photos, node.slot!) ? photos[node.slot!] : undefined;
+      const src =
+        node.tag === "cover"
+          ? image
+          : Object.hasOwn(photos, node.slot!)
+            ? photos[node.slot!]
+            : undefined;
       return src ? (
         <div
           role="img"
@@ -290,16 +387,21 @@ export function CustomPage({
     }
     const href =
       node.tag === "a"
-        ? node.href?.startsWith("#")
-          ? "#" + scope + "-" + node.href.slice(1)
-          : node.whatsappMessage !== undefined
-            ? /^[1-9]\d{7,14}$/.test(contact)
-              ? "https://wa.me/" +
-                contact +
-                "?text=" +
-                encodeURIComponent(node.whatsappMessage)
-              : undefined
-            : node.href
+        ? node.page !== undefined
+          ? publicBase
+            ? publicBase +
+              (node.page === "home" ? "" : "/" + encodeURIComponent(node.page))
+            : "#page-" + node.page
+          : node.href?.startsWith("#")
+            ? "#" + scope + "-" + node.href.slice(1)
+            : node.whatsappMessage !== undefined
+              ? /^[1-9]\d{7,14}$/.test(contact)
+                ? "https://wa.me/" +
+                  contact +
+                  "?text=" +
+                  encodeURIComponent(node.whatsappMessage)
+                : undefined
+              : node.href
         : undefined;
     return createElement(
       node.tag === "main" ? "div" : node.tag,
@@ -310,7 +412,16 @@ export function CustomPage({
           ? {
               href,
               onClick: (e: React.MouseEvent) => {
-                if (!href || (!live && !href.startsWith("#")))
+                if (node.page !== undefined && !publicBase) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onPageChange?.(node.page);
+                  return;
+                }
+                if (
+                  !href ||
+                  (!live && !href.startsWith("#") && node.page === undefined)
+                )
                   e.preventDefault();
               },
               ...(href?.startsWith("https:")
@@ -328,7 +439,7 @@ export function CustomPage({
       node.text ?? node.children?.map(render),
     );
   }
-  const content = render(spec.layout!, 0);
+  const content = render(layout, 0);
   return (
     <div
       className="bm-custom"

@@ -11,6 +11,7 @@ export type Block = {
   responsive?: { maxWidth: number; style: Record<string, string> }[];
   anchor?: string;
   href?: string;
+  page?: string;
   whatsappMessage?: string;
   slot?: string;
   text?: string;
@@ -86,6 +87,7 @@ export function inspectLayout(root: Block) {
             "responsive",
             "anchor",
             "href",
+            "page",
             "whatsappMessage",
             "slot",
           ].includes(k),
@@ -104,7 +106,11 @@ export function inspectLayout(root: Block) {
     if (node.tag === "a") {
       if (
         insideLink ||
-        (node.href === undefined) === (node.whatsappMessage === undefined) ||
+        [node.href, node.whatsappMessage, node.page].filter(
+          (value) => value !== undefined,
+        ).length !== 1 ||
+        (node.page !== undefined &&
+          (typeof node.page !== "string" || !identifier.test(node.page))) ||
         (node.href !== undefined && !safeHref(node.href)) ||
         (node.whatsappMessage !== undefined &&
           (typeof node.whatsappMessage !== "string" ||
@@ -112,10 +118,14 @@ export function inspectLayout(root: Block) {
             node.whatsappMessage.length > 500))
       )
         throw Error(
-          "Use one safe HTTPS, phone, email, section or WhatsApp link.",
+          "Use one safe HTTPS, phone, email, section, page or WhatsApp link.",
         );
       links.push(node);
-    } else if (node.href !== undefined || node.whatsappMessage !== undefined)
+    } else if (
+      node.href !== undefined ||
+      node.whatsappMessage !== undefined ||
+      node.page !== undefined
+    )
       throw Error("Links require tag a.");
     if (node.tag === "photo") {
       if (

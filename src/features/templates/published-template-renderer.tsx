@@ -73,10 +73,14 @@ export default function PublishedTemplateRenderer({
   templateId,
   document,
   assetUrls,
+  page="home",
+  publicBase,
   membershipPlans = [],
   membershipPlansStatus = "loaded",
 }: {
   siteId?: string;
+  page?:string;
+  publicBase?:string;
   templateId: string;
   document: SiteDocument;
   assetUrls: Record<string, string>;
@@ -85,7 +89,7 @@ export default function PublishedTemplateRenderer({
 }) {
   const submitEnquiry = usePublishedEnquirySubmitter(siteId);
   const design=designFor(templateId);
-  if(design) return <InstantPage design={design} doc={document} assets={assetUrls} send={submitEnquiry}/>;
+  if(design) return <InstantPage design={design} doc={document} assets={assetUrls} send={submitEnquiry} page={page} publicBase={publicBase}/>;
   const academy = templateId === educationId && readAcademy(document);
   if (academy) {
     const imageId = document.sections.find(section => section.type === "hero")?.props.heroImageAssetId;
