@@ -107,13 +107,14 @@ export default async function TemplatesPage({
           {imported.map(({id,package:p})=>{
             const base=designFor(p.base)!;
             const pkg=publishedPackages.find(t=>t.manifest.id===base.id);
+            const prior=!base.multiple&&sites?.find(site=>site.templateId===base.id);
             const prices=plans.filter(t=>t.templateId===base.id);
             return <li className="customer-template-card" key={id}>
               <div className="gallery-showcase"><div className="gallery-window"><TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/></div></div>
               <div className="customer-template-card-copy">
               <p className="customer-template-card-kicker">{base.name}</p><h2>{p.name}</h2><p>{p.description}</p>
               <p>{prices.map(t=>"₹"+t.priceInr+" / "+formatPlanDuration(t.durationDays)).join(" · ")||"Pricing unavailable"}</p>
-              {pkg&&canCreateTemplate(pkg.manifest,templateVersions)&&<CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id} nextPath={galleryReturnTo}/>}
+              {prior?<><p>This design shares the one-site limit with {base.name}. Your existing site is unchanged.</p><Link className="secondary-button" href={"/dashboard/sites/"+prior.id+"/edit"}>Open existing site</Link></>:pkg&&canCreateTemplate(pkg.manifest,templateVersions)&&<CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id} nextPath={galleryReturnTo}/>}
               <details><summary>Preview design</summary><TemplatePreviewFrame templateId={base.id} document={seed(p)}/></details>
               </div></li>
           })}

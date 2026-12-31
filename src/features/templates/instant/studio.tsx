@@ -4,6 +4,7 @@ import type { SiteDocument, JsonValue } from "../template-types";
 import { snapshot,palettes } from "../../designs/package";
 import { keys, type Design } from "./model";
 import { InstantPage } from "./page";
+import { Controls } from "../../designs/controls";
 import { BirthdayFields } from "./birthday-fields";
 
 type Props = {
@@ -94,6 +95,8 @@ export function InstantStudio({
   const issue =
     !p.heading.trim() || !p.body.trim()
       ? "Add a title and a message before publishing."
+      : spec?.menu && (!/^[1-9]\d{7,14}$/.test(p.contact)||spec.menu.items.some(item=>!item.name.trim()||!item.price)||!spec.menu.items.some(item=>item.available))
+        ? "Enter your WhatsApp number with country code, name and price every item and enable at least one."
       : shop && (!p.details.trim() || !/^\d{8,15}$/.test(p.contact))
         ? "Add a product and WhatsApp number with country code, digits only."
         : cv && p.contact && !/^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(p.contact)
@@ -131,9 +134,11 @@ export function InstantStudio({
               Review all prefilled text before publishing. Only empty field placeholders stay private.
             </p>
             {birthday ? <BirthdayFields doc={doc} edit={edit} assets={{...assets,...images}} busy={busy} upload={uploadPhoto}/> : <>
-            {spec && <label>Colour palette<select value={spec.theme} onChange={e=>{const theme=e.target.value;update({...doc,metadata:{...doc.metadata,studio:JSON.parse(JSON.stringify({...spec,theme}))}})}}>{Object.keys(palettes).map(t=><option key={t}>{t}</option>)}</select></label>}
+            {spec && !spec.profile && <label>Colour palette<select value={spec.theme} onChange={e=>{const theme=e.target.value;update({...doc,metadata:{...doc.metadata,studio:JSON.parse(JSON.stringify({...spec,theme}))}})}}>{Object.keys(palettes).map(t=><option key={t}>{t}</option>)}</select></label>}
+            {spec&&<Controls spec={spec} change={next=>{update({...doc,metadata:{...doc.metadata,studio:JSON.parse(JSON.stringify(next))}});report("")}}/>}
+            {spec?.menu&&<p>Use the restaurant’s public WhatsApp number, digits only. Customers must send the message in WhatsApp. Open the published link to download your menu QR.</p>}
             {fields.map((label, i) => (
-              <label key={label}>
+              <label key={i}>
                 {label}
                 {i >= 2 && i < 5 ? (
                   <textarea
@@ -154,7 +159,7 @@ export function InstantStudio({
               </label>
             ))}
             <label>
-              Cover photo (optional)
+              {spec?.profile?"Profile photo":"Cover photo"} (optional)
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"

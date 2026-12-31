@@ -1,0 +1,240 @@
+.bm-controls details,
+.bm-controls fieldset {
+  border: 1px solid #8886;
+  border-radius: 12px;
+  margin: 12px 0;
+  padding: 12px;
+  min-width: 0;
+}
+.bm-controls summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.bm-controls button,
+.bm-controls select {
+  border: 1px solid #8886;
+  color: inherit;
+  background: var(--ui-surface);
+  border-radius: 8px;
+  padding: 9px;
+  margin: 4px 4px 4px 0;
+}
+.bm-controls input[type="checkbox"] {
+  display: inline-block !important;
+  width: 18px !important;
+  height: 18px;
+  vertical-align: middle;
+  margin-right: 8px !important;
+}
+.bm-controls input[type="color"] {
+  height: 48px;
+  padding: 3px !important;
+}
+.bm-controls button:disabled {
+  opacity: 0.4;
+}
+.bm-cv,
+.bm-menu {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  color-scheme: light;
+  color: #182231;
+  background: white;
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+  max-width: 960px;
+  margin: auto;
+  text-align: left;
+}
+.bm-cv :is(header, .cv-content) {
+  padding: 6%;
+}
+.bm-cv header {
+  border-bottom: 4px solid var(--tone);
+}
+.bm-cv .cv-photo {
+  width: 84px;
+  height: 84px;
+  float: right;
+  border-radius: 50%;
+  background: center/cover;
+}
+.bm-cv h1,
+.bm-menu h1 {
+  font-size: clamp(26px, 7cqw, 52px);
+  line-height: 1.1;
+  margin: 12px 0;
+  font-weight: 750;
+}
+.bm-cv h2 {
+  color: color-mix(in srgb, var(--tone) 66%, #111);
+  font: 700 0.92em system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border-bottom: 1px solid #b1bbc9;
+  padding: 8px 0;
+}
+.bm-cv p {
+  white-space: pre-line;
+  margin: 6px 0 18px;
+}
+.bm-cv h3 {
+  font-size: 1.12em;
+  margin: 16px 0 0;
+}
+.bm-cv section span {
+  display: inline-block;
+  background: #edf1f6;
+  padding: 4px 9px;
+  margin: 4px;
+  border-radius: 6px;
+}
+.bm-cv.tight {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.bm-cv.tight p {
+  margin: 4px 0 8px;
+}
+.bm-cv.classic-serif {
+  font-family: Georgia, serif;
+}
+.bm-cv.classic-serif header {
+  text-align: center;
+}
+.bm-cv.tech-bold header,
+.bm-cv.executive-sidebar header {
+  background: #142036;
+  color: white;
+}
+.bm-cv.tech-bold :is(h2, span) {
+  font-family: monospace;
+}
+.bm-cv.executive-sidebar header {
+  background: color-mix(in srgb, var(--tone) 48%, #101929);
+}
+@container (min-width:580px) {
+  .bm-cv.executive-sidebar header {
+    float: left;
+    width: 31%;
+    box-sizing: border-box;
+    padding: 4%;
+  }
+  .bm-cv.executive-sidebar .cv-content {
+    margin-left: 31%;
+  }
+  .bm-cv.executive-sidebar h1 {
+    font-size: 4cqw;
+  }
+  .bm-cv.executive-sidebar .cv-photo {
+    float: none;
+  }
+}
+.bm-menu {
+  background: var(--wash);
+  min-height: 60vh;
+  padding: 5%;
+  box-sizing: border-box;
+}
+.bm-menu header {
+  padding: 12% 7%;
+  border-radius: 22px;
+  background: var(--tone) center/cover;
+  color: white;
+}
+.bm-menu h1 {
+  font-family: Georgia, serif;
+}
+.bm-menu button,
+.bm-menu a,
+.bm-cv button {
+  display: inline-block;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+  font: 600 15px system-ui;
+  color: white;
+  background: var(--tone);
+  border-radius: 24px;
+  padding: 12px 18px;
+  margin: 5px 3px;
+}
+.bm-menu header button {
+  background: white;
+  color: var(--tone);
+}
+.bm-menu .menu-sheet {
+  padding: 6%;
+  background: white;
+  border-radius: 22px;
+  margin-top: 14px;
+}
+.bm-menu h3 {
+  color: var(--tone);
+  margin-top: 22px;
+}
+.bm-menu .dish,
+.bm-menu .dish-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.bm-menu .dish {
+  border-bottom: 1px solid #ddd;
+  padding: 16px 0;
+}
+.bm-menu .dish > div:first-child {
+  flex: 1 1 150px;
+}
+.bm-menu p {
+  margin: 6px 0 14px;
+}
+.bm-menu :is(input, select) {
+  font: inherit;
+  background: white;
+  color: #182231;
+  display: block;
+  border-radius: 9px;
+  padding: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #adb6bd;
+  margin: 5px 0 14px;
+}
+.bm-menu pre {
+  white-space: pre-wrap;
+  font: inherit;
+  background: var(--wash);
+  padding: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu-sheet {
+    animation: bmopen 0.32s ease-out;
+  }
+}
+@keyframes bmopen {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+@media print {
+  body:has(.bm-cv) :is(.bm-cv button, .ix-editor > aside) {
+    display: none !important;
+  }
+  .bm-cv {
+    font-size: 10pt;
+  }
+  .bm-cv section > div {
+    break-inside: avoid;
+  }
+  .bm-cv h2 {
+    break-after: avoid;
+  }
+  .bm-cv header {
+    print-color-adjust: exact;
+  }
+}

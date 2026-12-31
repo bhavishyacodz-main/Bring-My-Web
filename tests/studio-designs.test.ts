@@ -28,3 +28,49 @@ it("rejects unsupported or malformed imports", () => {
     expect(() => parsePackage({ ...samples[2], ...patch })).toThrow();
   }
 });
+it("guards menu actions, delivery options, prices and profile styles", () => {
+  const food = samples.find((x) => x.base === "product-catalogue")!;
+  const menu = parsePackage(food).menu!;
+  for (const patch of [
+    { delivery: false, table: false },
+    { items: [{ ...menu.items[0], price: -50 }] },
+    { items: [] },
+    { redirect: "https://example.com" },
+  ])
+    expect(() =>
+      parsePackage({ ...food, menu: { ...menu, ...patch } }),
+    ).toThrow();
+  const cv = parsePackage(samples.find((x) => x.base === "interactive-resume"));
+  expect(() =>
+    parsePackage({ ...cv, profile: { ...cv.profile, accent: "url(test)" } }),
+  ).toThrow();
+  expect(seed(cv).sections[0].props.contact).toBe("");
+  expect(cv.profile?.sections.length).toBe(4);
+});
+import { convertResume } from "@/features/designs/resume-import";
+it("adapts Resume Studio JSON without copying private contact fields or hidden sections", () => {
+  const cv = convertResume({
+    personal: {
+      fullName: "Sample",
+      email: "hidden@example.com",
+      phone: "12345",
+      photo: "data:image",
+    },
+    summary: "LCP < 2s",
+    settings: {
+      template: "tech-bold",
+      accent: "#334455",
+      density: "compact",
+      showProjects: false,
+    },
+    experience: [],
+    education: [],
+    projects: [{ name: "Secret" }],
+    certifications: [],
+  });
+  expect(cv.profile?.compact).toBe(true);
+  expect(JSON.stringify(cv)).not.toMatch(
+    /hidden@example|12345|data:image|Secret/,
+  );
+  expect(cv.content[2]).toContain("less than");
+});

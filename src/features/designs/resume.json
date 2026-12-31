@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "slug": "resume-studio",
+  "base": "interactive-resume",
+  "name": "Resume Studio",
+  "description": "Build a printable CV with four layouts, a profile photo and customizable sections.",
+  "theme": "ocean",
+  "labels": [
+    "Full name",
+    "Professional title",
+    "Summary",
+    "Location and public links",
+    "Skills"
+  ],
+  "content": [
+    "Aarav Mehta",
+    "Senior Full-Stack Product Engineer",
+    "Product-minded Full-Stack Engineer with 6+ years of experience architecting scalable web applications, design systems, and high-conversion user experiences. Passionate about clean code, performance optimization, and bridging engineering with intuitive UI/UX.",
+    "Bengaluru, India",
+    "TypeScript, React, Next.js, Node.js, PostgreSQL, GraphQL, Tailwind CSS, AWS, Docker, System Design, UI/UX Architecture"
+  ],
+  "profile": {
+    "layout": "modern-minimal",
+    "accent": "#2563eb",
+    "compact": false,
+    "sections": [
+      {
+        "title": "Experience",
+        "entries": [
+          {
+            "title": "Senior Full-Stack Engineer · NovaCloud Technologies",
+            "meta": "Bengaluru, India · Jan 2023 – Present",
+            "body": "Led architecture and launch of a real-time analytics dashboard serving 120K+ monthly active users.\nReduced frontend bundle size by 42% and improved Core Web Vitals (LCP under 1.4s) across core workflows.\nMentored a team of 5 engineers and established automated CI/CD testing pipelines with 90%+ coverage."
+          },
+          {
+            "title": "Software Engineer (Frontend & APIs) · BrightPath FinTech",
+            "meta": "Pune, India · Jul 2020 – Dec 2022",
+            "body": "Built a modular React & TypeScript component library adopted across 4 customer-facing products.\nDesigned REST & GraphQL microservices handling 15M+ monthly financial transactions with 99.98% uptime.\nCollaborated closely with Product Designers to streamline onboarding, lifting completion rates by 24%."
+          }
+        ]
+      },
+      {
+        "title": "Education",
+        "entries": [
+          {
+            "title": "B.Tech in Computer Science & Engineering",
+            "meta": "National Institute of Technology · 2016 – 2020",
+            "body": "CGPA: 8.9 / 10.0 • Dean’s Merit List"
+          }
+        ]
+      },
+      {
+        "title": "Projects",
+        "entries": [
+          {
+            "title": "PulseBoard — Open-Source Status Page",
+            "meta": "Next.js, Tailwind, Edge Workers • github.com/aaravmehta/pulseboard",
+            "body": "Lightweight uptime monitoring and incident status dashboard with 1.8K+ GitHub stars and one-click deployment."
+          },
+          {
+            "title": "DesignToken Sync",
+            "meta": "TypeScript, Figma Plugin API",
+            "body": "Automated CLI and Figma plugin that syncs design tokens directly to CSS variables and Tailwind configs."
+          }
+        ]
+      },
+      {
+        "title": "Certifications",
+        "entries": [
+          {
+            "title": "AWS Certified Solutions Architect – Associate",
+            "meta": "Amazon Web Services",
+            "body": "2024"
+          },
+          {
+            "title": "Meta Front-End Developer Professional Certificate",
+            "meta": "Coursera / Meta",
+            "body": "2022"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -65,6 +65,7 @@ export async function createSiteDraft(input: {
 
   if (error) {
     if (error.code === "P0001" && error.message.includes("SITE_TEMPLATE_ALREADY_EXISTS")) {
+      if(imported)return {ok:false,reason:"limit",message:"You already have a site using this template family. Open it in My Sites."};
       const candidates = supabase
         .from("sites")
         .select("id,name,slug,template_id")

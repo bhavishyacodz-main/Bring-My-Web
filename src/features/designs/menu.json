@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "slug": "table-and-home",
+  "base": "product-catalogue",
+  "name": "WhatsApp Food Menu",
+  "description": "Browse a menu, build a cart and send a table or delivery request on WhatsApp.",
+  "theme": "forest",
+  "labels": [
+    "Restaurant name",
+    "Opening hours",
+    "Welcome",
+    "Menu heading",
+    "Order instructions"
+  ],
+  "content": [
+    "Chai & Co.",
+    "Daily · 8 am to 9 pm",
+    "Fresh from our kitchen. Pick your favourites.",
+    "Our menu",
+    "Please wait for confirmation before paying."
+  ],
+  "menu": {
+    "table": true,
+    "delivery": true,
+    "items": [
+      {
+        "category": "Breakfast",
+        "name": "Indori poha",
+        "description": "Lemon, sev and fresh coriander",
+        "price": 65,
+        "available": true
+      },
+      {
+        "category": "Breakfast",
+        "name": "Paneer sandwich",
+        "description": "Toasted with green chutney",
+        "price": 120,
+        "available": true
+      },
+      {
+        "category": "Drinks",
+        "name": "Masala chai",
+        "description": "Ginger and cardamom",
+        "price": 35,
+        "available": true
+      }
+    ]
+  }
+}

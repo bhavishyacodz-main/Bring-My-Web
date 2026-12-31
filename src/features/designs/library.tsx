@@ -1,4 +1,6 @@
 "use client";
+import { convertResume } from "./resume-import";
+import { Controls } from "./controls";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Listing } from "@/server/templates/studio";
@@ -29,7 +31,15 @@ export function Library({
     setResponses([]);
     tell("");
     try {
-      show(parsePackage(JSON.parse(value)));
+      const parsed = JSON.parse(value);
+      if (parsed?.personal && parsed?.settings && !parsed.base) {
+        const result = convertResume(parsed);
+        show(result);
+        write(pretty(result));
+        tell(
+          "Résumé converted. Photo, phone and email omitted. Review names, links and all remaining text. Use fictional details for shared templates.",
+        );
+      } else show(parsePackage(parsed));
     } catch (e) {
       tell(e instanceof Error ? e.message : "Invalid JSON");
     }
@@ -89,10 +99,14 @@ export function Library({
       <div className="bm-grid">
         <section>
           <h2>Import a design</h2>
-          <p>Paste JSON or try a starter. Saving creates a private version.</p>
+          <p>
+            Paste a package or choose a starter. For Resume Studio, use Export
+            JSON without a photo. Use fictional details only. Gallery templates
+            are shared with other users.
+          </p>
           {samples.map((p) => (
             <button key={p.slug} onClick={() => load(pretty(p))}>
-              {designFor(p.base)!.name}
+              {"menu" in p || "profile" in p ? p.name : designFor(p.base)!.name}
             </button>
           ))}
           <label>
@@ -133,24 +147,26 @@ export function Library({
           {spec && base && (
             <>
               <h3>Personalize</h3>
-              <label>
-                Theme
-                <select
-                  value={spec.theme}
-                  onChange={(e) => {
-                    const next = { ...spec, theme: e.target.value };
-                    show(next);
-                    write(pretty(next));
-                  }}
-                >
-                  {(spec.base === "birthday-surprise"
-                    ? birthdayThemes
-                    : Object.keys(palettes)
-                  ).map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                </select>
-              </label>
+              {!spec.profile && (
+                <label>
+                  Theme
+                  <select
+                    value={spec.theme}
+                    onChange={(e) => {
+                      const next = { ...spec, theme: e.target.value };
+                      show(next);
+                      write(pretty(next));
+                    }}
+                  >
+                    {(spec.base === "birthday-surprise"
+                      ? birthdayThemes
+                      : Object.keys(palettes)
+                    ).map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {spec.base === "birthday-surprise" && (
                 <label>
                   Recipient
@@ -177,6 +193,27 @@ export function Library({
                   />
                 </label>
               ))}
+              <Controls
+                spec={spec}
+                change={(next) => {
+                  show(next);
+                  write(pretty(next));
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const link = document.createElement("a");
+                  link.href = URL.createObjectURL(
+                    new Blob([pretty(spec)], { type: "application/json" }),
+                  );
+                  link.download = spec.slug + ".bmw.json";
+                  link.click();
+                  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+                }}
+              >
+                Download JSON
+              </button>
               {spec.content.map((v, i) => (
                 <label key={i}>
                   {spec.labels[i]}
@@ -229,16 +266,20 @@ export function Library({
                   key={spec.slug + responses.length}
                   design={base}
                   doc={seed(spec)}
-                  send={async (data) => {
-                    setResponses((prev) => [
-                      String(data.name) +
-                        " · " +
-                        String(data.phone) +
-                        " · " +
-                        String(data.message),
-                      ...prev,
-                    ]);
-                  }}
+                  send={
+                    !base.inbox
+                      ? undefined
+                      : async (data) => {
+                          setResponses((prev) => [
+                            String(data.name) +
+                              " · " +
+                              String(data.phone) +
+                              " · " +
+                              String(data.message),
+                            ...prev,
+                          ]);
+                        }
+                  }
                 />
               </div>
               {base.inbox && (

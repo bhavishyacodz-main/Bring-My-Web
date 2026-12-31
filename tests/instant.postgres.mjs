@@ -51,6 +51,16 @@ try {
       revision=Number((await row("save_site_draft($1,0,$2,2)",id,JSON.stringify(draft))).revision);
       assert.equal((await row("sites where id=$1",id)).draft_content.metadata.studio.theme,"forest");
     }
+    const starterFile = d.slug === "interactive-resume" ? "resume" : d.slug === "product-catalogue" ? "menu" : null;
+    if(starterFile){
+      const draft=(await row("sites where id=$1",id)).draft_content;
+      const spec=JSON.parse(readFileSync("src/features/designs/"+starterFile+".json","utf8"));
+      draft.metadata.studio=spec;
+      const [heading,subtitle,body,details,extra]=spec.content;
+      Object.assign(draft.sections[0].props,{heading,subtitle,body,details,extra,contact:spec.menu?"919999999999":""});
+      revision=Number((await row("save_site_draft($1,0,$2,2)",id,JSON.stringify(draft))).revision);
+      assert.equal(revision,1);
+    }
     const rights = await row("get_my_site_publication_entitlement($1)", id);
     assert.equal(rights.trial_eligible, d.trial);
     const publish = () => row("publish_site_snapshot($1,$2,null)", id, revision);
@@ -100,6 +110,12 @@ try {
       await auth(user);
     }
     if (d.trial) assert.equal(Number((await publish()).publication_version), 1);
+    if(starterFile){
+      await db.exec("reset role");
+      const published=(await row("site_publications where site_id=$1 and publication_version=1",id)).snapshot;
+      assert.equal(published.metadata.studio.base,d.slug);
+      await auth(user);
+    }
     if (d.inbox) {
       await db.exec("reset role;set role anon");
       assert.equal(

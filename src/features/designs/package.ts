@@ -14,12 +14,41 @@ export type Question = {
   required: boolean;
   choices?: string[];
 };
+export const layouts = [
+  "modern-minimal",
+  "executive-sidebar",
+  "classic-serif",
+  "tech-bold",
+];
+export type Entry = { title: string; meta: string; body: string };
+export type Profile = {
+  layout: string;
+  accent: string;
+  compact: boolean;
+  sections: { title: string; entries: Entry[] }[];
+};
+export type Dish = {
+  category: string;
+  name: string;
+  description: string;
+  price: number;
+  available: boolean;
+};
+export type Menu = { table: boolean; delivery: boolean; items: Dish[] };
 export type Package = {
+  profile?: Profile;
+  menu?: Menu;
   version: 1;
   slug: string;
   name: string;
   description: string;
-  base: "birthday-surprise" | "smart-registration" | "digital-invitation";
+  base:
+    | "birthday-surprise"
+    | "smart-registration"
+    | "digital-invitation"
+    | "interactive-resume"
+    | "product-catalogue"
+    | "marriage-biodata";
   labels: string[];
   content: string[];
   theme: string;
@@ -54,7 +83,11 @@ export function parsePackage(input: unknown): Package {
   const p = input as Package;
   const birthday = p?.base === "birthday-surprise",
     signup = p?.base === "smart-registration";
+  const profile =
+      p?.base === "interactive-resume" || p?.base === "marriage-biodata",
+    menu = p?.base === "product-catalogue";
   record(input, [
+    ...(profile ? ["profile"] : menu ? ["menu"] : []),
     "version",
     "slug",
     "name",
@@ -70,7 +103,12 @@ export function parsePackage(input: unknown): Package {
         : []),
   ]);
   check(
-    p.version === 1 && (birthday || signup || p.base === "digital-invitation"),
+    p.version === 1 &&
+      (birthday ||
+        signup ||
+        profile ||
+        menu ||
+        p.base === "digital-invitation"),
     "Use version 1 and a supported base",
   );
   check(
@@ -155,12 +193,76 @@ export function parsePackage(input: unknown): Package {
       }
     }
   }
+  if (profile) {
+    const a = p.profile;
+    record(a, ["layout", "accent", "compact", "sections"]);
+    check(
+      a &&
+        layouts.includes(a.layout) &&
+        typeof a.accent === "string" &&
+        /^#[a-fA-F0-9]{6}$/.test(a.accent) &&
+        typeof a.compact === "boolean",
+      "Invalid profile layout, hex accent or compact setting",
+    );
+    check(
+      Array.isArray(a.sections) && a.sections.length <= 10,
+      "Use up to 10 sections",
+    );
+    for (const section of a.sections) {
+      record(section, ["title", "entries"]);
+      str(section.title, 64, "Section", true);
+      check(
+        Array.isArray(section.entries) && section.entries.length <= 15,
+        "Use up to 15 entries per section",
+      );
+      for (const entry of section.entries) {
+        record(entry, ["title", "meta", "body"]);
+        str(entry.title, 160, "Title", true);
+        str(entry.meta, 240, "Details", true);
+        str(entry.body, 1600, "Body", true);
+      }
+    }
+  }
+  if (menu) {
+    const m = p.menu;
+    record(m, ["table", "delivery", "items"]);
+    check(
+      m &&
+        typeof m.table === "boolean" &&
+        typeof m.delivery === "boolean" &&
+        (m.table || m.delivery),
+      "Enable table or delivery",
+    );
+    check(
+      Array.isArray(m.items) && m.items.length >= 1 && m.items.length <= 80,
+      "Add 1–80 menu items",
+    );
+    for (const item of m.items) {
+      record(item, ["category", "name", "description", "price", "available"]);
+      str(item.category, 48, "Category", true);
+      str(item.name, 80, "Item", true);
+      str(item.description, 200, "Description", true);
+      check(
+        typeof item.available === "boolean" &&
+          Number.isSafeInteger(item.price) &&
+          item.price >= 0 &&
+          item.price <= 100000,
+        "Use whole rupees from 0 to 100000 and true/false availability",
+      );
+    }
+  }
   return p;
 }
 export function seed(p: Package): SiteDocument {
   const d = designFor(p.base)!;
   const doc = documentFor({ ...d, sample: p.content }, true);
-  doc.metadata.studio = JSON.parse(JSON.stringify(p));
+  doc.metadata.studio = JSON.parse(
+    JSON.stringify(
+      p.profile || p.menu
+        ? { ...p, content: ["Title", "", "Description", "", ""] }
+        : p,
+    ),
+  );
   if (p.base === "birthday-surprise")
     Object.assign(doc.sections[0].props, {
       birthdayTheme: p.theme,
