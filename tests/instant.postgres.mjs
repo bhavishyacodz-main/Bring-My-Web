@@ -10,6 +10,12 @@ const auth = (id) =>
     "reset role;set request.jwt.claim.sub='" + id + "';set role authenticated",
   );
 try {
+  await db.exec("set role authenticated");
+  await assert.rejects(db.query("select * from public.studio_designs"),/permission denied/);
+  await db.exec("reset role;set role service_role");
+  await db.query("insert into public.studio_designs(slug,package,created_by) values ('test','{}',$1),('test','{}',$1)",[owner]);
+  await assert.rejects(db.query("update public.studio_designs set listed=true"),/duplicate key/);
+  await db.exec("reset role");
   for (const d of JSON.parse(
     readFileSync("src/features/templates/instant/designs.json", "utf8"),
   )) {
@@ -38,6 +44,12 @@ try {
       await assert.rejects(row("save_site_draft($1,0,$2,2)",id,JSON.stringify(foreign)),/media/);
       revision = Number((await row("save_site_draft($1,0,$2,2)",id,JSON.stringify(draft))).revision);
       assert.equal(revision,1);
+    }
+    if(d.slug==="smart-registration"){
+      const draft=(await row("sites where id=$1",id)).draft_content;
+      draft.metadata.studio={theme:"forest",questions:[{label:"College",type:"text",required:true}]};
+      revision=Number((await row("save_site_draft($1,0,$2,2)",id,JSON.stringify(draft))).revision);
+      assert.equal((await row("sites where id=$1",id)).draft_content.metadata.studio.theme,"forest");
     }
     const rights = await row("get_my_site_publication_entitlement($1)", id);
     assert.equal(rights.trial_eligible, d.trial);

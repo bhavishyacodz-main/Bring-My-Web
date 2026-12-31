@@ -1,0 +1,313 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { Listing } from "@/server/templates/studio";
+import type { PublicCommercialPlan } from "@/server/billing/list-commercial-plans";
+import { InstantPage } from "../templates/instant/page";
+import { designFor } from "../templates/instant/model";
+import { birthdayThemes } from "../templates/instant/birthday-model";
+import { palettes, parsePackage, seed, type Package } from "./package";
+import { samples, prompt } from "./examples";
+import "./library.css";
+const pretty = (value: unknown) => JSON.stringify(value, null, 2);
+export function Library({
+  rows,
+  plans,
+}: {
+  rows: Listing[];
+  plans: PublicCommercialPlan[];
+}) {
+  const [raw, write] = useState(""),
+    [spec, show] = useState<Package>(),
+    [notice, tell] = useState(""),
+    [busy, wait] = useState(false);
+  const [responses, setResponses] = useState<string[]>([]);
+  const router = useRouter();
+  function load(value: string) {
+    write(value);
+    show(undefined);
+    setResponses([]);
+    tell("");
+    try {
+      show(parsePackage(JSON.parse(value)));
+    } catch (e) {
+      tell(e instanceof Error ? e.message : "Invalid JSON");
+    }
+  }
+  async function send(action: string, id?: string) {
+    wait(true);
+    tell("");
+    try {
+      const res = await fetch("/api/owner/designs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(id ? { action, id } : { action, package: spec }),
+      });
+      if (!res.ok) throw Error((await res.json()).error);
+      tell(
+        action === "save"
+          ? "Private version saved. Publish it from Saved versions below."
+          : action === "list"
+            ? "Published in gallery."
+            : "Hidden from new customers. Existing sites are unchanged.",
+      );
+      router.refresh();
+    } catch (e) {
+      tell(e instanceof Error ? e.message : "Could not save. Try again.");
+    } finally {
+      wait(false);
+    }
+  }
+  const base = spec && designFor(spec.base);
+  return (
+    <div className="bm-library">
+      <details>
+        <summary>Convert HTML with ChatGPT · Get the prompt</summary>
+        <p>
+          Copy this prompt and attach your HTML in ChatGPT. Remove private data
+          first. Upload the JSON reply below.
+        </p>
+        <textarea
+          aria-label="Conversion instructions"
+          readOnly
+          value={prompt}
+          onFocus={(e) => e.target.select()}
+        />
+        <button
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(prompt);
+              tell("Prompt copied.");
+            } catch {
+              tell("Select the prompt above and copy it manually.");
+            }
+          }}
+        >
+          Copy prompt
+        </button>
+      </details>
+      <div className="bm-grid">
+        <section>
+          <h2>Import a design</h2>
+          <p>Paste JSON or try a starter. Saving creates a private version.</p>
+          {samples.map((p) => (
+            <button key={p.slug} onClick={() => load(pretty(p))}>
+              {designFor(p.base)!.name}
+            </button>
+          ))}
+          <label>
+            JSON file · up to 60 KB
+            <input
+              type="file"
+              accept=".json,application/json"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                if (file.size > 61440) {
+                  load("");
+                  tell("Choose a file smaller than 60 KB.");
+                  return;
+                }
+                try {
+                  load(await file.text());
+                } catch {
+                  load("");
+                  tell("Could not read file.");
+                }
+              }}
+            />
+          </label>
+          <textarea
+            placeholder="Paste your .bmw.json here"
+            value={raw}
+            aria-label="Template JSON"
+            onChange={(e) => {
+              write(e.target.value);
+              show(undefined);
+              tell("");
+              setResponses([]);
+            }}
+          />
+          <button onClick={() => load(raw)}>Validate & preview</button>
+          {spec && base && (
+            <>
+              <h3>Personalize</h3>
+              <label>
+                Theme
+                <select
+                  value={spec.theme}
+                  onChange={(e) => {
+                    const next = { ...spec, theme: e.target.value };
+                    show(next);
+                    write(pretty(next));
+                  }}
+                >
+                  {(spec.base === "birthday-surprise"
+                    ? birthdayThemes
+                    : Object.keys(palettes)
+                  ).map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              </label>
+              {spec.base === "birthday-surprise" && (
+                <label>
+                  Recipient
+                  <input
+                    value={spec.recipient}
+                    onChange={(e) => {
+                      const next = { ...spec, recipient: e.target.value };
+                      show(next);
+                      write(pretty(next));
+                    }}
+                  />
+                </label>
+              )}
+              {["name", "slug", "description"].map((k) => (
+                <label key={k}>
+                  {k}
+                  <input
+                    value={String(spec[k as keyof Package])}
+                    onChange={(e) => {
+                      const next = { ...spec, [k]: e.target.value };
+                      show(next);
+                      write(pretty(next));
+                    }}
+                  />
+                </label>
+              ))}
+              {spec.content.map((v, i) => (
+                <label key={i}>
+                  {spec.labels[i]}
+                  <textarea
+                    rows={2}
+                    value={v}
+                    onChange={(e) => {
+                      const next = {
+                        ...spec,
+                        content: spec.content.map((s, j) =>
+                          i === j ? e.target.value : s,
+                        ),
+                      };
+                      show(next);
+                      write(pretty(next));
+                    }}
+                  />
+                </label>
+              ))}
+              <p>
+                Shared {base.name} pricing ·{" "}
+                {plans
+                  .filter((p) => p.templateId === base.id)
+                  .map(
+                    (p) =>
+                      "₹" + p.priceInr + " for " + p.durationDays + " days",
+                  )
+                  .join(" / ") || "Unavailable"}
+                .
+              </p>
+              <button
+                className="bm-primary"
+                disabled={busy}
+                onClick={() => send("save")}
+              >
+                Save private version
+              </button>
+            </>
+          )}
+        </section>
+        <section>
+          <h2>Customer preview</h2>
+          {spec && base ? (
+            <>
+              <p>
+                Test submissions stay on this screen and disappear on reload.
+              </p>
+              <div className="bm-window">
+                <InstantPage
+                  key={spec.slug + responses.length}
+                  design={base}
+                  doc={seed(spec)}
+                  send={async (data) => {
+                    setResponses((prev) => [
+                      String(data.name) +
+                        " · " +
+                        String(data.phone) +
+                        " · " +
+                        String(data.message),
+                      ...prev,
+                    ]);
+                  }}
+                />
+              </div>
+              {base.inbox && (
+                <>
+                  <h3>Test inbox · {responses.length}</h3>
+                  {responses.map((r, i) => (
+                    <p key={i}>{r}</p>
+                  ))}
+                </>
+              )}
+            </>
+          ) : (
+            <p>Choose a starter or validate your package to see the result.</p>
+          )}
+        </section>
+      </div>
+      {notice && (
+        <p className="bm-notice" role="status">
+          {notice}
+        </p>
+      )}
+      <section>
+        <h2>Saved versions</h2>
+        <p>
+          Publish a saved version to the gallery. To roll back, hide the current
+          listing and publish the earlier one. Changes above must be saved
+          first.
+        </p>
+        {rows.map((row) => (
+          <article key={row.id}>
+            <div>
+              <strong>{row.package.name}</strong> ·{" "}
+              {row.listed ? "In gallery" : "Private"}
+              <br />
+              {row.package.slug} ·{" "}
+              {new Date(row.created_at).toLocaleString("en-IN", {
+                timeZone: "Asia/Kolkata",
+              })}{" "}
+              IST
+            </div>
+            <div>
+              <button
+                onClick={() => {
+                  load(pretty(row.package));
+                  window.scrollTo(0, 0);
+                }}
+              >
+                Open
+              </button>
+              <button
+                className={row.listed ? "" : "bm-primary"}
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      (row.listed ? "Hide " : "Publish ") +
+                        row.package.name +
+                        "?",
+                    )
+                  )
+                    void send(row.listed ? "hide" : "list", row.id);
+                }}
+              >
+                {row.listed ? "Hide" : "Publish template"}
+              </button>
+            </div>
+          </article>
+        ))}
+      </section>
+    </div>
+  );
+}

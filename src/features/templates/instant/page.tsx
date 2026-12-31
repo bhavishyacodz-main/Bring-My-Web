@@ -1,4 +1,5 @@
 "use client";
+import {snapshot,palettes,type Question} from "../../designs/package";
 import { useState } from "react";
 import type { SiteDocument } from "../template-types";
 import type { Design } from "./model";
@@ -13,7 +14,7 @@ type Props = {
   send?: (payload: Record<string, unknown>) => Promise<unknown>;
 };
 
-function Responses({ invite, send }: { invite: boolean; send: Props["send"] }) {
+function Responses({ invite, send, questions }: { questions?:Question[]; invite: boolean; send: Props["send"] }) {
   const [status, set] = useState("");
   const done =
     status === "Response received." ||
@@ -38,7 +39,7 @@ function Responses({ invite, send }: { invite: boolean; send: Props["send"] }) {
                 f.get("reply") +
                 " · Party size " +
                 (f.get("reply") === "Attending" ? f.get("size") : 0)
-              : "Registration · " + (f.get("note") || "Attending"),
+              : "Registration · " + (questions?.length ? questions.map((q,i)=>q.label+": "+(f.get("q"+i)||"—")).join("\n") : f.get("note") || "Attending"),
           });
           set("Response received.");
         } catch (error) {
@@ -89,7 +90,9 @@ function Responses({ invite, send }: { invite: boolean; send: Props["send"] }) {
                 />
               </label>
             </>
-          ) : (
+          ) : questions?.length ? questions.map((q,i)=><label key={i}>{q.label}{q.required?"":" (optional)"}
+            {q.type==="select"?<select name={"q"+i} required={q.required}><option value="">Choose…</option>{q.choices?.map(c=><option key={c}>{c}</option>)}</select>:<input type={q.type} name={"q"+i} required={q.required} maxLength={180}/>}
+          </label>) : (
             <label>
               Team or organisation (optional)
               <input name="note" maxLength={120} />
@@ -112,6 +115,8 @@ function Responses({ invite, send }: { invite: boolean; send: Props["send"] }) {
 export function InstantPage({ design: d, doc, assets, send, editorPreview }: Props) {
   if (d.slug === "birthday-surprise") return <BirthdayPage doc={doc} assets={assets} editorPreview={editorPreview}/>;
   const p = doc.sections[0].props as Record<string, string>;
+  const spec=snapshot(doc,d.slug);
+  const colors=spec?palettes[spec.theme as keyof typeof palettes]:undefined;
   const image = assets?.[p.heroImageAssetId];
   const invite = d.slug === "digital-invitation",
     shop = d.slug === "product-catalogue",
@@ -124,7 +129,7 @@ export function InstantPage({ design: d, doc, assets, send, editorPreview }: Pro
       .map((s) => s.trim())
       .filter(Boolean);
   return (
-    <article className={"ix ix-" + d.slug}>
+    <article className={"ix ix-" + d.slug} style={colors?{"--accent":colors[0],"--wash":colors[1]} as React.CSSProperties:undefined}>
       <div className="ix-paper">
         {image ? (
           <div
@@ -203,7 +208,7 @@ export function InstantPage({ design: d, doc, assets, send, editorPreview }: Pro
             ) : (
               p.details && (
                 <section>
-                  <h2>{invite ? "Venue" : bio ? "Background" : "Location"}</h2>
+                  <h2>{spec ? spec.labels[3] : invite ? "Venue" : bio ? "Background" : "Location"}</h2>
                   <p>{p.details}</p>
                 </section>
               )
@@ -215,7 +220,7 @@ export function InstantPage({ design: d, doc, assets, send, editorPreview }: Pro
               </section>
             )}
         </div>
-        {d.inbox && <Responses invite={invite} send={send} />}
+        {d.inbox && <Responses questions={spec?.questions} invite={invite} send={send} />}
       </div>
     </article>
   );

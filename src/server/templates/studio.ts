@@ -1,0 +1,26 @@
+import "server-only";
+import { createServiceClient } from "@/lib/supabase/service";
+import { parsePackage, type Package } from "@/features/designs/package";
+export type Listing = {
+  id: string;
+  listed: boolean;
+  created_at: string;
+  package: Package;
+};
+export async function designs(
+  history = false,
+  id?: string,
+): Promise<Listing[]> {
+  let query = createServiceClient()
+    .from("studio_designs")
+    .select("id,listed,created_at,package")
+    .order("created_at", { ascending: false });
+  if (!history) query = query.eq("listed", true);
+  if (id) query = query.eq("id", id);
+  const { data, error } = await query;
+  if (error) throw Error("Template library unavailable");
+  return (data ?? []).map((row) => ({
+    ...row,
+    package: parsePackage(row.package),
+  }));
+}

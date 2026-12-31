@@ -18,6 +18,6 @@ export default async function OwnerPage() {
       <div><p className="sites-eyebrow">PRIVATE MANAGEMENT</p><h1>Owner Console</h1><p>Manage commercial settings, customer access, refunds and platform audit history.</p></div>
       <Link className="sites-secondary-button" href="/dashboard">Back to workspace</Link>
     </header>
-    {verified ? <Operations/> : <OwnerMfaGate />}
+    {verified ? <><Link className="sites-secondary-button" href="/dashboard/owner/templates">Manage templates →</Link><Operations/></> : <OwnerMfaGate />}
   </main>;
 }

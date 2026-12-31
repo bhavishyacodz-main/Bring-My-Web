@@ -1,3 +1,5 @@
+import {designs} from "@/server/templates/studio";
+import {seed} from "@/features/designs/package";
 import { designFor } from "@/features/templates/instant/model";
 import { matchesGalleryDesign } from "@/features/templates/classlink/model";
 import type { Metadata } from "next";
@@ -62,6 +64,8 @@ export default async function TemplatesPage({
   const templateVersions = versionsResult.status === "fulfilled" ? versionsResult.value : null;
   const plans = plansResult.status === "fulfilled" ? plansResult.value : [];
   const plansUnavailable = plansResult.status === "rejected";
+  const listings=await designs().catch(()=>null);
+  const imported=(listings??[]).filter(({package:p})=>(!category||category==="business")&&(p.name+" "+p.description+" "+p.base).toLowerCase().includes(query.toLowerCase()));
   const templates = listCustomerTemplates({ query, category });
 
   return (
@@ -97,8 +101,22 @@ export default async function TemplatesPage({
       ) : !plans.length ? (
         <p className="customer-catalogue-note">Publishing plans are currently unavailable. Editing is free.</p>
       ) : null}
-      {templates.length ? (
+      {listings===null&&<p role="status">Additional designs could not load. Refresh to try again.</p>}
+      {templates.length || imported.length ? (
         <ul className="customer-template-grid">
+          {imported.map(({id,package:p})=>{
+            const base=designFor(p.base)!;
+            const pkg=publishedPackages.find(t=>t.manifest.id===base.id);
+            const prices=plans.filter(t=>t.templateId===base.id);
+            return <li className="customer-template-card" key={id}>
+              <div className="gallery-showcase"><div className="gallery-window"><TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/></div></div>
+              <div className="customer-template-card-copy">
+              <p className="customer-template-card-kicker">{base.name}</p><h2>{p.name}</h2><p>{p.description}</p>
+              <p>{prices.map(t=>"₹"+t.priceInr+" / "+formatPlanDuration(t.durationDays)).join(" · ")||"Pricing unavailable"}</p>
+              {pkg&&canCreateTemplate(pkg.manifest,templateVersions)&&<CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id} nextPath={galleryReturnTo}/>}
+              <details><summary>Preview design</summary><TemplatePreviewFrame templateId={base.id} document={seed(p)}/></details>
+              </div></li>
+          })}
           {templates.map((template) => {
             const templatePackage = publishedPackages.find(p => p.manifest.id === template.id);
             if (!templatePackage) {

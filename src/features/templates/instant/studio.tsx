@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import type { SiteDocument, JsonValue } from "../template-types";
+import { snapshot,palettes } from "../../designs/package";
 import { keys, type Design } from "./model";
 import { InstantPage } from "./page";
 import { BirthdayFields } from "./birthday-fields";
@@ -37,8 +38,9 @@ export function InstantStudio({
   const birthday = d.slug === "birthday-surprise";
   const shop = d.slug === "product-catalogue",
     cv = d.slug === "interactive-resume";
+  const spec=snapshot(doc,d.slug);
   const fields = [
-    ...d.labels,
+    ...(spec?.labels??d.labels),
     ...(shop
       ? ["WhatsApp number with country code"]
       : cv
@@ -103,7 +105,7 @@ export function InstantStudio({
         <button type="button" disabled={dirty || busy} onClick={exit}>
           ← My sites
         </button>
-        <h1>{d.name}</h1>
+        <h1>{spec?.name??d.name}</h1>
         {birthday && <button type="button" className="bday-mobile-only" onClick={()=>setMobilePreview(true)}>View live preview →</button>}
         <p role="status">
           {busy || dirty ? "Saving changes…" : "Saved privately"}
@@ -126,10 +128,10 @@ export function InstantStudio({
         ) : (
           <>
             <p>
-              Fill in your details and check the preview. Examples in empty
-              fields stay private.
+              Review all prefilled text before publishing. Only empty field placeholders stay private.
             </p>
             {birthday ? <BirthdayFields doc={doc} edit={edit} assets={{...assets,...images}} busy={busy} upload={uploadPhoto}/> : <>
+            {spec && <label>Colour palette<select value={spec.theme} onChange={e=>{const theme=e.target.value;update({...doc,metadata:{...doc.metadata,studio:JSON.parse(JSON.stringify({...spec,theme}))}})}}>{Object.keys(palettes).map(t=><option key={t}>{t}</option>)}</select></label>}
             {fields.map((label, i) => (
               <label key={label}>
                 {label}

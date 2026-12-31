@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { requireOwnerUser } from "@/server/auth/require-owner";
+import { hasOwnerStepUp } from "@/server/auth/owner-step-up";
+import { createClient } from "@/lib/supabase/server";
+import { OwnerMfaGate } from "@/features/billing/owner-mfa-gate";
+import { designs } from "@/server/templates/studio";
+import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
+import { Library } from "@/features/designs/library";
+import "@/features/billing/commerce.css";
+export const dynamic = "force-dynamic";
+export default async function TemplateLibrary() {
+  await requireOwnerUser();
+  if (!(await hasOwnerStepUp(await createClient()))) return <OwnerMfaGate />;
+  const [rows, plans] = await Promise.all([
+    designs().catch(() => null),
+    listPublicCommercialPlans().catch(() => []),
+  ]);
+  return (
+    <main className="owner-console">
+      <Link href="/dashboard/owner">← Owner console</Link>
+      <h1>Template studio</h1>
+      {rows ? (
+        <Library rows={rows} plans={plans} />
+      ) : (
+        <p role="alert">
+          Unable to load your library. Check the staging migration and server
+          connection.
+        </p>
+      )}
+    </main>
+  );
+}

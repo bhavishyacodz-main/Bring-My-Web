@@ -28,11 +28,22 @@ export async function createSiteDraft(input: {
     return { ok: false, reason: "invalid", field: "name", message: "Enter a website name between 1 and 80 characters." };
   }
 
+  let imported: import("@/features/templates/template-types").SiteDocument | undefined;
+  if(input.templateId.startsWith("studio_")){
+    const id=input.templateId.slice(7);
+    const {designs}=await import("@/server/templates/studio");
+    const listing=/^[a-f0-9-]{36}$/.test(id)?(await designs(false,id))[0]:undefined;
+    if(!listing)return {ok:false,reason:"unavailable",message:"Design unavailable. Refresh the gallery."};
+    const {seed}=await import("@/features/designs/package");
+    const {designFor}=await import("@/features/templates/instant/model");
+    imported=seed(listing.package);
+    input={...input,templateId:designFor(listing.package.base)!.id};
+  }
   const template = getTemplatePackage(input.templateId);
   if (!template || !launchIds.includes(input.templateId) || template.manifest.publicationStatus !== "published") {
     return { ok: false, reason: "unavailable", message: "This template is not currently available for website creation." };
   }
-  const validation = validateTemplateDocument(template.defaultDocument, template);
+  const validation = validateTemplateDocument(imported ?? template.defaultDocument, template);
   if (!validation.valid) {
     return {
       ok: false,
@@ -111,12 +122,12 @@ export async function createSiteDraft(input: {
   }
   // Creation retries can return a draft already edited in another tab.
   // Only seed revision zero, with optimistic locking.
-  if (input.templateId === educationId && Number(created.revision) === 0) {
+  if ((imported || input.templateId === educationId) && Number(created.revision) === 0) {
     const saved = await saveSiteDraft({
       userId: input.ownerId, siteId: created.id, expectedRevision: 0,
-      document: starter(template.defaultDocument, name),
+      document: imported ?? starter(template.defaultDocument, name),
     });
-    if (!saved.ok && saved.reason !== "conflict") throw new Error("Could not initialise the academy draft.");
+    if (!saved.ok && saved.reason !== "conflict") throw new Error("Could not initialise the draft.");
   }
   return { ok: true, siteId: created.id, name, slug };
 }

@@ -1,0 +1,80 @@
+.bm-library {
+  color: var(--ui-text);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.bm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 18px;
+  margin: 18px 0;
+}
+.bm-library
+  :is(.bm-grid > section, .bm-library > section, .bm-library > details) {
+  background: var(--ui-surface);
+  border: 1px solid #8885;
+  border-radius: 18px;
+  padding: clamp(14px, 2vw, 26px);
+  min-width: 0;
+}
+.bm-library summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.bm-library :is(p, h2, h3):not(.bm-window *) {
+  margin: 12px 0;
+}
+.bm-library :is(button, input, textarea):not(.bm-window *) {
+  font: inherit;
+  box-sizing: border-box;
+  border: 1px solid #8887;
+  background: var(--ui-surface);
+  color: inherit;
+  border-radius: 10px;
+  padding: 10px;
+  margin: 5px 4px 10px 0;
+}
+.bm-library :is(input, textarea):not(.bm-window *) {
+  display: block;
+  width: 100%;
+}
+.bm-library textarea:not([rows]) {
+  height: 210px;
+  font: 14px/1.45 monospace !important;
+}
+.bm-library button {
+  cursor: pointer;
+}
+.bm-library button.bm-primary {
+  background: #4836cc !important;
+  color: white !important;
+}
+.bm-library > section > article {
+  padding: 16px 0;
+  border-top: 1px solid #8885;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.bm-window {
+  isolation: isolate;
+  transform: translateZ(0);
+  max-height: 72vh;
+  overflow: auto;
+  border-radius: 14px;
+}
+.bm-library .bm-notice {
+  position: sticky;
+  bottom: 10px;
+  z-index: 3;
+  background: #25233c;
+  color: white;
+  padding: 14px;
+  border-radius: 12px;
+}
+@media (max-width: 800px) {
+  .bm-grid {
+    grid-template-columns: 1fr;
+  }
+}
