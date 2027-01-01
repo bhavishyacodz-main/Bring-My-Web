@@ -50,6 +50,8 @@ type Readiness = {
   trialExpiresAt?: string | null;
   entitlementSource?: string | null;
   currentPublicationVersion: number | null;
+  publicSlug?: string | null;
+  publicSiteAvailable?: boolean;
   blockers: string[];
   blockerCodes: PublicationBlockerCode[];
 };
@@ -107,6 +109,7 @@ export function getPublicationPresentation(
   currentVersion: number | null,
   publishingEntitled: boolean | undefined,
   publicationEnabled = true,
+  publicSiteAvailable = true,
 ) {
   if (currentVersion === null || !Number.isSafeInteger(currentVersion) || currentVersion < 1) {
     return { status: publicationEnabled ? "Draft" : "Status unavailable", publicUrlAvailable: false };
@@ -115,8 +118,8 @@ export function getPublicationPresentation(
     return { status: "Status unavailable", publicUrlAvailable: false };
   }
   return {
-    status: publishingEntitled === true ? "Live" : "Offline",
-    publicUrlAvailable: publishingEntitled === true,
+    status: publishingEntitled === true && publicSiteAvailable ? "Live" : "Offline",
+    publicUrlAvailable: publishingEntitled === true && publicSiteAvailable,
   };
 }
 
@@ -125,9 +128,13 @@ export function getPublicSitePath(
   currentVersion: number | null,
   publishingEntitled: boolean | undefined,
   publicationEnabled = true,
+  publicSlug?: string | null,
+  publicSiteAvailable = true,
 ) {
-  return getPublicationPresentation(currentVersion, publishingEntitled, publicationEnabled).publicUrlAvailable
-    ? "/s/" + encodeURIComponent(siteId)
+  const canonical = typeof publicSlug === "string" && publicSlug.length <= 160 &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(publicSlug) ? publicSlug : siteId;
+  return getPublicationPresentation(currentVersion, publishingEntitled, publicationEnabled, publicSiteAvailable).publicUrlAvailable
+    ? "/s/" + encodeURIComponent(canonical)
     : null;
 }
 
@@ -393,7 +400,7 @@ export default function PublicationControls({
   const publish = async () => {
     if (disabled || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || working) return;
     if (isDraftAlreadyPublished(currentVersion, latestPublication, draftRevision)) {
-      setMessage("Your latest saved changes are already live.");
+      setMessage(readiness?.publicSiteAvailable === false ? "Your latest changes are published, but the public website is unavailable. Refresh status before sharing." : "Your latest saved changes are already live.");
       return;
     }
     setWorking(true);
@@ -428,7 +435,7 @@ export default function PublicationControls({
       setLatestPublication(latestPublicationRow);
       if (isDraftAlreadyPublished(latestReadiness.currentPublicationVersion, latestPublicationRow, draftRevision)) {
         setPublishFailedRevision(null);
-        setMessage("Your latest saved changes are already live.");
+        setMessage(latestReadiness.publicSiteAvailable === false ? "Your latest changes are published, but the public website is unavailable. Refresh status before sharing." : "Your latest saved changes are already live.");
         return;
       }
       const { response, data: result } = await requestPublicationJson<{
@@ -451,15 +458,19 @@ export default function PublicationControls({
       setCurrentVersion(result.publication.publication_version);
       setLatestPublication(undefined);
       setPublishFailedRevision(null);
-      setMessage("Your website is live!");
+      setMessage("Your website publication was saved. Checking public availability…");
       try {
-        await refresh();
+        const updated = await refresh();
+        setMessage(updated?.publishingEntitled && updated.publicSiteAvailable !== false
+          ? "Your website is live!"
+          : "Your website was published, but public availability is not confirmed. Refresh status before sharing.");
       } catch {
         setReadiness(null);
         setCurrentVersion(null);
         setPublications([]);
         setLatestPublication(undefined);
         setNextBeforeVersion(null);
+        setMessage("Your website publication was saved.");
         setError("Your website was published, but its latest status could not be refreshed. Check status to verify it.");
       }
       if (historyOpen) {
@@ -493,7 +504,7 @@ export default function PublicationControls({
           setCurrentVersion(latestStatus.currentPublicationVersion);
           setLatestPublication(latest);
           setPublishFailedRevision(null);
-          setMessage("Your website is live. Publication history confirmed the saved version after the response was interrupted.");
+          setMessage(latestStatus.publishingEntitled && latestStatus.publicSiteAvailable !== false ? "Your website is live. Publication history confirmed the saved version after the response was interrupted." : "Publication history confirmed your saved version. Public availability is not confirmed; refresh status before sharing.");
           confirmed = true;
         }
       } catch {
@@ -616,10 +627,10 @@ export default function PublicationControls({
     }
   };
 
-  const presentation = getPublicationPresentation(currentVersion, readiness?.publishingEntitled, readiness?.publicationEnabled);
+  const presentation = getPublicationPresentation(currentVersion, readiness?.publishingEntitled, readiness?.publicationEnabled, readiness?.publicSiteAvailable);
   const alreadyPublished = readiness?.publishingEntitled === true && isDraftAlreadyPublished(currentVersion, latestPublication, draftRevision);
   const visibleStatus = loading ? "Checking status…" : error && !readiness ? "Status unavailable" : presentation.status;
-  const publicUrl = getPublicSitePath(siteId, currentVersion, readiness?.publishingEntitled, readiness?.publicationEnabled);
+  const publicUrl = getPublicSitePath(siteId, currentVersion, readiness?.publishingEntitled, readiness?.publicationEnabled, readiness?.publicSlug, readiness?.publicSiteAvailable);
   const paidOption = !disabled && !loading && !working && !hasUnsavedChanges && !saving && documentValid && !publishFailed
     ? trialPlanLabel(readiness) : null;
   const billingUrl = "/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit") + "#publishing-plans";
@@ -672,8 +683,9 @@ export default function PublicationControls({
           <button type="button" className="bmw-publication-primary" disabled>
             {currentVersion === null ? "Publishing…" : "Updating website…"}
           </button>
-        ) : alreadyPublished && publicUrl ? (
-          <a className="bmw-publication-primary" href={publicUrl} target="_blank" rel="noopener noreferrer">Visit website</a>
+        ) : alreadyPublished ? (
+          publicUrl ? <a className="bmw-publication-primary" href={publicUrl} target="_blank" rel="noopener noreferrer">Visit website</a>
+            : <button type="button" className="bmw-publication-primary" onClick={() => void refreshStatus()} disabled={loading}>Check public availability</button>
         ) : readiness?.publicationEnabled && readiness.publishingEntitled !== true && !readiness.trialEligible && !readiness.complimentaryPublishing && !disabled ? (
           hasUnsavedChanges || saving ? (
             <button type="button" className="bmw-publication-primary" disabled>{currentVersion !== null ? "Save your draft before renewing" : "Save your draft before choosing a plan"}</button>

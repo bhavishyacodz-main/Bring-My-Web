@@ -133,7 +133,22 @@ try {
         true,
       );
     }
+    // Exercise the actual owner alias RPC after the free trial or simulated
+    // captured payment, and preserve the original publication and access gates.
+    await auth(user);
+    const firstAlias = "journey-" + d.slug;
+    const secondAlias = "published-" + d.slug;
+    assert.equal((await row("change_site_public_link($1,$2)",id,firstAlias)).public_slug,firstAlias);
+    assert.equal((await row("change_site_public_link($1,$2)",id,secondAlias)).public_slug,secondAlias);
+    await db.exec("reset role;set role anon");
+    for (const identifier of [id,firstAlias,secondAlias]) {
+      const snapshot=await row("get_public_site_snapshot_by_identifier($1)",identifier);
+      assert.equal(snapshot.site_id,id);
+      assert.equal(snapshot.public_slug,secondAlias);
+      assert.equal(Number(snapshot.publication_version),1);
+    }
     await auth(other);
+    await assert.rejects(row("change_site_public_link($1,$2)",id,"foreign-journey"),/Website unavailable/);
     assert.equal(
       await row("get_my_site_publication_entitlement($1)", id),
       undefined,

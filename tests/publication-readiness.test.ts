@@ -42,6 +42,8 @@ function configureDatabase(options: {
   mediaAvailable?: boolean;
   mediaError?: unknown;
   rpcError?: unknown;
+  snapshotData?: unknown;
+  identifierError?: unknown;
 } = {}) {
   const makeQuery = (result: { data?: unknown; error?: unknown }) => {
     const query: Record<string, ReturnType<typeof vi.fn>> = {};
@@ -68,7 +70,8 @@ function configureDatabase(options: {
       && Date.parse(value.starts_at) <= now && Date.parse(value.expires_at) > now;
   }) as { expires_at?: string } | undefined;
   const rpc = vi.fn(async (name: string) => {
-    if (name === "get_public_site_snapshot") return { data: null, error: options.rpcError ?? null };
+    if (name === "get_public_site_snapshot_by_identifier") return { data: options.snapshotData ?? null, error: options.identifierError ?? options.rpcError ?? null };
+    if (name === "get_public_site_snapshot") return { data: options.snapshotData ?? null, error: options.rpcError ?? null };
     if (name === "get_my_site_publication_entitlement") return {
       data: options.entitlementData ?? [entitlement({
         entitled: Boolean(activeEntitlement), expires_at: activeEntitlement?.expires_at ?? null,
@@ -268,6 +271,30 @@ describe("read-only site publication readiness", () => {
     const result = await getSitePublicationReadiness(userId, siteId);
     expect(result?.status).toBe("published");
     expect(result?.currentPublicationVersion).toBe(2);
+  });
+
+  it("returns the current canonical address only from the matching public snapshot", async () => {
+    const {rpc} = configureDatabase({
+      site: {published_version: 2},
+      entitlementData: [entitlement({entitled: true})],
+      snapshotData: [{site_id: siteId, publication_version: 2, public_slug: "my-custom-link"}],
+    });
+    expect(await getSitePublicationReadiness(userId, siteId)).toMatchObject({publicSiteAvailable:true, publicSlug:"my-custom-link"});
+    expect(rpc).toHaveBeenCalledWith("get_public_site_snapshot_by_identifier",{p_identifier:siteId});
+  });
+
+  it.each([[[]], [[{site_id: userId, publication_version:2, public_slug:"foreign"}]], [[{site_id:siteId,publication_version:1, public_slug:"old"}]]])("does not advertise unmatched or inaccessible public snapshots (%j)", async (snapshotData) => {
+    configureDatabase({site:{published_version:2},entitlementData:[entitlement({entitled:true})],snapshotData});
+    expect(await getSitePublicationReadiness(userId,siteId)).toMatchObject({publicSiteAvailable:false,publicSlug:null,currentPublicationVersion:2});
+  });
+
+  it("preserves the original identifier contract on an older database", async () => {
+    const {rpc} = configureDatabase({
+      site:{published_version:2},entitlementData:[entitlement({entitled:true})],
+      identifierError:{code:"PGRST202"},snapshotData:[{site_id:siteId,publication_version:2}],
+    });
+    expect(await getSitePublicationReadiness(userId,siteId)).toMatchObject({publicSiteAvailable:true,publicSlug:siteId,publicationEnabled:true});
+    expect(rpc).toHaveBeenCalledWith("get_public_site_snapshot",{p_site_id:siteId});
   });
 
   it("blocks an expired published site while preserving its current version", async () => {

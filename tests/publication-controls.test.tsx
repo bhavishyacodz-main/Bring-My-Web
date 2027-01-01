@@ -42,6 +42,10 @@ describe("publication controls UI contracts", () => {
     expect(getPublicSitePath(siteId, 0, true)).toBeNull();
     expect(getPublicSitePath("site/id", 2, true)).toBe("/s/site%2Fid");
     expect(getPublicSitePath(siteId, 2, true, false)).toBeNull();
+    expect(getPublicSitePath(siteId, 2, true, true, "my-shop")).toBe("/s/my-shop");
+    expect(getPublicSitePath(siteId, 2, true, true, "https://other.example")).toBe("/s/" + siteId);
+    expect(getPublicSitePath(siteId, 2, true, true, "my-shop", false)).toBeNull();
+    expect(getPublicationPresentation(2, true, true, false)).toEqual({status:"Offline",publicUrlAvailable:false});
   });
 
   it("blocks version restoration when publishing entitlement is inactive", () => {

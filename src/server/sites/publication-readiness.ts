@@ -27,6 +27,8 @@ export type SitePublicationReadiness = {
   entitlementSource: string | null;
   entitlementExpiresAt: string | null;
   currentPublicationVersion: number | null;
+  publicSlug: string | null;
+  publicSiteAvailable: boolean;
   checks: {
     savedDraftValid: true;
     mediaReferencesValid: boolean;
@@ -67,6 +69,8 @@ export async function getSitePublicationReadiness(
   let trialExpiresAt: string | null = null;
   let entitlementSource: string | null = null;
   let entitlementExpiresAt: string | null = null;
+  let publicSlug: string | null = null;
+  let publicSiteAvailable = false;
   const { data: site, error: siteError } = await supabase
     .from("sites")
     .select("published_version")
@@ -83,7 +87,21 @@ export async function getSitePublicationReadiness(
       .select("publication_version")
       .eq("site_id", siteId)
       .limit(1);
-    const { error: snapshotRpcError } = await supabase.rpc("get_public_site_snapshot", { p_site_id: siteId });
+    // Use the same gated lookup as the public website. This returns the
+    // current canonical address without requiring the new nullable column on
+    // an older database. Only fall back if the identifier RPC is missing.
+    let snapshot = await supabase.rpc("get_public_site_snapshot_by_identifier", { p_identifier: siteId });
+    if (snapshot.error && ["PGRST202", "42883"].includes(snapshot.error.code)) {
+      snapshot = await supabase.rpc("get_public_site_snapshot", { p_site_id: siteId });
+    }
+    const snapshotRpcError = snapshot.error;
+    const publicRow = Array.isArray(snapshot.data) ? snapshot.data[0] : null;
+    if (!snapshotRpcError && publishedVersion !== null && publicRow?.site_id === siteId.toLowerCase() &&
+        Number(publicRow.publication_version) === publishedVersion) {
+      publicSiteAvailable = true;
+      publicSlug = typeof publicRow.public_slug === "string" && publicRow.public_slug.length <= 160 &&
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(publicRow.public_slug) ? publicRow.public_slug : siteId.toLowerCase();
+    }
     const { data: entitlementRows, error: entitlementError } = await supabase.rpc(
       "get_my_site_publication_entitlement",
       { p_site_id: siteId },
@@ -173,6 +191,8 @@ export async function getSitePublicationReadiness(
     entitlementSource,
     entitlementExpiresAt,
     currentPublicationVersion: publicationSchemaAvailable && publishedVersion !== null && Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? publishedVersion : null,
+    publicSlug,
+    publicSiteAvailable: publicationSchemaAvailable && publishingEntitled && publicSiteAvailable,
     checks: {
       savedDraftValid: true,
       mediaReferencesValid,
