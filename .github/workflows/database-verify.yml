@@ -13,7 +13,12 @@ concurrency:
 
 jobs:
   database:
-    if: github.ref == 'refs/heads/work/unified-studio-replacement'
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (github.ref == 'refs/heads/work/unified-studio-replacement' ||
+       github.ref == 'refs/heads/feature/template-engine-v2' ||
+       github.ref == 'refs/heads/perfection-started-0.1' ||
+       github.ref == 'refs/heads/editing-plus-web-betterment')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -80,30 +85,8 @@ jobs:
           SQL
           fi
 
-      - name: Inspect generated migrations
-        shell: bash
-        run: |
-          shopt -s nullglob
-          migrations=(supabase/migrations/*.sql)
-          test "${#migrations[@]}" -ge 1
-          for migration in "${migrations[@]}"; do
-            test -s "$migration"
-            if [[ "$migration" == "supabase/migrations/20261220120000_authoritative_site_template_registry.sql" ]]; then
-              allowed_drop_count="$(grep -Eic '^[[:space:]]*DROP[[:space:]]+FUNCTION[[:space:]]+public\.create_site_draft\(text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*integer,[[:space:]]*jsonb\);[[:space:]]*$' "$migration" || true)"
-              if [ "$allowed_drop_count" -ne 1 ]; then
-                echo "Expected exactly one reviewed create_site_draft overload replacement in $migration"
-                exit 1
-              fi
-              destructive_lines="$(grep -Ein '^[[:space:]]*(DROP[[:space:]]+(TABLE|COLUMN|SCHEMA|FUNCTION|POLICY)|TRUNCATE)[[:space:]]' "$migration" | grep -Eiv 'DROP[[:space:]]+FUNCTION[[:space:]]+public\.create_site_draft\(text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*integer,[[:space:]]*jsonb\)' || true)"
-            else
-              destructive_lines="$(grep -Ein '^[[:space:]]*(DROP[[:space:]]+(TABLE|COLUMN|SCHEMA|FUNCTION|POLICY)|TRUNCATE)[[:space:]]' "$migration" || true)"
-            fi
-            if [ -n "$destructive_lines" ]; then
-              echo "Unexpected destructive SQL in $migration"
-              printf '%s\n' "$destructive_lines"
-              exit 1
-            fi
-          done
+      - name: Inspect generated migrations and protect reviewed historical replacements
+        run: node scripts/check-migration-history.mjs
 
       - name: Apply all migrations to a clean local database
         run: npx supabase db reset

@@ -433,3 +433,13 @@ References: [Supabase deployment/migration workflow](https://supabase.com/docs/g
 - Production Bmw (`noclvtkwkgyxatfjokra`): read-only verification confirmed Birthday 1.0.0, previous ₹49 / ₹99 prices, and billing readiness true. No production migration, merge or deployment performed.
 - Release only via Direction B after staging approval, confirming backup/recovery and compatibility with the current production data. The migration retains historical publications and plan versions; do not reset a database or copy staging customer data.
 
+
+## 12. Manual CI verification for the template engine
+
+Both verification workflows remain `workflow_dispatch` only. Approved branch targets are `feature/template-engine-v2`, `perfection-started-0.1`, `editing-plus-web-betterment`, and the historical `work/unified-studio-replacement`. Committing changes must not start GitHub Actions. The jobs use the selected exact commit and disposable local database services, never hosted customer databases.
+
+`npm run test:postgres` and `npm run check:all` include the same PostgreSQL contracts, including instant publishing and studio listing/price controls. `npm run typecheck` regenerates Next.js route types before checking without incremental caching. A regression test detects database contract coverage drift and changes to the manual branch allowlist.
+
+GitHub requires a manually dispatched workflow to exist on the repository's default branch. As of this change, `main` is the default branch and lacks both workflow files. Installing those definitions on `main` or changing the default branch requires separate owner approval. Do not merge application code into `main` merely to enable Actions. Do not dispatch CI without explicit authorization. Local verification does not constitute a successful hosted workflow run or production acceptance.
+
+The legacy database workflow also previously rejected committed historical policy and function replacements. The migration-history guard now checks exact hashes of those existing files and continues to reject new unreviewed replacement statements and destructive table/column/schema/truncate statements. It does not authorize a new migration or replace the local database replay and RLS checks. Review new replacement migrations explicitly before updating the baseline.

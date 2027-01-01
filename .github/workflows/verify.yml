@@ -12,7 +12,12 @@ concurrency:
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/work/unified-studio-replacement'
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (github.ref == 'refs/heads/work/unified-studio-replacement' ||
+       github.ref == 'refs/heads/feature/template-engine-v2' ||
+       github.ref == 'refs/heads/perfection-started-0.1' ||
+       github.ref == 'refs/heads/editing-plus-web-betterment')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -39,6 +44,9 @@ jobs:
       - name: Exercise the actual Next.js WASM code-frame binding
         run: npm run test:next-wasm-code-frame
 
+      - name: Inspect historical migration replacements
+        run: node scripts/check-migration-history.mjs
+
       - name: Run PostgreSQL migration contract suites
         run: npm run test:postgres
 
@@ -64,7 +72,12 @@ jobs:
         run: npm run build
 
   local-auth:
-    if: github.ref == 'refs/heads/work/unified-studio-replacement'
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (github.ref == 'refs/heads/work/unified-studio-replacement' ||
+       github.ref == 'refs/heads/feature/template-engine-v2' ||
+       github.ref == 'refs/heads/perfection-started-0.1' ||
+       github.ref == 'refs/heads/editing-plus-web-betterment')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
