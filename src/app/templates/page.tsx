@@ -10,6 +10,8 @@ import { canCreateTemplate, listAvailableTemplateVersions } from "@/server/templ
 import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
 import { launchTemplates } from "@/server/templates/customer-catalogue";
 import "./launch.css";
+import "./discovery.css";
+import { TemplateShare } from "./template-share";
 import {groups,topics,isTopic,topicFor,topicLabel,searchDesign,matchesTopic} from "@/features/designs/categories";
 import { formatPlanDuration } from "@/features/billing/format-plan-duration";
 import { getTemplateTrialStatus } from "@/features/templates/template-trial-status";
@@ -79,14 +81,14 @@ export default async function TemplatesPage({
     <div className="workspace-shell workspace-shell-light customer-workspace-shell">
       <WorkspaceNavigation active="templates" accountLabel={user.email ?? "Your account"} />
       <div className="workspace-main">
-        <main className="customer-catalogue-shell">
+        <main className="customer-catalogue-shell bm-discovery">
       <header className="customer-catalogue-heading">
 
-        <small className="bm-eyebrow">BringMyWeb / Template Gallery</small>
-        <h1>{isTopic(category)?topics[category][1]:category?groups[category as keyof typeof groups]:"Find your template"}</h1>
+        <small className="bm-eyebrow">Template Gallery</small>
+        <h1>{isTopic(category)?topics[category][1]:category?groups[category as keyof typeof groups]:<>What will you <em>create?</em></>}</h1>
         <p>Start with a free draft. Your edits stay private until you publish.</p>
       </header>
-      {publishedPackages.length > 1 || query || category ? <TemplateSearchFilters
+      {available.length > 0 || query || category ? <TemplateSearchFilters
         query={query}
         category={category}
         draftName={draftName}
@@ -122,6 +124,7 @@ export default async function TemplatesPage({
               <div className="gallery-showcase"><Link className="bm-hit" href={detailHref(id)} aria-label={"View "+p.name}><span>View details →</span></Link><div className="gallery-window"><TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/></div></div>
               <div className="customer-template-card-copy">
               <p className="customer-template-card-kicker">{gallery_badge&&<strong>{gallery_badge} · </strong>}{topicLabel(topicFor(p.base,p.topic,!!p.menu))}</p><h2>{p.name}</h2><small>{author_name}</small>
+              <TemplateShare name={p.name} path={"/templates/design/"+id} />
               <p className="bm-price">{prices.sort((a,b)=>a.priceInr-b.priceInr).slice(0,1).map(t=>"From ₹"+t.priceInr+" · "+formatPlanDuration(t.durationDays)).join(" · ")||"Pricing unavailable"}</p>
               <div className="bm-quick"><details open={draftTemplate==="studio_"+id||undefined}><summary>Quick edit</summary><div><p>{p.description}</p>
               {sites===null?<Link href={galleryReturnTo}>Refresh website status</Link>:prior?<><p>This design shares the one-site limit with {base.name}. Your existing site is unchanged.</p><Link className="secondary-button" href={"/dashboard/sites/"+prior.id+"/edit"}>Open existing site</Link></>:pkg&&canCreateTemplate(pkg.manifest,templateVersions)?<CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id} nextPath={galleryReturnTo}/>:<p>Editing temporarily unavailable</p>}</div></details>
@@ -167,6 +170,7 @@ export default async function TemplatesPage({
                 <div className="customer-template-card-copy">
                   <p className="customer-template-card-kicker">{topicLabel(topicFor(template.slug))}</p>
                   <h2>{template.name}</h2>
+                  <TemplateShare name={template.name} path={"/templates/"+template.slug} />
                   <div className="bm-quick"><details open={draftTemplate===template.id||undefined}><summary>Quick edit</summary><div>
                   <p>{template.description}</p>
                   <small>{template.useCases[0]}</small>

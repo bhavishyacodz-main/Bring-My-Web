@@ -121,7 +121,7 @@ export function TemplateSearchFilters({
             aria-expanded={suggestionsOpen && matchingSuggestions.length > 0}
             aria-controls={suggestionsId}
             aria-activedescendant={suggestionsOpen && activeSuggestion >= 0 && activeSuggestion < matchingSuggestions.length ? suggestionsId + "-option-" + activeSuggestion : undefined}
-            placeholder="Search by purpose, occasion or feature"
+            placeholder="Try “birthday for gf” or “collect forms”"
             value={search}
             onFocus={() => setSuggestionsOpen(true)}
             onBlur={(event) => {

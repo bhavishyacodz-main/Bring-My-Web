@@ -46,8 +46,21 @@ export function topicLabel(t: Topic) {
 export function matchesTopic(t: Topic, category?: string) {
   return !category || category === topics[t][0] || category === t;
 }
+const searchAliases: Partial<Record<Topic, string>> = {
+  celebrations: "birthday bday surprise girlfriend boyfriend gf bf partner friend wishes",
+  memories: "love letter gf bf girlfriend boyfriend anniversary",
+  invitations: "wedding shaadi invite invitation rsvp",
+  registration: "collect forms responses sign up signup register event",
+  feedback: "collect forms responses survey",
+  applications: "collect forms responses apply waitlist",
+  food: "qr code barcode restaurant cafe menu",
+  shops: "shop store products catalog",
+  profiles: "cv resume biodata",
+  portfolios: "creator influencer media kit",
+};
+
 export function searchDesign(t: Topic, query: string, words: string[]) {
-  const haystack = [topicLabel(t), t, ...words]
+  const haystack = [topicLabel(t), t, searchAliases[t] ?? "", ...words]
     .join(" ")
     .toLowerCase()
     .normalize("NFD")
@@ -56,6 +69,8 @@ export function searchDesign(t: Topic, query: string, words: string[]) {
     .toLowerCase()
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
-    .split(/\s+/)
+    .replace(/\bbar[ -]code\b/g, "barcode")
+    .split(/[\s,?!-]+/)
+    .filter(word => !["a", "the", "for", "my", "i", "want", "to", "website", "with"].includes(word))
     .every((word) => haystack.includes(word));
 }
