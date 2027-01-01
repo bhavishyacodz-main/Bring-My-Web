@@ -99,9 +99,9 @@ export function ThemeControl() {
   if (isPublicSite || isCreativeStudio) return null;
 
   return (
-    <label className="workspace-appearance-control">
+    <label className="workspace-appearance-control bmw-ui bmw-ui-field">
       <span>Appearance</span>
-      <select aria-label="Appearance" value={preference ?? "system"} disabled={preference === null}
+      <select className="bmw-ui-input" aria-label="Appearance" value={preference ?? "system"} disabled={preference === null}
         onChange={(event) => changePreference(event.target.value)}>
         <option value="system">System</option>
         <option value="light">Light</option>
