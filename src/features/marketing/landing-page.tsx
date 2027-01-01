@@ -20,13 +20,21 @@ const faqs = [
 ];
 const logoUrl = "https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/6b230c3eed35b24a9c2abb1f_sinter-logo-ink.svg";
 const navLinks = [{ label: "Products", href: "#products" }, { label: "Capabilities", href: "#capabilities" }, { label: "Industries", href: "#process" }, { label: "Materials", href: "#materials" }];
+const pageGroups = [
+  { title: "Homes", links: [["Home 1", "#top"], ["Home 2", "#products"], ["Home 3", "#capabilities"]] },
+  { title: "Products", links: [["Products 1", "#products"], ["Products 2", "#products"], ["Products 3", "#products"], ["Product page", "#products"], ["Materials", "#materials"]] },
+  { title: "What we do", links: [["Capabilities", "#capabilities"], ["Capability page", "#capabilities"], ["Industries", "#process"], ["Industry page", "#process"], ["Custom manufacturing", "#capabilities"]] },
+  { title: "Company", links: [["About", "/about"], ["Plants and equipment", "#process"], ["Quality and certifications", "#materials"], ["Careers", "/about"], ["Insights", "/about"]] },
+  { title: "Contact", links: [["Contact 1", "/contact"], ["Contact 2", "/contact"], ["Contact 3", "/contact"]] },
+  { title: "Utility", links: [["Privacy policy", "/privacy"], ["Request a quote", "/contact"]] },
+];
 
 export function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [pagesOpen, setPagesOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
   return (
-    <main className="sinter-site">
+    <main className="sinter-site" id="top">
       <header className="sinter-header">
         <div className="sinter-nav">
           <Link href="/" className="sinter-logo" aria-label="Sinter home"><img src={logoUrl} alt="Sinter" /></Link>
@@ -35,9 +43,9 @@ export function LandingPage() {
             <div className="sinter-nav-links">
               {navLinks.map((item) => <a key={item.label} href={item.href} onClick={() => setMenuOpen(false)}>{item.label}<span>↗</span></a>)}
               <div className="sinter-pages-wrap">
-                <button className="sinter-pages-trigger" onClick={() => setPagesOpen(!pagesOpen)} aria-expanded={pagesOpen}>Pages <span>⌄</span></button>
-                {pagesOpen && <div className="sinter-pages-menu"><Link href="/about">About</Link><Link href="/pricing">Pricing</Link><Link href="/contact">Contact</Link><Link href="/templates">Templates</Link></div>}
-              </div>
+                <button className="sinter-pages-trigger" onClick={() => setPagesOpen(!pagesOpen)} aria-expanded={pagesOpen} aria-controls="sinter-pages-menu">Pages <span>⌄</span></button>
+                {pagesOpen && <div className="sinter-pages-menu" id="sinter-pages-menu">{pageGroups.map((group) => <div className="sinter-pages-group" key={group.title}><b>{group.title}</b>{group.links.map(([label, href]) => <a href={href} key={label} onClick={() => { setPagesOpen(false); setMenuOpen(false); }}>{label}</a>)}</div>)}</div>}
+              </div>>
             </div>
             <div className="sinter-nav-extra"><Link href="/about">About</Link><Link href="/contact">Contact</Link><Link className="sinter-button" href="/contact">Request a quote <span>↗</span></Link></div>
           </nav>
