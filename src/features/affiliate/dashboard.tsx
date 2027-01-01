@@ -29,7 +29,7 @@ const date=(value:string)=>new Date(value).toLocaleString("en-IN",{
 function Terms() {
   return <ul className="af-terms">
     <li>Invite someone before their first checkout. They sign in and accept one invitation. Self-referrals, spam and misleading promotions are excluded.</li>
-    <li>Earn 50% of the amount actually paid on their first verified Live purchase within 30 days of acceptance. Trials, renewals and Test payments earn nothing.</li>
+    <li>Earn 50% of the amount actually paid on their first verified Live purchase within 30 days of acceptance. Only one commission per referred customer account, even if they buy other templates later. Trials, renewals and Test payments earn nothing.</li>
     <li>After seven days, request each eligible payout by UPI. The owner checks the recipient and transfers manually. Refunds cancel earnings and disputes pause payouts.</li>
     <li>Disclose your commission when sharing. We keep your UPI ID and payment records for payout review. Never share a PIN or OTP.</li>
   </ul>;
