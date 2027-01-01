@@ -18,7 +18,8 @@ const faqs = [
   ["Can you copy a part we already have?", "Yes. Send the old part, even in pieces. We measure it and make a drawing for you to approve first."],
   ["Do you sign a confidentiality agreement?", "Yes, yours or ours. Most of our customers have one."],
 ];
-const navLinks = ["Products", "Capabilities", "Industries", "Materials"];
+const logoUrl = "https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/6b230c3eed35b24a9c2abb1f_sinter-logo-ink.svg";
+const navLinks = [{ label: "Products", href: "#products" }, { label: "Capabilities", href: "#capabilities" }, { label: "Industries", href: "#process" }, { label: "Materials", href: "#materials" }];
 
 export function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -28,11 +29,11 @@ export function LandingPage() {
     <main className="sinter-site">
       <header className="sinter-header">
         <div className="sinter-nav">
-          <Link href="/" className="sinter-logo" aria-label="Sinter home"><span className="sinter-logo-mark">S</span><span>SINTER<span className="sinter-logo-dot">.</span></span></Link>
+          <Link href="/" className="sinter-logo" aria-label="Sinter home"><img src={logoUrl} alt="Sinter" /></Link>
           <button className="sinter-menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label="Toggle navigation"><span/><span/></button>
           <nav className={`sinter-nav-menu ${menuOpen ? "is-open" : ""}`}>
             <div className="sinter-nav-links">
-              {navLinks.map((item) => <Link key={item} href={item === "Products" ? "/templates" : "/about"}>{item}<span>↗</span></Link>)}
+              {navLinks.map((item) => <a key={item.label} href={item.href} onClick={() => setMenuOpen(false)}>{item.label}<span>↗</span></a>)}
               <div className="sinter-pages-wrap">
                 <button className="sinter-pages-trigger" onClick={() => setPagesOpen(!pagesOpen)} aria-expanded={pagesOpen}>Pages <span>⌄</span></button>
                 {pagesOpen && <div className="sinter-pages-menu"><Link href="/about">About</Link><Link href="/pricing">Pricing</Link><Link href="/contact">Contact</Link><Link href="/templates">Templates</Link></div>}
@@ -63,22 +64,22 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="sinter-range">
+      <section className="sinter-range" id="products">
         <div className="sinter-section-heading"><div><p className="sinter-eyebrow">01 / PRODUCT RANGE</p><h2>The rest <i>of the shelf</i></h2></div><p>Standard parts ship from stock. Every one of them can be changed to fit your assembly.</p></div>
         <div className="sinter-product-grid">{products.map((p,i) => <Link href="/templates" className="sinter-product-card" key={p.name}><div className="sinter-product-image"><img src={`https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/${p.image}`} alt={p.alt}/><span>0{i+1}</span><b>↗</b></div><div className="sinter-product-copy"><h3>{p.name}</h3><p>{p.copy}</p></div></Link>)}</div>
       </section>
 
-      <section className="sinter-custom">
+      <section className="sinter-custom" id="capabilities">
         <div className="sinter-custom-image"><img src="https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/6b230c2f2ab19fd0ccba4537_sinter-drawing-and-part.webp" alt="Ceramic part standing on a technical drawing by a window"/></div>
         <div className="sinter-custom-copy"><p className="sinter-eyebrow">02 / MADE TO YOUR DRAWING</p><h2>Not on the shelf? <i>Send a drawing.</i></h2><p className="sinter-custom-lead">More than half of what we make exists only in one customer's machine.</p><ul><li>A PDF, a 3D file or a sketch with the main sizes</li><li>What the part touches: heat, voltage, wear or fluid</li><li>How many you need now and in a year</li></ul><Link className="sinter-button" href="/contact">Send a drawing <span>↗</span></Link></div>
       </section>
 
-      <section className="sinter-process">
+      <section className="sinter-process" id="process">
         <p className="sinter-eyebrow">03 / HOW AN ORDER RUNS</p><h2>From your drawing <i>to your dock</i> in five weeks</h2>
         <div className="sinter-timeline">{[["Day 1","You send a drawing","A PDF, a 3D file or a sketch with the main sizes.","↗"],["Day 2 to 3","We quote and suggest","You get a price, and changes that make the part easier to fire.","⌁"],["Week 2","First samples","Measured parts with a report, for you to test.","◫"],["Week 3 to 4","The series","Formed, fired and ground in one plant.","◇"],["Week 5","Inspected and shipped","Packed in foam, with certificates in the box.","→"]].map(([time,title,desc,icon],i) => <article className="sinter-step" key={time}><div className="sinter-step-icon">{icon}</div><p>{time}</p><h3>{title}</h3><span>{desc}</span></article>)}</div>
       </section>
 
-      <section className="sinter-faq">
+      <section className="sinter-faq" id="materials">
         <div className="sinter-faq-heading"><p className="sinter-eyebrow">04 / GOOD TO KNOW</p><h2>Questions <i>buyers ask</i></h2></div>
         <div className="sinter-faq-list">{faqs.map(([q,a],i) => <div className={`sinter-faq-item ${openFaq===i ? "is-open" : ""}`} key={q}><button onClick={() => setOpenFaq(openFaq===i ? -1 : i)} aria-expanded={openFaq===i}><span>{q}</span><b>{openFaq===i ? "−" : "+"}</b></button>{openFaq===i && <p>{a}</p>}</div>)}</div>
       </section>
@@ -88,7 +89,7 @@ export function LandingPage() {
         <form className="sinter-quote-form" action="mailto:sales@example.com" method="post" encType="text/plain"><div className="sinter-form-row"><label>Name<input name="name" placeholder="Your name" required/></label><label>Work email<input type="email" name="email" placeholder="name@company.com" required/></label></div><label>What do you need?<textarea name="need" placeholder="For example, 500 alumina tubes, 40 mm across" required/></label><label>Link to a drawing<input name="drawing" placeholder="Paste a link to your file"/></label><button className="sinter-button" type="submit">Send the request <span>↗</span></button><small>This demo form opens your email app. No information is stored on this site.</small></form>
       </section>
 
-      <footer className="sinter-footer"><div className="sinter-footer-top"><div className="sinter-footer-brand"><Link href="/" className="sinter-logo"><span className="sinter-logo-mark">S</span><span>SINTER<span className="sinter-logo-dot">.</span></span></Link><p>Technical ceramic parts, made to your drawing or ready from stock.</p></div><div className="sinter-footer-col"><b>Products</b><Link href="/templates">Insulators</Link><Link href="/templates">Tubes</Link><Link href="/templates">Bushings</Link><Link href="/templates">Custom parts</Link></div><div className="sinter-footer-col"><b>Company</b><Link href="/about">Capabilities</Link><Link href="/about">Industries</Link><Link href="/about">Materials</Link><Link href="/about">About</Link></div><div className="sinter-footer-col"><b>Contact</b><Link href="/contact">Request a quote</Link><a href="mailto:sales@example.com">sales@example.com</a><a href="tel:+15550100142">(555) 010-0142</a></div></div><div className="sinter-footer-bottom"><span>© {new Date().getFullYear()} Sinter. Technical ceramics.</span><div><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms</Link></div></div></footer>
+      <footer className="sinter-footer"><div className="sinter-footer-top"><div className="sinter-footer-brand"><Link href="/" className="sinter-logo" aria-label="Sinter home"><img src={logoUrl} alt="Sinter" /></Link><p>Technical ceramic parts, made to your drawing or ready from stock.</p></div><div className="sinter-footer-col"><b>Products</b><Link href="/templates">Insulators</Link><Link href="/templates">Tubes</Link><Link href="/templates">Bushings</Link><Link href="/templates">Custom parts</Link></div><div className="sinter-footer-col"><b>Company</b><Link href="/about">Capabilities</Link><Link href="/about">Industries</Link><Link href="/about">Materials</Link><Link href="/about">About</Link></div><div className="sinter-footer-col"><b>Contact</b><Link href="/contact">Request a quote</Link><a href="mailto:sales@example.com">sales@example.com</a><a href="tel:+15550100142">(555) 010-0142</a></div></div><div className="sinter-footer-bottom"><span>© {new Date().getFullYear()} Sinter. Technical ceramics.</span><div><Link href="/privacy">Privacy policy</Link><Link href="/terms">Terms</Link></div></div></footer>
     </main>
   );
 }
