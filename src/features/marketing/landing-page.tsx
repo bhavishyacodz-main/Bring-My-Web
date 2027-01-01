@@ -31,6 +31,41 @@ export function LandingPage() {
     return () => window.removeEventListener("bmw-theme-change", sync);
   }, []);
 
+
+
+  useEffect(() => {
+    const root = document.querySelector(".lp-shell");
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    root.classList.add("lp-motion-ready");
+    const targets = root.querySelectorAll(
+      ".lp-hero-copy > *, .lp-hero-art, .lp-collection-intro, .lp-collection-list a, .lp-custom-fit-copy > *, .lp-custom-fit-board, .lp-section-heading > *, .lp-demo-panel, .lp-transfer, .lp-steps > *, .lp-process-heading > *, .lp-process-steps article, .lp-feature, .lp-faq > div > *, .lp-faq-list details, .lp-bottom-cta > div > *, .lp-footer > *"
+    );
+    targets.forEach((element, index) => {
+      element.classList.add("lp-reveal");
+      element.style.setProperty("--lp-reveal-delay", `${Math.min(index % 5, 4) * 75}ms`);
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -45px 0px" });
+    targets.forEach((element) => observer.observe(element));
+
+    return () => {
+      observer.disconnect();
+      root.classList.remove("lp-motion-ready");
+      targets.forEach((element) => {
+        element.classList.remove("lp-reveal", "is-visible");
+        element.style.removeProperty("--lp-reveal-delay");
+      });
+    };
+  }, []);
+
   function changeTheme() {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
