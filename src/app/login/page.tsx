@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AuthForm } from "@/features/auth/auth-form";
 import { ResendConfirmationForm } from "@/features/auth/resend-confirmation-form";
-import { ArrowUpRight, CalendarDays, Gift, ListChecks } from "lucide-react";
+import { ArrowUpRight, CalendarDays } from "lucide-react";
 import "@/features/auth/login-page.css";
 import { getSafeNextPath } from "@/server/auth/safe-next-path";
 
@@ -24,16 +24,20 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const authUnavailable = Boolean(authError && (authError.status === 0 || authError.status === 429 || (authError.status ?? -1) >= 500));
 
   return (
-    <main className="login-page">
+    <main className="login-page bmw-ui">
       <aside className="login-brand-panel" aria-label="About BringMyWeb">
         <Link href="/" className="login-brand"><span className="login-brand-mark">B</span> BringMyWeb</Link>
         <div className="login-brand-content">
           <h2>From an idea to a link.</h2>
           <p>Make a website for the moments that matter. Make it yours, then share it with anyone.</p>
           <div className="login-showcase" aria-hidden="true">
-            <div className="login-showcase-card login-showcase-birthday"><Gift size={24} strokeWidth={1.5}/><span>Birthday surprise</span><strong>Make a wish.</strong><i>With love ♡</i></div>
-            <div className="login-showcase-card login-showcase-invite"><CalendarDays size={24} strokeWidth={1.5}/><span>Digital invitation</span><strong>You’re invited!</strong><i>Save the date ↗</i></div>
-            <div className="login-showcase-card login-showcase-registration"><ListChecks size={24} strokeWidth={1.5}/><span>Registration</span><strong>Find your place.</strong><i>Join the event ↗</i></div>
+            <div className="login-showcase-card">
+              <div className="login-invite-top"><span>THE LITTLE DETAILS</span><CalendarDays size={19} strokeWidth={1.7}/></div>
+              <span className="login-invite-label">YOU ARE INVITED</span>
+              <strong>A day worth<br/><em>remembering.</em></strong>
+              <p>A small gathering, good people and a reason to celebrate.</p>
+              <div className="login-invite-bottom"><span>SATURDAY · 6:00 PM</span><span>SEE YOU THERE ↗</span></div>
+            </div>
           </div>
           <div className="login-process"><span>Choose a design</span><ArrowUpRight size={15}/><span>Make it yours</span><ArrowUpRight size={15}/><span>Share your link</span></div>
         </div>
@@ -49,7 +53,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         {message === "check-email" ? <><p className="form-message form-success" role="status">If the address can be registered, a confirmation email is on its way. Check your inbox and spam folder.</p><section className="auth-panel" aria-labelledby="resend-confirmation-heading"><h2 id="resend-confirmation-heading">Didn&apos;t receive the email?</h2><p className="dashboard-note">You can request another confirmation email below.</p><ResendConfirmationForm nextPath={nextPath} /></section></> : null}
         {user && allowAccountSwitch ? <p className="form-message" role="status">You&apos;re currently signed in. Signing in below will switch the active account.</p> : null}
         <AuthForm nextPath={nextPath} allowAccountSwitch={Boolean(user && allowAccountSwitch)} />
-        {user && allowAccountSwitch ? <Link className="back-link" href="/dashboard">Cancel account switch</Link> : null}
         <p className="login-legal"><Link href="/pricing">View publishing plans</Link></p>
       </div>
       </div>
