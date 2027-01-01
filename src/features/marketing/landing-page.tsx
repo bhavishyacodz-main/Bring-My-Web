@@ -4,35 +4,37 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const nav = [
-  ["Templates", "/templates"],
+  ["Overview", "#overview"],
+  ["Templates", "#templates"],
   ["How it works", "#process"],
   ["Features", "#features"],
   ["Pricing", "/pricing"],
 ];
 
-const categories = [
-  { number: "01", title: "Business websites", detail: "A confident home for your business and services.", tag: "BUSINESS" },
-  { number: "02", title: "Portfolios & resumes", detail: "Put your work, experience and story in focus.", tag: "PERSONAL" },
-  { number: "03", title: "Events & invitations", detail: "Bring people together around something special.", tag: "EVENTS" },
-  { number: "04", title: "Catalogues & menus", detail: "Present products and offerings beautifully.", tag: "COMMERCE" },
-  { number: "05", title: "Forms & registrations", detail: "Make it simple for people to take the next step.", tag: "FORMS" },
+const templateTypes = [
+  { number: "01", title: "Business websites", tag: "BUSINESS", detail: "Introduce your business, explain what you do and give visitors a clear next step.", tone: "blue" },
+  { number: "02", title: "Portfolios & resumes", tag: "PERSONAL", detail: "Put your work, experience and point of view in one polished place.", tone: "violet" },
+  { number: "03", title: "Events & invitations", tag: "EVENTS", detail: "Share the details, build excitement and make it easy to respond.", tone: "orange" },
+  { number: "04", title: "Catalogues & menus", tag: "SHOWCASE", detail: "Present products, services or menus in a clear, browsable format.", tone: "green" },
+  { number: "05", title: "Forms & registrations", tag: "COLLECT", detail: "Gather the information you need with a focused online experience.", tone: "pink" },
 ];
 
 const steps = [
-  { number: "01", title: "Choose a starting point", detail: "Explore templates and pick the one that feels right for your idea." },
-  { number: "02", title: "Make it your own", detail: "Edit the content, images and details in the visual editor." },
-  { number: "03", title: "Publish when ready", detail: "Preview your work, choose when to publish and share your link." },
+  { number: "01", title: "Choose your foundation", detail: "Explore the template collection and pick a starting point that matches your goal." },
+  { number: "02", title: "Make it yours", detail: "Use the visual editor to shape the content and details around your idea." },
+  { number: "03", title: "Preview and publish", detail: "Review your site, choose when to publish and share it with the world." },
 ];
 
 const faqs = [
-  ["Can I build my website before paying?", "Yes. You can create, edit, save and preview eligible templates before choosing to publish."],
-  ["Do I need coding experience?", "No. BringMyWeb is designed around visual editing, so you can shape your site without writing code."],
-  ["Can I change my website later?", "You can return to your saved work and continue editing within the available product rules."],
-  ["Do publishing plans renew automatically?", "No. Publishing uses a one-time payment. There is no automatic renewal."],
+  ["Can I start creating before I publish?", "Yes. You can explore templates, work on your site and preview it before choosing to publish."],
+  ["Do I need coding experience?", "No. BringMyWeb is designed to let you customise your website through a visual editing experience."],
+  ["Can I edit my website after creating it?", "You can return to your saved work and continue editing within the features available to your template and account."],
+  ["Where can I see the available plans?", "Visit the pricing page for the current plan details and publishing options."],
+  ["What can I create with BringMyWeb?", "You can start with templates for business websites, portfolios, resumes, events, invitations, catalogues, menus and forms."],
 ];
 
 function Brand() {
-  return <Link href="/" className="sin-brand" aria-label="BringMyWeb home"><span className="sin-brand-mark">B</span>bringmyweb<span className="sin-brand-period">.</span></Link>;
+  return <Link href="/" className="ony-brand" aria-label="BringMyWeb home"><span className="ony-brand-mark">B</span><span>bringmyweb<span className="ony-brand-dot">.</span></span></Link>;
 }
 
 export function LandingPage() {
@@ -41,7 +43,7 @@ export function LandingPage() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 24);
+    const update = () => setScrolled(window.scrollY > 20);
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
@@ -49,71 +51,117 @@ export function LandingPage() {
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const nodes = document.querySelectorAll<HTMLElement>(".sin-reveal");
+    const nodes = document.querySelectorAll<HTMLElement>(".ony-reveal");
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          entry.target.classList.add("sin-visible");
+          entry.target.classList.add("ony-visible");
           observer.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12, rootMargin: "0px 0px -35px 0px" });
+    }, { threshold: 0.1, rootMargin: "0px 0px -30px 0px" });
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
   }, []);
 
   return (
-    <main className="sin-page">
-      <header className={`sin-header ${scrolled ? "sin-header-scrolled" : ""}`}>
-        <div className="sin-nav">
+    <main className="ony-page" id="overview">
+      <header className={`ony-header ${scrolled ? "ony-header-scrolled" : ""}`}>
+        <div className="ony-nav">
           <Brand />
-          <nav className={menuOpen ? "sin-nav-links sin-nav-open" : "sin-nav-links"} aria-label="Main navigation">
+          <nav className={menuOpen ? "ony-nav-links ony-nav-open" : "ony-nav-links"} aria-label="Main navigation">
             {nav.map(([label, href]) => href.startsWith("#") ? <a key={label} href={href} onClick={() => setMenuOpen(false)}>{label}</a> : <Link key={label} href={href} onClick={() => setMenuOpen(false)}>{label}</Link>)}
-            <Link className="sin-mobile-cta" href="/login?next=%2Ftemplates">Start building ↗</Link>
+            <Link className="ony-mobile-cta" href="/login?next=%2Ftemplates">Start building <span>↗</span></Link>
           </nav>
-          <div className="sin-nav-right"><Link href="/login" className="sin-login">Sign in</Link><Link href="/login?next=%2Ftemplates" className="sin-nav-cta">Start building <span>↗</span></Link><button className="sin-menu-button" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><span/><span/></button></div>
+          <div className="ony-nav-actions">
+            <Link href="/login" className="ony-login">Sign in</Link>
+            <Link href="/login?next=%2Ftemplates" className="ony-nav-cta">Start for free <span>↗</span></Link>
+            <button className="ony-menu-button" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><span/><span/></button>
+          </div>
         </div>
       </header>
 
-      <section className="sin-hero">
-        <div className="sin-hero-copy">
-          <p className="sin-kicker sin-reveal"><span/> A BETTER WAY TO BRING IDEAS ONLINE</p>
-          <h1 className="sin-reveal">Your idea.<br/><em>Your website.</em><br/>Your way.</h1>
-          <p className="sin-hero-text sin-reveal">A thoughtful place to create, customise and publish a website that feels like yours. Start with a template. Make it mean something.</p>
-          <div className="sin-hero-actions sin-reveal"><Link href="/login?next=%2Ftemplates" className="sin-button sin-button-dark">Create your website <span>↗</span></Link><Link href="/templates" className="sin-text-link">Explore templates <span>→</span></Link></div>
-          <div className="sin-hero-note sin-reveal"><span className="sin-note-mark">✳</span><span>Start creating for free.<br/><b>Publish when you’re ready.</b></span></div>
-        </div>
-        <div className="sin-hero-visual sin-reveal">
-          <div className="sin-orbit sin-orbit-one"/><div className="sin-orbit sin-orbit-two"/>
-          <div className="sin-preview-card">
-            <div className="sin-preview-top"><span className="sin-window-dots"><i/><i/><i/></span><span>YOUR NEXT CHAPTER</span><span>↗</span></div>
-            <div className="sin-preview-body"><div className="sin-preview-nav"><b>STUDIO / 01</b><span>ABOUT　 WORK　 CONTACT</span></div><div className="sin-preview-content"><span>INDEPENDENT CREATIVE</span><strong>Make room<br/>for <i>good</i><br/>things.</strong><p>A little space on the internet to call your own.</p><span className="sin-preview-underline">DISCOVER MORE ↗</span></div><div className="sin-preview-foot"><span>DESIGNED WITH INTENTION</span><span>© 2027</span></div></div>
+      <section className="ony-hero">
+        <div className="ony-hero-copy">
+          <div className="ony-eyebrow ony-reveal"><span className="ony-spark">✳</span> YOUR IDEAS, ONLINE — WITHOUT THE COMPLEXITY</div>
+          <h1 className="ony-reveal">Your website.<br/><span>Built around</span><br/>your world.</h1>
+          <p className="ony-hero-description ony-reveal">Create a website that feels like yours. Start with a thoughtful template, customise the details and put your idea out into the world.</p>
+          <div className="ony-hero-actions ony-reveal">
+            <Link href="/login?next=%2Ftemplates" className="ony-button ony-button-primary">Create your website <span>↗</span></Link>
+            <Link href="/templates" className="ony-button ony-button-secondary">Explore templates <span>→</span></Link>
           </div>
-          <div className="sin-floating-label"><span>✳</span><div><b>Made by you.</b><small>Ready for the world.</small></div></div>
-          <div className="sin-visual-index">01 <i/> 04</div>
+          <div className="ony-hero-footnote ony-reveal"><span className="ony-footnote-icon">✓</span><span>Start with a template.<br/><b>Make it completely your own.</b></span></div>
+        </div>
+
+        <div className="ony-hero-art ony-reveal" aria-label="Illustration of a BringMyWeb website editor">
+          <div className="ony-art-glow"/>
+          <div className="ony-dashboard">
+            <div className="ony-dashboard-top"><div className="ony-window-dots"><i/><i/><i/></div><span>BRINGMYWEB / STUDIO</span><span className="ony-live"><i/> LIVE PREVIEW</span></div>
+            <div className="ony-dashboard-main">
+              <aside className="ony-editor-rail"><b>B</b><span className="active">▦</span><span>◈</span><span>⌘</span><span>⚙</span></aside>
+              <div className="ony-editor-canvas">
+                <div className="ony-canvas-toolbar"><span>YOUR WEBSITE</span><span>Desktop　⌄</span></div>
+                <div className="ony-site-preview">
+                  <div className="ony-site-nav"><b>STUDIO NORTH</b><span>WORK　 ABOUT　 CONTACT</span><i>↗</i></div>
+                  <div className="ony-site-hero"><small>INDEPENDENT CREATIVE STUDIO</small><strong>Ideas into<br/><em>experiences.</em></strong><p>A digital home for work that moves things forward.</p><span>EXPLORE THE STUDIO ↗</span></div>
+                  <div className="ony-site-bottom"><span>SELECTED WORK / 2027</span><div><i/><i/><i/></div></div>
+                </div>
+              </div>
+              <aside className="ony-editor-panel"><b>Design</b><small>TYPOGRAPHY</small><div className="ony-control-line"/><small>COLOURS</small><div className="ony-colour-dots"><i/><i/><i/><i/></div><small>LAYOUT</small><div className="ony-control-box"/><div className="ony-control-box short"/></aside>
+            </div>
+            <div className="ony-dashboard-bottom"><span>● All changes saved</span><span>Preview ↗</span></div>
+          </div>
+          <div className="ony-float-card ony-float-one"><span className="ony-float-icon">✳</span><div><b>Your style.</b><small>Your story.</small></div></div>
+          <div className="ony-float-card ony-float-two"><span className="ony-check">✓</span><div><b>Ready to share</b><small>When you are.</small></div></div>
+          <div className="ony-art-caption">A SPACE ON THE INTERNET THAT'S YOURS <span>✳</span></div>
         </div>
       </section>
 
-      <section className="sin-proof-strip"><span>ONE SPACE TO MAKE IT HAPPEN</span><div><b>01</b> Choose <i/> <b>02</b> Customise <i/> <b>03</b> Publish</div></section>
+      <section className="ony-trust-bar"><span>ONE PLACE FOR YOUR NEXT BIG IDEA</span><div><b>01</b> Choose <i/> <b>02</b> Customise <i/> <b>03</b> Publish</div></section>
 
-      <section className="sin-categories sin-section" id="templates">
-        <div className="sin-section-intro sin-reveal"><p className="sin-kicker"><span/> FIND YOUR STARTING POINT</p><h2>Different ideas.<br/><em>One place to begin.</em></h2><p>Whatever you have in mind, there’s a way to bring it online.</p><Link href="/templates" className="sin-text-link">View all templates <span>↗</span></Link></div>
-        <div className="sin-category-list">{categories.map((item) => <Link href="/templates" className="sin-category-row sin-reveal" key={item.number}><span className="sin-category-number">{item.number}</span><div><small>{item.tag}</small><h3>{item.title}</h3><p>{item.detail}</p></div><span className="sin-category-arrow">↗</span></Link>)}</div>
+      <section className="ony-section ony-about">
+        <div className="ony-section-label ony-reveal"><span>01 / THE IDEA</span><i/></div>
+        <div className="ony-about-grid">
+          <h2 className="ony-reveal">The internet<br/>is your <em>canvas.</em></h2>
+          <div className="ony-about-copy ony-reveal"><p>BringMyWeb makes it easier to turn what you have in mind into a website people can visit, explore and remember.</p><p>Whether you're building a brand, sharing your work or bringing people together, begin with a structure that helps you move forward.</p><Link href="/templates" className="ony-inline-link">Find your starting point <span>↗</span></Link></div>
+        </div>
       </section>
 
-      <section className="sin-feature-story">
-        <div className="sin-story-art sin-reveal"><div className="sin-story-sheet"><span>THE DETAILS MATTER</span><div className="sin-story-shapes"><i/><i/><i/></div><strong>Make it<br/><em>yours.</em></strong><small>YOUR SPACE ON THE WEB — 2027</small></div><div className="sin-story-stamp">BUILT AROUND<br/>YOUR IDEA</div></div>
-        <div className="sin-story-copy sin-reveal"><p className="sin-kicker"><span/> NOT JUST ANOTHER TEMPLATE</p><h2>A starting point<br/>is just that.<br/><em>A beginning.</em></h2><p>Bring your own voice, your own images and the details that make your work different. Shape the experience around what you want people to see, feel and do.</p><Link href="/templates" className="sin-button sin-button-outline">Find your template <span>↗</span></Link></div>
+      <section className="ony-template-section" id="templates">
+        <div className="ony-section ony-template-inner">
+          <div className="ony-section-heading ony-reveal"><div><div className="ony-eyebrow"><span className="ony-spark">✳</span> MADE FOR DIFFERENT DIRECTIONS</div><h2>One platform.<br/><em>Many possibilities.</em></h2></div><p>Start with a format that fits what you're creating, then make the experience your own.</p></div>
+          <div className="ony-template-grid">{templateTypes.map((item) => <Link href="/templates" className={`ony-template-card ony-card-${item.tone} ony-reveal`} key={item.number}><div className="ony-template-card-top"><span>{item.number} / {item.tag}</span><b>↗</b></div><div className="ony-template-art"><div className="ony-art-window"><div className="ony-art-window-top"><i/><i/><i/></div><div className="ony-art-window-body"><span>{item.tag} / BRINGMYWEB</span><strong>{item.title}</strong><i/></div></div></div><h3>{item.title}</h3><p>{item.detail}</p><span className="ony-card-link">Explore templates <b>↗</b></span></Link>)}</div>
+          <div className="ony-template-footer ony-reveal"><span>YOUR NEXT PROJECT STARTS HERE.</span><Link href="/templates" className="ony-button ony-button-dark">Browse all templates <span>↗</span></Link></div>
+        </div>
       </section>
 
-      <section className="sin-process sin-section" id="process"><div className="sin-process-heading sin-reveal"><div><p className="sin-kicker"><span/> SIMPLE BY DESIGN</p><h2>From idea<br/>to <em>out there.</em></h2></div><p>No complicated starting line. Just a clear path from the first edit to a website you’re proud to share.</p></div><div className="sin-process-grid">{steps.map((step) => <article className="sin-process-step sin-reveal" key={step.number}><span className="sin-step-number">{step.number}</span><div className="sin-step-line"/><h3>{step.title}</h3><p>{step.detail}</p></article>)}</div></section>
+      <section className="ony-benefits ony-section" id="features">
+        <div className="ony-section-label ony-reveal"><span>02 / WHY BRINGMYWEB</span><i/></div>
+        <div className="ony-benefits-heading ony-reveal"><h2>Less setup.<br/><em>More making.</em></h2><p>Spend your energy on the idea itself. BringMyWeb gives you a clear way to shape, refine and share it.</p></div>
+        <div className="ony-benefit-grid">
+          <article className="ony-benefit-card ony-benefit-featured ony-reveal"><span className="ony-benefit-icon">✳</span><small>01 — START WITH STRUCTURE</small><h3>A strong first<br/>step, already made.</h3><p>Choose a template built around a specific kind of website, so you aren't staring at an empty page.</p><div className="ony-benefit-visual ony-visual-layout"><i/><i/><i/><b/></div></article>
+          <article className="ony-benefit-card ony-reveal"><span className="ony-benefit-icon">⌘</span><small>02 — VISUAL EDITING</small><h3>Shape the<br/>details yourself.</h3><p>Customise your content and presentation with the visual editing experience.</p><div className="ony-benefit-visual ony-visual-type">Aa <em>Yours.</em></div></article>
+          <article className="ony-benefit-card ony-reveal"><span className="ony-benefit-icon">↗</span><small>03 — YOUR PACE</small><h3>Preview before<br/>you put it out.</h3><p>Review your work and decide when you're ready to publish and share it.</p><div className="ony-benefit-visual ony-visual-share">bringmyweb.in <b>↗</b></div></article>
+        </div>
+      </section>
 
-      <section className="sin-feature-band" id="features"><div className="sin-band-heading sin-reveal"><p className="sin-kicker"><span/> THE GOOD PART</p><h2>Everything you need<br/>to make it <em>real.</em></h2></div><div className="sin-feature-grid"><article className="sin-feature-card sin-feature-large sin-reveal"><span className="sin-feature-symbol">✳</span><small>01 — CREATE</small><h3>A canvas for<br/>your ideas.</h3><p>Start with a template made for your kind of project, then shape the content around your vision.</p><div className="sin-mini-browser"><span>● ● ●</span><b>your-website.bringmyweb.in</b><i>↗</i></div></article><article className="sin-feature-card sin-reveal"><span className="sin-feature-symbol">↗</span><small>02 — CUSTOMISE</small><h3>Details that<br/>feel like you.</h3><p>Change the words, imagery and details with a visual editing experience.</p><div className="sin-type-sample">Aa <i>Make it yours.</i></div></article><article className="sin-feature-card sin-reveal"><span className="sin-feature-symbol">◎</span><small>03 — SHARE</small><h3>Ready when<br/>you are.</h3><p>Preview your work, choose when to publish and give people one simple link.</p><div className="sin-link-sample">bringmyweb.in <span>↗</span></div></article></div></section>
+      <section className="ony-process-section" id="process"><div className="ony-section ony-process-inner">
+        <div className="ony-process-heading ony-reveal"><div><div className="ony-eyebrow"><span className="ony-spark">✳</span> A CLEAR WAY FORWARD</div><h2>From first thought<br/>to <em>published.</em></h2></div><p>Three straightforward steps take you from an idea to a website you can share.</p></div>
+        <div className="ony-process-grid">{steps.map((step) => <article className="ony-process-card ony-reveal" key={step.number}><div className="ony-process-number">{step.number}<span>↗</span></div><div className="ony-process-line"/><h3>{step.title}</h3><p>{step.detail}</p></article>)}</div>
+      </div></section>
 
-      <section className="sin-faq sin-section"><div className="sin-faq-intro sin-reveal"><p className="sin-kicker"><span/> THE PRACTICAL DETAILS</p><h2>Good to<br/><em>know.</em></h2><p>A few answers before you get started.</p></div><div className="sin-faq-list">{faqs.map(([question, answer], index) => <div className={`sin-faq-item sin-reveal ${activeFaq === index ? "sin-faq-active" : ""}`} key={question}><button type="button" aria-expanded={activeFaq === index} onClick={() => setActiveFaq(activeFaq === index ? null : index)}><span>{question}</span><i>{activeFaq === index ? "−" : "+"}</i></button>{activeFaq === index && <p>{answer}</p>}</div>)}</div></section>
+      <section className="ony-showcase ony-section">
+        <div className="ony-showcase-visual ony-reveal"><div className="ony-showcase-paper"><div className="ony-showcase-paper-top"><span>BRINGMYWEB / YOUR WORK</span><span>2027</span></div><div className="ony-showcase-art-block"><span>MAKE A PLACE FOR</span><strong>What<br/><em>matters.</em></strong><i>✳</i></div><div className="ony-showcase-paper-bottom"><span>YOUR IDEA, YOUR EXPRESSION</span><span>01 — 03</span></div></div><div className="ony-showcase-sticker">BUILT<br/>BY YOU</div></div>
+        <div className="ony-showcase-copy ony-reveal"><div className="ony-eyebrow"><span className="ony-spark">✳</span> NOT JUST A TEMPLATE</div><h2>A starting point<br/>is not the <em>finish line.</em></h2><p>Your voice, your images, your content and your choices are what make a website yours. Start with a foundation, then take it somewhere only you can.</p><Link href="/templates" className="ony-button ony-button-secondary">Make it yours <span>↗</span></Link></div>
+      </section>
 
-      <section className="sin-final-cta"><div className="sin-cta-inner sin-reveal"><p className="sin-kicker"><span/> YOUR IDEA DESERVES A PLACE</p><h2>Make something<br/><em>worth sharing.</em></h2><p>Start with what you have. See where you can take it.</p><Link href="/login?next=%2Ftemplates" className="sin-button sin-button-light">Start building <span>↗</span></Link><span className="sin-cta-orbit"/></div></section>
-      <footer className="sin-footer"><Brand/><span>Make your mark on the internet. © {new Date().getFullYear()} BringMyWeb.</span><nav><Link href="/templates">Templates</Link><Link href="/pricing">Pricing</Link><Link href="/affiliate">Partners</Link><Link href="/login">Sign in</Link></nav></footer>
+      <section className="ony-pricing-banner"><div className="ony-section ony-pricing-inner ony-reveal"><div><div className="ony-eyebrow"><span className="ony-spark">✳</span> SIMPLE NEXT STEP</div><h2>See what you<br/>can <em>create.</em></h2><p>Explore the templates and find the right place to begin. You can review available plans whenever you're ready.</p></div><div className="ony-pricing-actions"><Link href="/login?next=%2Ftemplates" className="ony-button ony-button-primary">Start building <span>↗</span></Link><Link href="/pricing" className="ony-inline-link">Explore pricing <span>→</span></Link></div></div></section>
+
+      <section className="ony-section ony-faq-section"><div className="ony-section-label ony-reveal"><span>03 / QUESTIONS</span><i/></div><div className="ony-faq-layout"><div className="ony-faq-heading ony-reveal"><div className="ony-eyebrow"><span className="ony-spark">✳</span> THE DETAILS</div><h2>Good to<br/><em>know.</em></h2><p>A few answers to help you get started with confidence.</p><Link href="/templates" className="ony-inline-link">Explore templates <span>↗</span></Link></div><div className="ony-faq-list">{faqs.map(([question, answer], index) => <div className={`ony-faq-item ony-reveal ${activeFaq === index ? "ony-faq-active" : ""}`} key={question}><button type="button" aria-expanded={activeFaq === index} onClick={() => setActiveFaq(activeFaq === index ? null : index)}><span>{question}</span><i>{activeFaq === index ? "−" : "+"}</i></button>{activeFaq === index && <p>{answer}</p>}</div>)}</div></div></section>
+
+      <section className="ony-final-cta"><div className="ony-final-inner ony-reveal"><div className="ony-final-orbit"/><div className="ony-eyebrow"><span className="ony-spark">✳</span> YOUR IDEA DESERVES A PLACE</div><h2>Make your next<br/>idea <em>happen.</em></h2><p>Start with a template. Finish with something that's yours.</p><Link href="/login?next=%2Ftemplates" className="ony-button ony-button-light">Create your website <span>↗</span></Link><span className="ony-final-index">BRINGMYWEB / 2027</span></div></section>
+
+      <footer className="ony-footer"><Brand/><span>Make your mark on the internet. © {new Date().getFullYear()} BringMyWeb.</span><nav><Link href="/templates">Templates</Link><Link href="/pricing">Pricing</Link><Link href="/affiliate">Partners</Link><Link href="/login">Sign in</Link></nav></footer>
     </main>
   );
 }
