@@ -57,6 +57,10 @@ describe("customer-facing UX consistency", () => {
     expect(login).toContain("Cancel account switch") === false;
     expect(auth).toContain("Sign in to BringMyWeb");
     expect(auth).toContain("Show password");
+    expect(auth).toContain("maxLength={254}");
+    expect(auth).toContain("disabled={authenticationPending}");
+    expect(auth).toContain("bmw-ui-button--primary");
+    expect(auth).toContain("bmw-ui-input");
     expect(auth).toContain("Hide password");
     expect(auth).toContain("TurnstileCaptcha");
     expect(auth).toContain("Forgot password?");
@@ -68,6 +72,9 @@ describe("customer-facing UX consistency", () => {
     expect(loginCss).toContain("@media (max-width: 850px)");
     expect(loginCss).toContain("prefers-reduced-motion: reduce");
     expect(loginCss).toContain("overflow-wrap: anywhere");
+    expect(loginCss).toContain("min-height: 46px");
+    expect(loginCss).toContain("min-height: 46px;");
+    expect(loginCss).toContain("min-height: 46px;");
   });
 
   it("uses readable account information and one responsive sign-out control", () => {
