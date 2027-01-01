@@ -693,7 +693,7 @@ export default function PublicationControls({
               {linkCopied ? "Link copied" : "Copy link"}
             </button>
             {!alreadyPublished ? <a href={publicUrl} target="_blank" rel="noopener noreferrer">View website ↗</a> : null}
-            <Link href="/dashboard" className="bmw-publication-manage-link">Manage in My Sites</Link>
+            <Link href={"/dashboard#site-" + encodeURIComponent(siteId)} className="bmw-publication-manage-link">Edit website link in My Sites</Link>
           </>
         ) : null}
       </div>

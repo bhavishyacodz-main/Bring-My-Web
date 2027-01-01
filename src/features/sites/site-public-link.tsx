@@ -1,5 +1,7 @@
 "use client";
 
+import { SiteLinkEditor } from "./site-link-editor";
+
 import { QRCodeCanvas } from "qrcode.react";
 import { checkPublishedSite } from "./public-availability";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -128,6 +130,7 @@ export function SitePublicLink({
       {canonicalUrl ? <code className="workspace-site-public-url" aria-label="Full public website address">{canonicalUrl}</code> : null}
       {currentAvailability !== "live" && canonicalUrl ? <span className="workspace-site-live-note">The website link is not confirmed live yet.</span> : null}
       {!canonicalUrl ? <span>Website address unavailable</span> : null}
+      <SiteLinkEditor siteId={siteId} publicSlug={publicSlug} publicOrigin={publicOrigin} />
       <button className="sites-secondary-button" type="button" onClick={() => void copy()} disabled={!canonicalUrl}>Copy link</button>
       <button className="sites-secondary-button" type="button" onClick={() => void share()} disabled={!canonicalUrl}>Share</button>
       {canonicalUrl && currentAvailability==="live" && <>

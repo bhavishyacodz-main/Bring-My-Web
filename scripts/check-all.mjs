@@ -102,6 +102,7 @@ const core = [
   ["Legacy creation and ClassLink PostgreSQL contract", process.execPath, ["tests/legacy-retirement.postgres.mjs"]],
   ["Owner operations PostgreSQL contract", process.execPath, ["tests/owner-operations.postgres.mjs"]],
   ["Site rename PostgreSQL contract", process.execPath, ["scripts/test-site-rename-postgres.mjs"]],
+  ["Editable public website link PostgreSQL contract", process.execPath, ["tests/public-link.postgres.mjs"]],
   ["Legacy billing PostgreSQL contract", process.execPath, ["tests/billing-latest.postgres.mjs"]],
   ["Per-template free-trial PostgreSQL contract", process.execPath, ["tests/per-template-trials.postgres.mjs"]],
   ["Rental availability PostgreSQL contract", process.execPath, ["tests/rentals/availability.postgres.mjs"]],

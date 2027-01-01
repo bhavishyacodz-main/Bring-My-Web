@@ -3,6 +3,7 @@ export type AccountRecoveryMethod = "google" | "password" | "unsupported";
 export type SiteRecord = {
   id: string;
   public_id: string;
+  public_slug?: string | null;
   name: string;
   slug: string;
   template_id: string;
@@ -57,7 +58,9 @@ export function toSiteSummary(record: SiteRecord): SiteSummary {
   return {
     id: record.id,
     publicId: record.public_id,
-    publicSlug: record.slug + "-" + record.public_id.replace(/^BMW-WEB-/i, "").slice(0, 8).toLowerCase(),
+    publicSlug: typeof record.public_slug === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(record.public_slug)
+      ? record.public_slug
+      : record.slug + "-" + record.public_id.replace(/^BMW-WEB-/i, "").slice(0, 8).toLowerCase(),
     name: record.name,
     slug: record.slug,
     templateId: record.template_id,

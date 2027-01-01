@@ -276,7 +276,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                                 ? "Trial not activated"
                                 : designFor(site.templateId)?.trial === false ? "Paid publishing only" : "Free trial available";
               const classLink = site.templateId === "tpl_skillbridge_education_v1" && site.slug.startsWith("classlink-");
-              return <li className="workspace-site-card" key={site.id}>
+              return <li className="workspace-site-card" key={site.id} id={"site-"+site.id}>
                 <SiteCoverPreview classLink={classLink} key={String(site.publishedVersion) + String(published)} siteId={site.id} publicSlug={site.publicSlug} templateId={site.templateId} siteName={site.name} published={published} updatedAt={site.updatedAt} deleting={Boolean(site.deletion)} />
                 <div className="workspace-site-card-copy">
                   <div className="wm-meta"><span>{classLink ? "ClassLink" : getTemplatePackage(site.templateId)?.manifest.name ?? "Website"}</span><span title={dateLabel(site.updatedAt)}>Updated {relativeDateLabel(site.updatedAt, site.serverNow)}</span></div>
