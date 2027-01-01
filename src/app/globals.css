@@ -3729,3 +3729,21 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 13p
 @media(prefers-reduced-motion:reduce) {
   .lp-collection-list a { transition:none; }
 }
+
+
+/* Custom-fit section adapted from the reference's bespoke-work narrative. */
+.lp-custom-fit { display:grid;grid-template-columns:.92fr 1.08fr;align-items:center;gap:clamp(38px,8vw,120px);width:min(1320px,calc(100% - 64px));margin:0 auto;padding:105px 0 115px;border-top:1px solid var(--lp-border); }
+.lp-custom-fit-copy h2 { margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.7rem,5.3vw,5rem);font-weight:500;letter-spacing:-.07em;line-height:.98; }
+.lp-custom-fit-copy h2 em { color:var(--lp-brand);font-weight:400; }
+.lp-custom-fit-copy>p:not(.lp-eyebrow) { max-width:470px;margin:24px 0 28px;color:var(--lp-muted);font-size:.9rem;line-height:1.85; }
+.lp-custom-fit-board { min-width:0;padding:clamp(22px,3.2vw,42px);background:var(--lp-text);color:var(--lp-bg);box-shadow:var(--lp-shadow); }
+.lp-custom-fit-board-top,.lp-custom-fit-foot { display:flex;justify-content:space-between;gap:14px;color:color-mix(in srgb,var(--lp-bg) 62%,transparent);font-size:.58rem;font-weight:750;letter-spacing:.16em; }
+.lp-custom-fit-board article { display:grid;grid-template-columns:34px minmax(0,1fr) 20px;align-items:start;gap:14px;padding:25px 0;border-bottom:1px solid color-mix(in srgb,var(--lp-bg) 20%,transparent); }
+.lp-custom-fit-board article>span { padding-top:5px;color:#f08a68;font-size:.65rem;font-weight:800;letter-spacing:.1em; }
+.lp-custom-fit-board article strong { font-family:Georgia,serif;font-size:clamp(1.2rem,2vw,1.65rem);font-weight:500;letter-spacing:-.035em; }
+.lp-custom-fit-board article p { max-width:360px;margin:7px 0 0;color:color-mix(in srgb,var(--lp-bg) 68%,transparent);font-size:.78rem;line-height:1.7; }
+.lp-custom-fit-board article>b { justify-self:end;color:#f08a68;font-size:1.1rem;font-weight:400; }
+.lp-custom-fit-foot { margin-top:22px; }
+@media(max-width:900px) { .lp-custom-fit { grid-template-columns:1fr;gap:35px;padding:78px 0 85px; } .lp-custom-fit-copy { max-width:760px; } }
+@media(max-width:700px) { .lp-custom-fit { width:calc(100% - 36px);padding:70px 0; } .lp-custom-fit-board { padding:22px 18px; } }
+@media(prefers-reduced-motion:reduce) { .lp-custom-fit * { scroll-behavior:auto; } }
