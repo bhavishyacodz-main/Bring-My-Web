@@ -78,7 +78,7 @@ export function LandingPage() {
 
       <section className="sinter-range" id="products">
         <div className="sinter-section-heading"><div><p className="sinter-eyebrow">01 / PRODUCT RANGE</p><h2>The rest <i>of the shelf</i></h2></div><p>Standard parts ship from stock. Every one of them can be changed to fit your assembly.</p></div>
-        <div className="sinter-product-grid">{products.map((p,i) => <Link href="/templates" className="sinter-product-card" key={p.name}><div className="sinter-product-image"><img src={`https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/${p.image}`} alt={p.alt}/><span>0{i+1}</span><b>↗</b></div><div className="sinter-product-copy"><h3>{p.name}</h3><p>{p.copy}</p></div></Link>)}</div>
+        <div className="sinter-product-grid">{products.map((p,i) => <Link href="#quote" className="sinter-product-card" key={p.name} aria-label={`Request a quote for ${p.name}`}><div className="sinter-product-image"><img src={`https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/${p.image}`} alt={p.alt}/><span>0{i+1}</span><b>↗</b></div><div className="sinter-product-copy"><h3>{p.name}</h3><p>{p.copy}</p></div></Link>)}</div>
       </section>
 
       <section className="sinter-custom" id="capabilities">
@@ -96,7 +96,7 @@ export function LandingPage() {
         <div className="sinter-faq-list">{faqs.map(([q,a],i) => <div className={`sinter-faq-item ${openFaq===i ? "is-open" : ""}`} key={q}><button onClick={() => setOpenFaq(openFaq===i ? -1 : i)} aria-expanded={openFaq===i}><span>{q}</span><b>{openFaq===i ? "−" : "+"}</b></button>{openFaq===i && <p>{a}</p>}</div>)}</div>
       </section>
 
-      <section className="sinter-quote">
+      <section className="sinter-quote" id="quote">
         <div className="sinter-quote-copy"><p className="sinter-eyebrow">05 / START A CONVERSATION</p><h2>A price in <i>two days</i></h2><p>An engineer reads every request. If the part can be simpler, the reply says how.</p></div>
         <form className="sinter-quote-form" action="mailto:sales@example.com" method="post" encType="text/plain"><div className="sinter-form-row"><label>Name<input name="name" placeholder="Your name" required/></label><label>Work email<input type="email" name="email" placeholder="name@company.com" required/></label></div><label>What do you need?<textarea name="need" placeholder="For example, 500 alumina tubes, 40 mm across" required/></label><label>Link to a drawing<input name="drawing" placeholder="Paste a link to your file"/></label><button className="sinter-button" type="submit">Send the request <span>↗</span></button><small>This demo form opens your email app. No information is stored on this site.</small></form>
       </section>
