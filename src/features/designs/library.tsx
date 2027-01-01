@@ -1,4 +1,6 @@
 "use client";
+import {ManageListing,PlanPicker} from "./plan-picker";
+import {useHistory} from "./use-history";
 import {ListingImages} from "./listing-images";
 import {studioFormMessage} from "./forms";
 import { topics, groups, topicFor, isTopic } from "./categories";
@@ -39,8 +41,11 @@ export function Library({
   rows: Listing[];
   plans: PublicCommercialPlan[];
 }) {
+  const history=useHistory<Package|undefined>(undefined);
+  const {value:spec,set:show,reset}=history;
+  const [tool,selectTool]=useState("Details");
   const [raw, write] = useState(""),
-    [spec, show] = useState<Package>(),
+
     [notice, tell] = useState(""),
     [busy, wait] = useState(false);
   const [responses, setResponses] = useState<string[]>([]);
@@ -61,7 +66,7 @@ export function Library({
   const router = useRouter();
   const promptText =
     mode === "SDK" ? sdkPrompt : mode === "HTML" ? customPrompt : prompt;
-  const visible = rows.filter(r=>(tab==="All"||(tab==="Published")===r.listed)&&r.package.name.toLowerCase().includes(versionSearch.trim().toLowerCase()));
+  const visible = rows.filter(r=>!!r.archived===(tab==="Trash")&&(tab==="Trash"||tab==="All"||(tab==="Published")===r.listed)&&r.package.name.toLowerCase().includes(versionSearch.trim().toLowerCase()));
   const versionGroups=new Map<string,typeof rows>();
   for(const row of visible)versionGroups.set(row.package.slug,[...(versionGroups.get(row.package.slug)??[]),row]);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -81,6 +86,7 @@ export function Library({
     tell("");
   }
   function load(value: string, autoAdapt = false) {
+    selectTool("Details");
     remember(undefined);
     setImageRightsConfirmed(false);
     setRightsConfirmed(false);setAuthor("BringMyWeb");setCustomPrices({});
@@ -90,7 +96,7 @@ export function Library({
     setWarnings([]);
     acknowledge(false);
     write(value);
-    show(undefined);
+    reset(undefined);
     setResponses([]);
     tell("");
     try {
@@ -99,19 +105,19 @@ export function Library({
         .replace(/^```(?:html|json)?\s*/i, "")
         .replace(/\s*```$/, "");
       if (clean.startsWith("<")) {
-        modify(validatedStudioPackage(fromHTML(clean)));
+        {const loaded=validatedStudioPackage(fromHTML(clean));reset(loaded);write(pretty(loaded));}
         tell("HTML converted. Check your layout and fields before saving.");
         return;
       }
       const parsed = JSON.parse(clean);
       if (parsed?.personal && parsed?.settings && !parsed.base) {
         const result = convertResume(parsed);
-        show(result);
+        reset(result);
         write(pretty(result));
         tell(
           "Résumé converted. Photo, phone and email omitted. Review names, links and all remaining text. Use fictional details for shared templates.",
         );
-      } else {assertPackageSize(parsed);show(validatedStudioPackage(parsed));}
+      } else {assertPackageSize(parsed);reset(validatedStudioPackage(parsed));}
     } catch (e) {
       if (autoAdapt && value.trim().startsWith("<")) {
         adapt(undefined, value);
@@ -126,7 +132,7 @@ export function Library({
       setSections([]);
       selectSection("");
       remember(undefined);
-      modify(validatedStudioPackage(result.spec));
+      {const loaded=validatedStudioPackage(result.spec);reset(loaded);write(pretty(loaded));}
       setResponses([]);
       setWarnings(result.notices);
       acknowledge(!result.notices.length);
@@ -142,13 +148,14 @@ export function Library({
       }
     }
   }
-  async function send(action: string, id?: string) {
+  async function send(action: string, id?: string,extra?:Record<string,unknown>) {
+    if(action==="save"&&Object.values(customPrices).some(v=>!Number.isInteger(+v)||+v<1||+v>10000000)){tell("Enter a whole-rupee price for each selected plan.");return;}
     if (action === "save" && warnings.length && !ack) {
       tell("Review and accept the conversion report first.");
       return;
     }
     if(action==="save"&&!rightsConfirmed){tell("Confirm your permission to distribute this template.");return;}
-    if(action === "save" && spec && defaultImageCount(spec) && !imageRightsConfirmed) {tell("Confirm you have permission to use the default images.");return;}
+    if(action === "save" && spec && defaultImageCount(spec) && !imageRightsConfirmed) {selectTool("Pricing");tell("Confirm you have permission to use the default images.");return;}
     wait(true);
     tell("");
     try {
@@ -156,15 +163,17 @@ export function Library({
       const res = await fetch("/api/owner/designs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(id ? { action, id } : { action, package: spec, imageRightsConfirmed, author,rightsConfirmed,prices:Object.fromEntries(Object.entries(customPrices).filter(([,v])=>v.trim()).map(([k,v])=>[k,Number(v)])) }),
+        body: JSON.stringify(id ? { action, id,...extra } : { action, package: spec, imageRightsConfirmed, author,rightsConfirmed,prices:Object.fromEntries(Object.entries(customPrices).filter(([,v])=>v.trim()).map(([k,v])=>[k,Number(v)])) }),
       });
       const result = await res.json();
       if (!res.ok) throw Error(result.error);
       if (action === "save") remember({ id: result.id, raw, listed: false });
-      else if (saved && saved.id === id)
+      else if(saved?.id===id&&action==="archive")remember(undefined);
+      else if(saved?.id===id&&action==="plans")setCustomPrices(Object.fromEntries(Object.entries(extra?.prices??{}).map(([d,v])=>[d,String(v)])));
+      else if (saved && saved.id === id && (action==="hide"||action==="list"))
         remember({ ...saved, listed: action === "list" });
       tell(
-        action === "save"
+        action==="archive"?"Moved to Trash. Existing sites are unchanged.":action==="restore"?"Restored to Private.":action==="plans"?"Plans updated.":action==="curate"?"Gallery updated.":action === "save"
           ? "Saved privately. Ready to publish to the gallery."
           : action === "list"
             ? "Published in gallery."
@@ -182,7 +191,7 @@ export function Library({
     <div className="bm-library">
       <nav className="bm-top">
         <a href="#bm-import">Import a design</a>
-        <a href="#bm-versions">Saved versions ({rows.length})</a>
+        <a href="#bm-versions">Saved templates ({rows.filter(r=>!r.archived).length})</a>
         <Link href="/templates">View gallery ↗</Link>
       </nav>
       <details>
@@ -294,7 +303,7 @@ export function Library({
                 selectSection("");
                 setWarnings([]);
                 acknowledge(false);
-                show(undefined);
+                reset(undefined);
                 tell("");
                 setResponses([]);
               }}
@@ -365,7 +374,6 @@ export function Library({
               </small>
             </section>
           )}
-          {spec && defaultImageCount(spec)>0 && <section className="bm-report" aria-label="Default images"><h3>Default images ({defaultImageCount(spec)})</h3><p>These images load from their original public hosts until the customer replaces them. External hosts may receive visitor IP addresses, and images can disappear if removed by the host.</p><label><input type="checkbox" checked={imageRightsConfirmed} onChange={e=>setImageRightsConfirmed(e.target.checked)}/> I have permission to reuse and serve these images to customers.</label></section>}
           {warnings.length > 0 && (
             <section className="bm-report" aria-label="Conversion report">
               <h3>Review conversion changes</h3>
@@ -429,7 +437,7 @@ export function Library({
                 remember(undefined);
                 setWarnings([]);
                 acknowledge(false);
-                show(undefined);
+                reset(undefined);
                 tell("");
                 write("");
                 setResponses([]);
@@ -441,8 +449,14 @@ export function Library({
           {spec && base && (
             <>
               <h3>Personalize</h3>
-              <ListingImages spec={spec} change={next=>{setImageRightsConfirmed(false);modify(next);}}/>
-              {spec.forms && <details><summary>Forms ({spec.forms.length})</summary><StudioFormControls forms={spec.forms} change={forms=>modify({...spec,forms})}/></details>}
+              <div className="bm-history">{[false,true].map(forward=><button key={String(forward)} type="button" disabled={busy||!(forward?history.canRedo:history.canUndo)} onClick={()=>{
+                const next=history.move(forward);
+                if(next){write(pretty(next));tell("");choosePage("home");}
+              }}>{forward?"Redo ↷":"↶ Undo"}</button>)}</div>
+              <div className="bm-tools" role="group" aria-label="Template settings">
+                {["Details","Design","Pricing"].map(t=><button key={t} type="button" aria-pressed={tool===t} onClick={()=>selectTool(t)}>{t}</button>)}
+              </div>
+              <div hidden={tool!=="Details"}>
               <label>
                 Gallery category
                 <select
@@ -518,6 +532,11 @@ export function Library({
                   />
                 </label>
               ))}
+              <button onClick={()=>selectTool("Design")}>Edit design →</button>
+              </div>
+              <div hidden={tool!=="Design"}>
+              <ListingImages spec={spec} change={next=>{setImageRightsConfirmed(false);modify(next);}}/>
+              {spec.forms && <details><summary>Forms ({spec.forms.length})</summary><StudioFormControls forms={spec.forms} change={forms=>modify({...spec,forms})}/></details>}
               {(spec.menu||spec.profile)&&<details className="bm-editor-group"><summary>{spec.menu?"Menu & ordering":"Résumé settings"}</summary><Controls spec={spec} change={modify}/></details>}
               <button
                 type="button"
@@ -690,15 +709,17 @@ export function Library({
                   </label>
                 ))
               )}
-              <details open><summary>Listing information & publishing prices</summary>
+              <button className="bm-primary" onClick={()=>selectTool("Pricing")}>Review pricing →</button>
+              </div>
+              <div hidden={tool!=="Pricing"}>
+                <h4>Listing &amp; publishing prices</h4>
                 <label>Creator / studio name<input value={author} maxLength={80} onChange={e=>{setAuthor(e.target.value);remember(undefined);}}/></label>
                 <label><input type="checkbox" checked={rightsConfirmed} onChange={e=>{setRightsConfirmed(e.target.checked);remember(undefined);}}/> I own or have permission to distribute this design and its included assets.</label>
-                <p>Keep default family prices or set a price for this template only. Existing paid orders are unchanged.</p>
-                {plans.filter(p=>p.templateId===base.id).map(p=><label key={p.durationDays}>{p.durationDays} days · ₹{p.priceInr} default
-                  <input type="number" min="1" max="10000000" step="1" value={customPrices[String(p.durationDays)]??""} placeholder={String(p.priceInr)} onChange={e=>{setCustomPrices(prev=>({...prev,[String(p.durationDays)]:e.target.value}));remember(undefined);}}/>
-                </label>)}
+          {spec && defaultImageCount(spec)>0 && <section className="bm-report" aria-label="Default images"><h3>Default images ({defaultImageCount(spec)})</h3><p>These images load from their original public hosts until the customer replaces them. External hosts may receive visitor IP addresses, and images can disappear if removed by the host.</p><label><input type="checkbox" checked={imageRightsConfirmed} onChange={e=>setImageRightsConfirmed(e.target.checked)}/> I have permission to reuse and serve these images to customers.</label></section>}
+                <PlanPicker prices={customPrices} change={v=>{setCustomPrices(v);remember(undefined);}}/>
+                {!Object.keys(customPrices).length&&<small>Default plans · {plans.filter(p=>p.templateId===base.id).map(p=>p.durationDays+" days ₹"+p.priceInr).join(" · ")||"No active plans"}</small>}
                 <Link href="/dashboard/owner#owner-pricing-heading">Manage saved template prices ↗</Link>
-              </details>
+              <p>Save privately, then choose Publish template to make it visible.</p>
               <button
                 className="bm-primary"
                 disabled={busy || (warnings.length > 0 && !ack)}
@@ -706,6 +727,7 @@ export function Library({
               >
                 Save private version
               </button>
+              </div>
             </>
           )}
         </section>
@@ -787,7 +809,7 @@ export function Library({
       <section>
         <h2 id="bm-versions">Saved templates</h2>
         <div className="bm-version-toolbar">
-          <div role="group" aria-label="Template status">{["All","Private","Published"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
+          <div role="group" aria-label="Template status">{["All","Private","Published","Trash"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
           <label>Find a template<input type="search" placeholder="Search saved templates" value={versionSearch} onChange={e=>setVersionSearch(e.target.value)}/></label>
         </div>
         <p>Open a version to edit it. Hide the published version before publishing a replacement.</p>
@@ -795,7 +817,7 @@ export function Library({
         {[...versionGroups.entries()].map(([slug,versions])=>{
           const active=versions.find(r=>r.listed)??versions[0];
           const older=versions.filter(r=>r.id!==active.id);
-          const renderVersion=(row:typeof active)=><div className="bm-version-row" key={row.id}>
+          const renderVersion=(row:typeof active)=>row.archived?<div className="bm-version-row" key={row.id}><div>{row.package.name}<small>{formatIndiaTimestamp(row.created_at)}</small></div><button disabled={busy} onClick={()=>send("restore",row.id)}>Restore privately</button></div>:<div className="bm-version-row" key={row.id}>
             <div><strong>{row.package.name}</strong> <span className="bm-version-state">{row.listed?"In gallery":"Private"}</span><small>{formatIndiaTimestamp(row.created_at)}{!row.rights_confirmed&&!row.listed?" · Rights confirmation needed":""}</small></div>
             <div className="bm-version-actions"><button onClick={()=>{
               load(pretty(row.package));
@@ -803,6 +825,7 @@ export function Library({
               remember({raw:pretty(row.package),id:row.id,listed:row.listed});window.scrollTo(0,0);
             }}>Open</button>
             <button className={row.listed?"":"bm-primary"} disabled={busy||(!row.listed&&!row.rights_confirmed)} onClick={()=>{if(window.confirm((row.listed?"Hide ":"Publish ")+row.package.name+"?"))void send(row.listed?"hide":"list",row.id);}}>{row.listed?"Hide":"Publish template"}</button></div>
+            <ManageListing key={JSON.stringify([row.gallery_rank,row.gallery_badge,row.price_overrides])} row={row} busy={busy} send={send}/>
           </div>;
           return <article key={slug} className="bm-version-group">{renderVersion(active)}{older.length>0&&<details><summary>{older.length} other saved {older.length===1?"version":"versions"}</summary>{older.map(renderVersion)}</details>}</article>;
         })}

@@ -105,7 +105,7 @@ export function OwnerPricingConsole() {
 
   return <section className="owner-console-section owner-pricing-centre" aria-labelledby="owner-pricing-heading">
     <div className="owner-console-section-heading">
-      <div><h2 id="owner-pricing-heading">Pricing Centre</h2><p>Set the publishing price for each template. New orders use the current price; existing orders keep their purchased price.</p></div>
+      <div><h2 id="owner-pricing-heading">Pricing Centre</h2><p>Set the publishing price for each template. Existing orders keep their original price. <a href="/dashboard/owner/templates#bm-versions">Choose durations in Saved templates → Plans &amp; gallery</a></p></div>
       <button className="sites-secondary-button" type="button" onClick={() => void load()} disabled={loading||!!busy}>Refresh</button>
     </div>
     {error && <p className="billing-notice" role="alert">{error}</p>}

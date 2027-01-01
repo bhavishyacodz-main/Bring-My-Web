@@ -1,4 +1,5 @@
 import "server-only";
+import {effectiveListingPlans} from "@/features/designs/listing-prices";
 
 import { unstable_cache } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -102,7 +103,7 @@ export async function listCommercialPlansForSites(
   const rows=data.flatMap(row=>{
     const site=sites.find(s=>s.id===row.site_id);
     if(!site)return [];
-    return plans.filter(plan=>plan.templateId===site.templateId).map(plan=>({...plan,siteId:site.id,priceInr:row.price_overrides?.[String(plan.durationDays)]??plan.priceInr}));
+    return effectiveListingPlans(plans.filter(plan=>plan.templateId===site.templateId),row.price_overrides,row.price_overrides?._custom===true).map(plan=>({...plan,siteId:site.id}));
   });
   return [...plans,...rows];
 }

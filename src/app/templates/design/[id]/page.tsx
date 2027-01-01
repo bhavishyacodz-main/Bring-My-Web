@@ -39,7 +39,7 @@ export default async function DesignDetail({
   ]);
   const existing =
     !base.multiple && sites.find((site) => site.templateId === base.id);
-  const prices = effectiveListingPlans(plans.filter((plan) => plan.templateId === base.id),row.price_overrides);
+  const prices = effectiveListingPlans(plans.filter((plan) => plan.templateId === base.id),row.price_overrides,row.custom_durations);
   const topic=topicFor(p.base,p.topic,!!p.menu)
   const back=(await searchParams).returnTo;
   const gallery=typeof back==="string"&&back.startsWith("/templates?")?back:"/templates"
@@ -51,8 +51,8 @@ export default async function DesignDetail({
       <Link className="bm-detail-back" href={gallery}>← All templates</Link>
       <header>
         <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link>
-        <h1>{p.name}</h1>
-        <p>{p.description}</p><div className="bm-detail-meta"><span>By {row.author_name}</span>{startingPrice!==null&&<span>From {formatPrice(startingPrice)}</span>}<span>Free to customize</span></div>
+        {row.gallery_badge&&<strong> · {row.gallery_badge}</strong>}<h1>{p.name}</h1>
+        <p>{p.description}</p><div className="bm-detail-meta"><span>By {row.author_name}</span>{startingPrice!==null&&<span>From {formatPrice(startingPrice)}</span>}<span>Free to customize</span><a href="#bm-publishing-title">Compare plans ↓</a></div>
       </header>
       <TemplatePreviewFrame templateId={base.id} document={seed(p)} />
       <section>
@@ -80,7 +80,7 @@ export default async function DesignDetail({
       <section className="bm-pricing-detail" aria-labelledby="bm-publishing-title">
         <h2 id="bm-publishing-title">Publishing plans</h2>
         <p>Choose how long your website stays online. Customize and preview for free.</p>
-        {prices.length?<div className="bm-plan-grid">{prices.map(plan=><article className="bm-plan-card" key={plan.durationDays}><span>{plan.durationDays} days</span><strong>{formatPrice(plan.priceInr)}</strong><small>One-time payment</small><ul><li>{plan.limits.storageMb} MB storage</li><li>Shareable website link</li><li>Republish while active</li></ul></article>)}</div>:<p role="status">Prices are temporarily unavailable.</p>}
+        {prices.length?<div className="bm-plan-grid">{prices.map(plan=><article className="bm-plan-card" key={plan.durationDays}><span>{plan.durationDays>=90?Math.round(plan.durationDays/30)+" months · ":""}{plan.durationDays} days</span><strong>{formatPrice(plan.priceInr)}</strong><small>One-time payment</small><ul><li>{plan.limits.storageMb} MB storage</li><li>Shareable website link</li><li>Republish while active</li></ul></article>)}</div>:<p role="status">Prices are temporarily unavailable.</p>}
         <p className="bm-plan-note">{base.trial?"Trial eligibility is checked on your account.":"Publishing requires a paid plan."} No automatic renewal.</p>
       </section>
       <section className="bm-detail-info"><h2>Template information</h2>

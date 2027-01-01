@@ -1,3 +1,4 @@
+import {listingDays} from "@/features/designs/listing-prices";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isOwnerUserId } from "@/server/auth/require-owner";
@@ -25,6 +26,14 @@ export async function POST(req: Request) {
   const table = createServiceClient().from("studio_designs");
   try {
     const x = JSON.parse(body.text);
+    if(["archive","restore","curate","plans"].includes(x.action)){
+      if(typeof x.id!=="string"||!/^[-a-f0-9]{36}$/i.test(x.id))return fail("Invalid listing.");
+      const {data,error}=await createServiceClient().rpc("manage_studio_listing",{
+        p_actor:user.id,p_id:x.id,p_action:x.action,p_rank:x.rank??null,p_badge:x.badge||null,p_prices:x.action==="plans"?x.prices:null
+      });
+      if(error||data!==true)return fail("Could not update this version. Check the settings and refresh.",409);
+      return Response.json({ok:true});
+    }
     if (x.action === "save") {
       assertPackageSize(x.package);
       const p = validatedStudioPackage(x.package);
@@ -42,7 +51,7 @@ export async function POST(req: Request) {
         const {data:available,error:planError}=await createServiceClient().from("commercial_plan_catalog").select("duration_days").eq("template_id","tpl_"+p.base.replaceAll("-","_")+"_v1").eq("is_active",true);
         if(planError)return fail("Could not check available publishing durations.",503);
         for(const [days,price] of Object.entries(x.prices)){
-          if(!available?.some(plan=>String(plan.duration_days)===days)||typeof price!=="number"||!Number.isSafeInteger(price)||price<1||price>10000000)return fail("Choose a valid duration and whole-rupee price.");
+          if(!available?.length||Object.keys(x.prices).length>3||!listingDays.some(d=>String(d)===days)||typeof price!=="number"||!Number.isSafeInteger(price)||price<1||price>10000000)return fail("Choose a valid duration and whole-rupee price.");
           priceOverrides[days]=price;
         }
       }
@@ -53,7 +62,7 @@ export async function POST(req: Request) {
           created_by: user.id,
           author_name: author,
           rights_confirmed: true,
-          price_overrides:priceOverrides,
+          price_overrides:priceOverrides,custom_durations:Object.keys(priceOverrides).length>0,
         })
         .select("id")
         .single();

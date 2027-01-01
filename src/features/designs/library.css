@@ -171,3 +171,16 @@
 .bm-library .bm-editor-group {border:1px solid var(--ui-border)!important;border-radius:12px;padding:12px!important;margin:12px 0;}
 .bm-library .bm-controls fieldset {min-width:0;}
 .bm-library .bm-controls label {display:block;margin-top:8px;}
+.bm-version-row{flex-wrap:wrap}
+.bm-version-row>.bm-manage{flex:1 0 100%;min-width:0;margin:0}
+.bm-library .bm-picker,.bm-manage[open]{display:grid;gap:10px;padding-block:12px}
+.bm-library .bm-picker>div,.bm-history{display:flex;flex-wrap:wrap;gap:6px}
+.bm-library .bm-picker button,.bm-library .bm-history button{min-height:42px;margin:0}
+.bm-library .bm-picker button[aria-pressed=true]{background:#4834bd;color:white}
+.bm-library .bm-manage label,.bm-library .bm-picker label{display:grid;gap:6px;max-width:460px}
+.bm-library .bm-manage button{justify-self:start}
+.bm-library .bm-manage summary{cursor:pointer;font-weight:600;padding-block:8px}
+.bm-library .bm-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:4px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:14px;margin:12px 0}
+.bm-library .bm-tools button{min-width:0;min-height:42px;margin:0;padding:6px;border:0}
+.bm-library .bm-tools button[aria-pressed=true]{background:#4834bd;color:#fff;outline:none}
+.bm-library .bm-tools button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import {verifiedAuthenticationTime} from "@/server/auth/recent-auth";
 import { createClient } from "@/lib/supabase/server";
 import { getAppOrigin } from "@/server/auth/app-url";
 import { getSafeNextPath } from "@/server/auth/safe-next-path";
@@ -60,7 +61,7 @@ async function completeDeletionReauth(
   const user = userResult.data.user;
   const claims = claimsResult.data?.claims as Record<string, unknown> | undefined;
   const now = Math.floor(Date.now() / 1000);
-  const authTime = Number(claims?.auth_time);
+  const authTime = verifiedAuthenticationTime(claims);
   const hasGoogle = Boolean(user && (
     user.app_metadata?.provider === "google" ||
     (user.identities ?? []).some(identity => identity.provider === "google")

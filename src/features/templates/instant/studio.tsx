@@ -1,4 +1,5 @@
 "use client";
+import {useHistory} from "@/features/designs/use-history";
 import { useRef, useEffect, useState, type ReactNode } from "react";
 import type { SiteDocument, JsonValue } from "../template-types";
 import { snapshot, palettes, packageLayouts, missingPackageField, pageLayout, type Package } from "../../designs/package";
@@ -30,7 +31,9 @@ export function InstantStudio({
   exit,
   publication,
 }: Props) {
-  const [doc, update] = useState(initial),
+  const history=useHistory(initial);
+  const {value:doc,set:update}=history;
+  const
     [saved, mark] = useState(initial),
     [busy, setBusy] = useState(false),
     [error, report] = useState(""),
@@ -221,6 +224,7 @@ export function InstantStudio({
             </button>
           </div>
           <h1>{spec?.name ?? d.name}</h1>
+          <div style={{display:"flex",gap:8,marginBlock:10}}>{[false,true].map(forward=><button key={String(forward)} type="button" disabled={busy||!(forward?history.canRedo:history.canUndo)} onClick={()=>{history.move(forward);report("");reviewing(false);}}>{forward?"Redo ↷":"↶ Undo"}</button>)}</div>
           <nav className="ix-steps" aria-label="Editing progress">
             {["Content", "Customize", "Review"].map((label, i) => (
               <button

@@ -55,6 +55,16 @@ export default function TemplatePreviewFrame({
   document: SiteDocument;
   compact?: boolean;
 }) {
+  const [expanded,expand]=useState(false);
+  useEffect(()=>{
+    if(!expanded)return;
+    const body=window.document.body;
+    const previous=body.style.overflow;
+    const escape=(e:KeyboardEvent)=>{if(e.key==="Escape")expand(false)};
+    body.style.overflow="hidden";
+    window.addEventListener("keydown",escape);
+    return ()=>{body.style.overflow=previous;window.removeEventListener("keydown",escape)};
+  },[expanded]);
   const [mode, setMode] = useState<TemplatePreviewViewport | "auto">("auto");
   const [available, setAvailable] = useState(0);
   const [retryKey, setRetryKey] = useState(0);
@@ -98,13 +108,13 @@ export default function TemplatePreviewFrame({
       className={
         compact
           ? "customer-template-preview customer-template-preview--compact"
-          : "customer-template-preview"
+          : expanded?"customer-template-preview bm-expanded":"customer-template-preview"
       }
       aria-label={compact ? "Template cover" : "Interactive website preview"}
     >
       {!compact && (
         <div className="customer-template-preview-toolbar">
-          <span>Interactive preview</span>
+          <button type="button" aria-pressed={expanded} onClick={()=>expand(v=>!v)}>{expanded?"Close preview ×":"Expand preview ↗"}</button>
           <div role="group" aria-label="Preview device">
             {(["auto", "desktop", "tablet", "mobile"] as const).map((item) => (
               <button

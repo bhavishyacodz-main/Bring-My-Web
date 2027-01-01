@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import {verifiedAuthenticationTime} from "@/server/auth/recent-auth";
 import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 
@@ -12,7 +13,7 @@ const RECENT_AUTH_SECONDS = 15 * 60;
 
 async function hasRecentAuthentication(supabase: Awaited<ReturnType<typeof createClient>>) {
   const { data, error } = await supabase.auth.getClaims();
-  const authTime = Number(data?.claims?.auth_time);
+  const authTime = verifiedAuthenticationTime(data?.claims);
   const now = Math.floor(Date.now() / 1000);
   return !error && Number.isSafeInteger(authTime) && authTime <= now && now - authTime <= RECENT_AUTH_SECONDS;
 }

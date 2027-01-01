@@ -113,15 +113,15 @@ export default async function TemplatesPage({
       <div className="bm-results"><strong aria-live="polite">{templates.length+imported.length} {templates.length+imported.length===1?"template":"templates"}</strong><span>Free to edit · Preview before publishing</span></div>
       {templates.length || imported.length ? (
         <ul className="customer-template-grid">
-          {imported.map(({id,package:p,price_overrides,author_name})=>{
+          {imported.map(({id,package:p,price_overrides,author_name,custom_durations,gallery_badge})=>{
             const base=designFor(p.base)!;
             const pkg=publishedPackages.find(t=>t.manifest.id===base.id);
             const prior=!base.multiple&&sites?.find(site=>site.templateId===base.id);
-            const prices=effectiveListingPlans(plans.filter(t=>t.templateId===base.id),price_overrides);
+            const prices=effectiveListingPlans(plans.filter(t=>t.templateId===base.id),price_overrides,custom_durations);
             return <li className="customer-template-card" key={id}>
               <div className="gallery-showcase"><Link className="bm-hit" href={detailHref(id)} aria-label={"View "+p.name}><span>View details →</span></Link><div className="gallery-window"><TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/></div></div>
               <div className="customer-template-card-copy">
-              <p className="customer-template-card-kicker">{topicLabel(topicFor(p.base,p.topic,!!p.menu))}</p><h2>{p.name}</h2><small>{author_name}</small>
+              <p className="customer-template-card-kicker">{gallery_badge&&<strong>{gallery_badge} · </strong>}{topicLabel(topicFor(p.base,p.topic,!!p.menu))}</p><h2>{p.name}</h2><small>{author_name}</small>
               <p className="bm-price">{prices.sort((a,b)=>a.priceInr-b.priceInr).slice(0,1).map(t=>"From ₹"+t.priceInr+" · "+formatPlanDuration(t.durationDays)).join(" · ")||"Pricing unavailable"}</p>
               <div className="bm-quick"><details open={draftTemplate==="studio_"+id||undefined}><summary>Quick edit</summary><div><p>{p.description}</p>
               {sites===null?<Link href={galleryReturnTo}>Refresh website status</Link>:prior?<><p>This design shares the one-site limit with {base.name}. Your existing site is unchanged.</p><Link className="secondary-button" href={"/dashboard/sites/"+prior.id+"/edit"}>Open existing site</Link></>:pkg&&canCreateTemplate(pkg.manifest,templateVersions)?<CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id} nextPath={galleryReturnTo}/>:<p>Editing temporarily unavailable</p>}</div></details>
