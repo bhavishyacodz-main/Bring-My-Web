@@ -45,7 +45,7 @@ export function LandingPage() {
               <div className="sinter-pages-wrap">
                 <button className="sinter-pages-trigger" onClick={() => setPagesOpen(!pagesOpen)} aria-expanded={pagesOpen} aria-controls="sinter-pages-menu">Pages <span>⌄</span></button>
                 {pagesOpen && <div className="sinter-pages-menu" id="sinter-pages-menu">{pageGroups.map((group) => <div className="sinter-pages-group" key={group.title}><b>{group.title}</b>{group.links.map(([label, href]) => <a href={href} key={label} onClick={() => { setPagesOpen(false); setMenuOpen(false); }}>{label}</a>)}</div>)}</div>}
-              </div>>
+              </div>
             </div>
             <div className="sinter-nav-extra"><Link href="/about">About</Link><Link href="/contact">Contact</Link><Link className="sinter-button" href="/contact">Request a quote <span>↗</span></Link></div>
           </nav>
