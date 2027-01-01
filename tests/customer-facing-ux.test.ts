@@ -54,7 +54,7 @@ describe("customer-facing UX consistency", () => {
   it("keeps the dedicated sign-in composition, one account-switch cancellation, and accessible form states", () => {
     expect(login).toContain("login-showcase-card");
     expect(login).toContain("login-mobile-brand");
-    expect(login).toContain("Cancel account switch") === false;
+    expect(login).not.toContain("Cancel account switch");
     expect(auth).toContain("Sign in to BringMyWeb");
     expect(auth).toContain("Show password");
     expect(auth).toContain("maxLength={254}");
@@ -66,6 +66,9 @@ describe("customer-facing UX consistency", () => {
     expect(auth).toContain("Forgot password?");
     expect(auth).toContain("role=\"alert\"");
     expect(auth).toContain("Cancel account switch");
+    expect(login).toContain("Instagram or Facebook");
+    expect(login).toContain("auth_callback_unavailable");
+    expect(login).toContain("getSafeNextPath");
     expect((auth.match(/Cancel account switch/g) ?? [])).toHaveLength(1);
     const loginCss = read("src/features/auth/login-page.css");
     expect(loginCss).toContain("grid-template-columns: minmax(0, 1.08fr) minmax(400px, .92fr)");
