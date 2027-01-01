@@ -191,7 +191,13 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     console.log("PASS: landing and dashboard theme controls stay synchronized across route navigation");
     assert.match(await page.locator("h1").first().textContent() ?? "", /^Templates$/);
     const cards = page.locator(".template-dev-card");
-    assert.equal(await cards.count(), packages.length + 1, "Internal previews include the rental package");
+    const instantDesigns = JSON.parse(readFileSync(resolve("src/features/templates/instant/designs.json"), "utf8"));
+    assert.equal(await cards.count(), packages.length + instantDesigns.length + 1,
+      "Internal previews include the six instant templates, legacy packages and rental package");
+    for (const design of instantDesigns) {
+      const link = cards.locator('a[href="/dev/template-previews/' + design.slug + '"]');
+      assert.equal(await link.count(), 1, "Missing instant preview " + design.slug);
+    }
     assert.equal(await cards.filter({hasText:"RentAnything"}).locator(".template-dev-meta").filter({hasText:/\bunpublished\b/}).count(), 1,
       "RentAnything must remain available only as an unpublished internal preview");
     const cardText = await cards.allTextContents();
@@ -894,6 +900,25 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       await assertMissingPreview(page, response);
     }
     await checkClassLinkPreview(page, appUrl);
+    for (const design of instantDesigns) {
+      const response = await page.goto(appUrl + "/templates/" + design.slug, { waitUntil: "domcontentloaded", timeout: 45000 });
+      assert.equal(response?.status(), 200, design.slug + " detail must load");
+      await page.getByRole("heading", { name: design.name, exact: true }).first().waitFor();
+      await page.getByRole("link", { name: "Sign in to edit" }).waitFor();
+      await page.locator(".customer-template-preview-document > :not(.customer-template-preview-loading):not(.customer-template-preview-skeleton):not(.customer-template-preview-error)").first().waitFor({state:"attached"});
+      const phone = page.getByRole("button", {name:"Mobile",exact:true});
+      await phone.click();
+      assert.equal(await phone.getAttribute("aria-pressed"),"true");
+      if (design.slug === "smart-registration") {
+        const form = page.locator(".customer-template-preview-document form");
+        await form.getByLabel("Your name").fill("Example Visitor");
+        await form.getByLabel("Phone number").fill("9000000000");
+        await form.getByRole("checkbox").check();
+        await form.getByRole("button",{name:"Test response"}).click();
+        await form.getByText("Preview only. No response was sent.").waitFor();
+      }
+      await page.getByRole("button",{name:"Auto",exact:true}).click();
+    }
     const rentalPreview = await page.goto(appUrl + "/templates/rent-anything-auto", { waitUntil: "networkidle" });
     await assertMissingPreview(page, rentalPreview);
     const unknownCustomerPreview = await page.goto(appUrl + "/templates/not-a-template", { waitUntil: "networkidle" });
@@ -916,8 +941,8 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       await context.addCookies(cookies);
       const customerCatalogue = await page.goto(appUrl + "/templates", { waitUntil: "networkidle" });
       assert.equal(customerCatalogue?.status(), 200, "Customer-facing template catalogue must be reachable");
-      await page.getByRole("heading", { name: "Template Gallery", exact: true }).waitFor();
-      assert.equal(await page.locator(".customer-catalogue-filters").count(), 0);
+      await page.getByRole("heading", { name: "Find your template", exact: true }).waitFor();
+      assert.equal(await page.locator(".customer-catalogue-filters").count(), 1);
       await page.setViewportSize({ width: 390, height: 844 });
       const catalogueColumns = await page.locator(".customer-template-grid").evaluate((node) => getComputedStyle(node).gridTemplateColumns);
       assert.ok(catalogueColumns.split(" ").length <= 1, "Mobile catalogue must remain a single-column layout");
@@ -928,13 +953,17 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.ok(contrastRatio(galleryHeading.color, galleryHeading.background) >= 4.5,
         "Template gallery heading must meet WCAG AA contrast in the selected theme");
       await page.goto(appUrl + "/templates", { waitUntil: "networkidle" });
-      assert.equal(await page.locator(".customer-template-card").count(), 1);
-      assert.equal(await page.locator('a[href^="/templates/classlink"]').count(), 1);
-      assert.doesNotMatch(await page.locator(".customer-template-card").innerText(), /BioStudio|SkillBridge|Gym Membership Manager|RentAnything/);
+      assert.ok(await page.locator(".customer-template-card").count() >= instantDesigns.length + 1);
+      for (const slug of ["classlink",...instantDesigns.map(d=>d.slug)]) {
+        assert.equal(await page.locator('.customer-template-card .bm-hit[href^="/templates/'+slug+'?"]').count(),1);
+      }
+      for (const legacy of [...packages.map(p=>p.slug),"rent-anything-auto"]) {
+        assert.equal(await page.locator('.customer-template-card .bm-hit[href^="/templates/'+legacy+'?"]').count(),0);
+      }
       await page.goto(appUrl + "/templates?q=coaching&category=education", { waitUntil: "networkidle" });
-      assert.match(await page.locator(".customer-template-card").innerText(), /ClassLink/);
+      assert.ok((await page.locator(".customer-template-card").allTextContents()).some(text=>text.includes("ClassLink")));
       assert.deepEqual(mutatingSiteRequests, [], "Customer-facing catalogue and preview issued a site mutation request");
-      console.log("PASS: customer catalogue offers only ClassLink");
+      console.log("PASS: customer catalogue offers ClassLink and the instant template families");
       await page.setViewportSize({ width: 1365, height: 900 });
       const editorResponse = await page.goto(appUrl + "/dashboard/sites/" + encodeURIComponent(authenticatedSiteId) + "/edit", { waitUntil: "networkidle" });
       assert.equal(editorResponse?.status(), 200, "Authenticated browser could not open the owner's editor");
