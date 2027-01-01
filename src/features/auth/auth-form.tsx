@@ -26,9 +26,9 @@ export function AuthForm({ nextPath = "/dashboard", allowAccountSwitch = false }
   const forgotHref = "/forgot-password?email=" + encodeURIComponent(email) + (nextPath !== "/dashboard" ? "&next=" + encodeURIComponent(nextPath) : "");
 
   return (
-    <section className="auth-panel" aria-labelledby="auth-title">
+    <section className="auth-panel" aria-labelledby="auth-title" aria-busy={authenticationPending}>
 
-      <h1 id="auth-title">{allowAccountSwitch ? "Switch account" : "Sign in to your account"}</h1>
+      <h1 id="auth-title">{allowAccountSwitch ? "Switch account" : "Sign in to BringMyWeb"}</h1>
       <p className="auth-intro">Create, personalise and share a website in minutes.</p>
       <form action={googleAction} className="auth-form">
         {allowAccountSwitch && <input type="hidden" name="switch" value="1" />}
