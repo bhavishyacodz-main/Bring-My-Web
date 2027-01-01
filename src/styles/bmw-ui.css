@@ -6,7 +6,7 @@
  * --bmw-ui-line, --bmw-ui-accent, --bmw-ui-accent-ink, --bmw-ui-focus,
  * --bmw-ui-success, --bmw-ui-warning, --bmw-ui-danger, --bmw-ui-shadow.
  * Classes: .bmw-ui-field, .bmw-ui-button (+ --primary/secondary/subtle/destructive),
- * .bmw-ui .bmw-ui-icon-button, .bmw-ui-input, .bmw-ui-status (+ --success/warning/danger),
+ * .bmw-ui .bmw-ui-icon-button, .bmw-ui .bmw-ui-input, .bmw-ui-status (+ --success/warning/danger),
  * .bmw-ui-alert (+ --success/warning/danger), .bmw-ui-skeleton,
  * .bmw-ui-dialog-surface.
  */
@@ -57,7 +57,7 @@
 
 .bmw-ui .bmw-ui-button,
 .bmw-ui .bmw-ui-icon-button,
-.bmw-ui .bmw-ui-input {
+.bmw-ui .bmw-ui .bmw-ui-input {
   box-sizing: border-box;
   min-height: 44px;
   border: 1px solid var(--bmw-ui-line);
@@ -101,13 +101,13 @@
   color: #ffffff;
 }
 
-:root[data-theme="dark"] .bmw-ui .bmw-ui .bmw-ui-button--primary {
+:root[data-theme="dark"] .bmw-ui .bmw-ui-button--primary {
   border-color: #b5a6ff;
   background: #b5a6ff;
   color: #20164f;
 }
 
-:root[data-theme="dark"] .bmw-ui .bmw-ui .bmw-ui-button--destructive {
+:root[data-theme="dark"] .bmw-ui .bmw-ui-button--destructive {
   border-color: #ffaaa5;
   background: #ffaaa5;
   color: #4d1110;
@@ -207,7 +207,7 @@
   background: #e9e6ee;
 }
 
-:root[data-theme="dark"] .bmw-ui .bmw-ui .bmw-ui-skeleton {
+:root[data-theme="dark"] .bmw-ui .bmw-ui-skeleton {
   background: #393743;
 }
 
@@ -221,8 +221,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bmw-ui .bmw-ui .bmw-ui-button,
-  .bmw-ui .bmw-ui .bmw-ui-icon-button,
+  .bmw-ui .bmw-ui-button,
+  .bmw-ui .bmw-ui-icon-button,
   .bmw-ui .bmw-ui-input {
     transition: none;
   }
