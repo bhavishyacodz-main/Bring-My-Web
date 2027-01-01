@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 
 type Enquiry = { id: number; name: string; phone: string; message: string; unread: boolean; time: string };
 
@@ -67,6 +67,18 @@ export function LandingPage() {
     setNotice("Sample inbox marked as read.");
   }
 
+  function movePreview(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let next: number | null = null;
+    if (event.key === "ArrowRight") next = (index + 1) % previews.length;
+    if (event.key === "ArrowLeft") next = (index - 1 + previews.length) % previews.length;
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = previews.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    setActivePreview(next);
+    document.getElementById("lp2-preview-tab-" + previews[next].id)?.focus();
+  }
+
   const selectedPreview = previews[activePreview];
 
   return (
@@ -126,7 +138,7 @@ export function LandingPage() {
               {previews.map((preview, index) => (
                 <button key={preview.id} type="button" role="tab" id={"lp2-preview-tab-" + preview.id}
                   aria-selected={activePreview === index} aria-controls={"lp2-preview-panel-" + preview.id}
-                  tabIndex={activePreview === index ? 0 : -1} onClick={() => setActivePreview(index)}>
+                  tabIndex={activePreview === index ? 0 : -1} onClick={() => setActivePreview(index)} onKeyDown={(event) => movePreview(event, index)}>
                   {preview.tab}
                 </button>
               ))}
