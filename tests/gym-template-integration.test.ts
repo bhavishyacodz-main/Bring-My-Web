@@ -165,7 +165,7 @@ describe("Gym template preview text editing", () => {
   });
 
   it("formats Gym trial and subscription dates in the same India timezone during hydration", () => {
-    expect(siteTrialCountdown).toContain('timeZone: "Asia/Kolkata"');
+    expect(siteTrialCountdown).toContain("formatIndiaDateTime");
     expect(gymWorkspace).toContain('dateStyle: "medium", timeZone: "Asia/Kolkata"');
   });
 
@@ -730,8 +730,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(page).toContain("process.env.APP_URL");
     expect(gymWorkspace).toContain("formatToParts(new Date(value))");
     expect(gymWorkspace).toContain("part.value.toUpperCase()");
-    expect(siteTrialCountdown).toContain("formatToParts(date)");
-    expect(siteTrialCountdown).toContain("part.value.toUpperCase()");
+    expect(siteTrialCountdown).toContain("formatIndiaDateTime");
     expect(api).toContain("validCollectionItem");
     expect(gymWorkspace).toContain("controller.abort()");
     expect(gymWorkspace).toContain("latest.delete(member.id)");

@@ -16,10 +16,15 @@ const change = (site, slug) => one("select * from public.change_site_public_link
 const publicRead = (slug) => one("select site_id,public_slug from public.get_public_site_snapshot_by_identifier($1)",[slug]);
 try {
   const a=await create(owner,"alpha");
-  await assert.rejects(change(a,"alpha-academy"),/Publish or restore/);
+  assert.equal((await change(a,"draft-first")).public_slug,"draft-first");
+  assert.equal((await change(a,"alpha-academy")).public_slug,"alpha-academy");
+  await role("anon");
+  assert.equal(await publicRead("alpha-academy"),undefined);
+  await role("authenticated",owner);
   await one("select * from public.publish_site_snapshot($1,0,null)",[a]);
   await db.exec("reset role");
   const before=await one("select id,slug,public_id,public_slug,published_version from public.sites where id=$1",[a]);
+  assert.equal((await one("select count(*)::int as n from private.site_public_link_aliases where slug='draft-first'")).n,0);
   await role("authenticated",owner);
   assert.equal((await change(a,"Alpha-Academy")).public_slug,"alpha-academy");
   assert.equal((await change(a,"alpha-academy")).public_slug,"alpha-academy");
@@ -49,7 +54,7 @@ try {
   await db.exec("reset role");
   await db.query("insert into public.site_deletion_requests(site_id,owner_id,grace_until) values ($1,$2,now()+interval '30 days')",[b,other]);
   await role("authenticated",other);
-  await assert.rejects(change(b,"beta-new"),/Publish or restore/);
+  await assert.rejects(change(b,"beta-new"),/Restore your website/);
   await role("anon");
   assert.equal(await publicRead("beta-academy"),undefined);
   await role("authenticated",owner);

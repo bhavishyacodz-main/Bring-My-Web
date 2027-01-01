@@ -1,5 +1,7 @@
 "use client";
 
+import { formatIndiaDateTime } from "@/lib/format-india-date";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -10,12 +12,7 @@ type Props = {
   recoveryMethod: AccountRecoveryMethod; serverNow?: string; compact?: boolean;
 };
 
-function formatDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "Unavailable"
-    : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(date) + " IST";
-}
+
 
 export function SiteDeletionRecovery({
   siteId, ownerId, ownerEmail, requestedAt, graceUntil, recoveryMethod, serverNow, compact = false,
@@ -141,8 +138,8 @@ export function SiteDeletionRecovery({
       <p className="bmw-deletion-kicker">WEBSITE DELETION REQUEST</p>
       <h2 id={"bmw-deletion-heading-" + siteId}>Website access is paused</h2>
       <p>A deletion request is pending. Public serving and website editing are paused until the request is cancelled.</p>
-      <p><strong>Requested:</strong> {validRequested ? <time dateTime={requestedAt}>{formatDate(requestedAt)}</time> : "Unavailable"}</p>
-      <p><strong>Recovery deadline:</strong> {validDeadline ? <time dateTime={graceUntil}>{formatDate(graceUntil)}</time> : "Unavailable — contact support."}</p>
+      <p><strong>Requested:</strong> {validRequested ? <time dateTime={requestedAt}>{formatIndiaDateTime(requestedAt)}</time> : "Unavailable"}</p>
+      <p><strong>Recovery deadline:</strong> {validDeadline ? <time dateTime={graceUntil}>{formatIndiaDateTime(graceUntil)}</time> : "Unavailable — contact support."}</p>
       <p className="bmw-deletion-important">Your website data remains stored. The recovery window does not automatically erase it, and permanent deletion is not performed by this request.</p>
     </div>
     {canCancel && recoveryMethod === "google" ? <div className="bmw-deletion-recovery">

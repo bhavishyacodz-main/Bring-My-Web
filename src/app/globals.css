@@ -3598,3 +3598,11 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 13p
   .workspace-site-link-editor-actions > button { flex:1 1 110px; }
   .workspace-site-public-link > :is(a,button) { flex:1 1 100px; }
 }
+
+/* Publish setup uses BringMyWeb's own address card, not the preview's theme. */
+.workspace-site-link-editor--setup { padding:14px; border:1px solid var(--ui-border); border-radius:14px; background:var(--ui-surface-raised,var(--ui-surface)); color:var(--ui-text); margin:10px 0; }
+.workspace-address-current { font:500 13px/1.5 ui-monospace,monospace; overflow-wrap:anywhere; color:var(--ui-text); margin:8px 0 12px; }
+.workspace-site-link-editor--setup form { margin-top:8px; }
+.bmw-publication-panel .workspace-site-link-editor :is(button,input) { min-height:44px; }
+.workspace-site-link-editor--setup .sites-primary-button { background:var(--ui-primary,#4338ca);color:white; }
+.workspace-site-link-editor--setup .sites-secondary-button { background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border); }

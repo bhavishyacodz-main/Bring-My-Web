@@ -61,6 +61,11 @@ try {
       revision=Number((await row("save_site_draft($1,0,$2,2)",id,JSON.stringify(draft))).revision);
       assert.equal(revision,1);
     }
+    const reserved = "journey-" + d.slug;
+    assert.equal((await row("change_site_public_link($1,$2)", id, reserved)).public_slug,reserved);
+    await db.exec("reset role;set role anon");
+    assert.equal(await row("get_public_site_snapshot_by_identifier($1)",reserved),undefined);
+    await auth(user);
     const rights = await row("get_my_site_publication_entitlement($1)", id);
     assert.equal(rights.trial_eligible, d.trial);
     const publish = () => row("publish_site_snapshot($1,$2,null)", id, revision);

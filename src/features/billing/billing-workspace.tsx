@@ -5,6 +5,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SiteSummary } from "@/features/sites/site-types";
+import { SiteLinkEditor } from "@/features/sites/site-link-editor";
 import { checkPublishedSite } from "@/features/sites/public-availability";
 import { getWorkspaceSitePublicPath } from "@/features/sites/workspace-site-utils";
 import { formatRemainingTime } from "@/features/sites/access-duration";
@@ -202,6 +203,9 @@ const date = (value: string | null) => {
 
 export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", initialSiteId, initialOrderId = "", initialDurationDays = 30, siteSelectionNotice = "", returnTo = "", accountLabel = "Your account" }: { sites: SiteSummary[]; publicOrigin?: string; plans: Plan[]; plansError?: string; initialSiteId?: string; initialOrderId?: string; initialDurationDays?: number; siteSelectionNotice?: string; returnTo?: string; accountLabel?: string }) {
   const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
+  const [pendingAddressSite,setPendingAddressSite] = useState<string | null>(null);
+  const [reservedAddresses,setReservedAddresses] = useState<Record<string,string>>({});
+  const addressPending = pendingAddressSite === siteId;
   const [showSitePicker, setShowSitePicker] = useState(!initialSiteId);
   const [availablePlans, setAvailablePlans] = useState(plans);
   const [planLoadError, setPlanLoadError] = useState(plansError);
@@ -633,7 +637,7 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
   }
 
   async function startCheckout() {
-    if (!selectedSite || !selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry || pendingCheckout || existingPendingOrder) return;
+    if (!selectedSite || !selectedPlan || addressPending || loading || historyLoading || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry || pendingCheckout || existingPendingOrder) return;
     setLoading(true);
     setMessage("");
     setPendingCheckout(null);
@@ -805,7 +809,7 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
   async function confirmPublicWebsiteAvailable(siteId: string): Promise<string | null> {
     const site = sites.find(item => item.id === siteId);
     if (!site) return null;
-    const publicPath = getWorkspaceSitePublicPath(site);
+    const publicPath = getWorkspaceSitePublicPath({...site,publicSlug:reservedAddresses[siteId] ?? site.publicSlug});
     try {
       const target = new URL(publicPath, publicOrigin || window.location.origin);
       if (await checkPublishedSite(target, siteId, AbortSignal.timeout(12_000)) !== "live") return null;
@@ -1063,7 +1067,7 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
                 {showSitePicker ? <div className="billing-site-picker" role="group" aria-label="Choose a website">
                   {sites.map((site) => <button key={site.id} type="button"
                     className={"billing-site-choice" + (site.id === siteId ? " is-selected" : "")}
-                    disabled={loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder) || publicationBusy || publicationNeedsRetry} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setShowSitePicker(false); setMessage(""); restoredOrder.current = true; const url = new URL(window.location.href); url.searchParams.delete("order"); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
+                    disabled={loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder) || publicationBusy || publicationNeedsRetry} aria-pressed={site.id === siteId} onClick={() => { setPendingAddressSite(null); setSiteId(site.id); setShowSitePicker(false); setMessage(""); restoredOrder.current = true; const url = new URL(window.location.href); url.searchParams.delete("order"); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
                     <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "🎨" : site.templateId === "tpl_skillbridge_education_v1" ? "📚" : site.templateId === "tpl_gym_membership_manager_v1" ? "🏋️" : "🚗"}</span>
                     <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
                     <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{websiteAccessLabel(site)}</span>
@@ -1151,6 +1155,13 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
                 </section> : null}
                 {stage === 0 ? <>
                 {selectedSite && <p className="billing-section-copy">Selected website · <strong>{selectedSite.name}</strong></p>}
+                {selectedSite && !selectedSite.deletion && <SiteLinkEditor key={selectedSite.id}
+                  siteId={selectedSite.id} publicSlug={reservedAddresses[selectedSite.id] ?? selectedSite.publicSlug}
+                  publicOrigin={publicOrigin ?? ""} setup={!selectedSite.publishedVersion}
+                  disabled={loading || checkoutActive || paymentVerifying || publicationBusy}
+                  onPendingChange={pending=>setPendingAddressSite(pending ? selectedSite.id : null)}
+                  onSaved={slug=>setReservedAddresses(previous=>({...previous,[selectedSite.id]:slug}))} />}
+                {addressPending && <p role="status">Reserve the address or keep the current address before reviewing the order.</p>}
                 <div className="billing-duration-heading"><div><h3>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose your subscription" : "Choose how long to publish"}</h3></div><span>One-time payment · No auto-renewal</span></div>
                 <div className="billing-duration-grid" role="group" aria-label={selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Access duration" : "Publishing duration"}>
                   {availableDurations.map((days) => {
@@ -1186,7 +1197,7 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
                   <p>There is no automatic first-purchase discount. Eligible offers appear at review.</p></details>
                 </div> : !pendingCheckout && !existingPendingOrder ? <p className="billing-notice">This plan is not currently available.</p> : null}
                 {!existingPendingOrder && !pendingCheckout ? <button className="sites-primary-button billing-checkout-button" type="button"
-                  disabled={!selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry} onClick={() => void startCheckout()}>
+                  disabled={!selectedPlan || addressPending || loading || historyLoading || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry} onClick={() => void startCheckout()}>
                   {historyLoading ? "Checking existing orders…" : loading ? "Preparing order…" : checkoutActive ? "Checkout is open…" : paymentVerifying ? "Verifying payment…" : publicationBusy ? "Publishing website…" : selectedPlan ? "Review order" : "Select an available plan"}
                 </button> : null}
                 <p className="billing-smallprint">Review the final amount before paying. No money is taken at this step.</p>

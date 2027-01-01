@@ -7,7 +7,7 @@ import type { SiteSummary } from "@/features/sites/site-types";
 vi.mock("@/features/auth/sign-out-button", () => ({ SignOutButton: () => null }));
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
-  return { ...actual, usePathname: () => "/" };
+  return { ...actual, usePathname: () => "/", useRouter: () => ({ refresh: vi.fn() }) };
 });
 
 const sites: SiteSummary[] = [

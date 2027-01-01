@@ -37,7 +37,7 @@ export async function Related({ topic, path }: { topic: Topic; path: string }) {
       </div>
       <div>
         {items.map((t) => (
-          <Link key={t.href} href={t.href}>
+          <article className="bm-related-card" key={t.href}>
             <div className="gallery-showcase">
               <div className="gallery-window">
                 <TemplatePreviewFrame
@@ -47,9 +47,9 @@ export async function Related({ topic, path }: { topic: Topic; path: string }) {
                 />
               </div>
             </div>
-            <strong>{t.name}</strong>
+            <Link href={t.href} className="bm-related-card-link"><strong>{t.name}</strong></Link>
             <small>{topics[t.topic][1]}</small>
-          </Link>
+          </article>
         ))}
       </div>
     </aside>

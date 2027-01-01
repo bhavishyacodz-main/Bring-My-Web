@@ -38,7 +38,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ siteI
     switch (error.code) {
       case "P0002": return json({ error: "This website is unavailable." }, 404);
       case "23505": return json({ error: "This address is already reserved. Try another." }, 409);
-      case "55000": return json({ error: "Publish or restore this website before changing its address." }, 409);
+      case "55000": return json({ error: "Restore this website before changing its address." }, 409);
       case "54000": return json({ error: "You have used all five custom addresses. You can reuse a previous address." }, 409);
       case "22023": return json({ error: invalid }, 400);
       case "42501": return json({ error: "Sign in again before changing your website address." }, 401);

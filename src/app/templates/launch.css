@@ -69,7 +69,10 @@
 .bm-related{margin:48px 0 28px;border-top:1px solid var(--ui-border)}
 .bm-related h2{margin:0;letter-spacing:-.035em;font-size:23px}
 .bm-related>div:last-child{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:20px}
-.bm-related>div:last-child>a{display:grid;gap:6px;color:inherit;text-decoration:none;min-width:0;overflow-wrap:anywhere}
+.bm-related-card{position:relative;display:grid;gap:6px;align-content:start;min-width:0;overflow-wrap:anywhere}
+.bm-related-card-link{color:var(--ui-text);text-decoration:none;min-width:0}
+.bm-related-card-link::after{content:"";position:absolute;inset:0;border-radius:12px}
+.bm-related-card:focus-within{outline:2px solid #818cf8;outline-offset:3px}
 .bm-related .gallery-showcase{padding:12px;border-radius:12px;margin-bottom:6px}
 .bm-related a:hover strong{text-decoration:underline}
 .bm-detail .customer-template-preview-toolbar,.customer-template-detail-shell .customer-template-preview-toolbar{flex-wrap:wrap}

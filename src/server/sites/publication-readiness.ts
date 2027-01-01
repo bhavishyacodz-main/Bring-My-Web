@@ -71,12 +71,20 @@ export async function getSitePublicationReadiness(
   let entitlementExpiresAt: string | null = null;
   let publicSlug: string | null = null;
   let publicSiteAvailable = false;
-  const { data: site, error: siteError } = await supabase
+  let siteResult = await supabase
     .from("sites")
-    .select("published_version")
+    .select("published_version, public_slug, custom_public_slug")
     .eq("id", siteId)
     .eq("user_id", userId)
     .maybeSingle();
+  if (siteResult.error && ["42703", "PGRST204"].includes(siteResult.error.code)) {
+    siteResult = await supabase.from("sites").select("published_version, public_slug")
+      .eq("id", siteId).eq("user_id", userId).maybeSingle();
+  }
+  const { data: site, error: siteError } = siteResult;
+  const configured = site?.custom_public_slug ?? site?.public_slug;
+  if (!siteError && typeof configured === "string" && configured.length <= 160 &&
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(configured)) publicSlug = configured;
 
   const publishedVersion = site?.published_version === null || site?.published_version === undefined ? null : Number(site.published_version);
   if (!siteError && site &&

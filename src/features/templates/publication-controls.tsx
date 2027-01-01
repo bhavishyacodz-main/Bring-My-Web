@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { SiteLinkEditor } from "@/features/sites/site-link-editor";
+import { formatIndiaDateTime } from "@/lib/format-india-date";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 /** Bound the complete request, including response-body parsing. */
 export async function requestPublicationJson<T>(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 15_000) {
@@ -165,6 +167,7 @@ export default function PublicationControls({
   const [historyError, setHistoryError] = useState("");
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
+  const [addressPending,setAddressPending] = useState(false);
   const [publishFailedRevision, setPublishFailedRevision] = useState<number | null>(null);
   const publishFailed = publishFailedRevision === draftRevision && !hasUnsavedChanges;
   const [message, setMessage] = useState("");
@@ -398,7 +401,7 @@ export default function PublicationControls({
   };
 
   const publish = async () => {
-    if (disabled || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || working) return;
+    if (disabled || addressPending || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || working) return;
     if (isDraftAlreadyPublished(currentVersion, latestPublication, draftRevision)) {
       setMessage(readiness?.publicSiteAvailable === false ? "Your latest changes are published, but the public website is unavailable. Refresh status before sharing." : "Your latest saved changes are already live.");
       return;
@@ -631,7 +634,7 @@ export default function PublicationControls({
   const alreadyPublished = readiness?.publishingEntitled === true && isDraftAlreadyPublished(currentVersion, latestPublication, draftRevision);
   const visibleStatus = loading ? "Checking status…" : error && !readiness ? "Status unavailable" : presentation.status;
   const publicUrl = getPublicSitePath(siteId, currentVersion, readiness?.publishingEntitled, readiness?.publicationEnabled, readiness?.publicSlug, readiness?.publicSiteAvailable);
-  const paidOption = !disabled && !loading && !working && !hasUnsavedChanges && !saving && documentValid && !publishFailed
+  const paidOption = !disabled && !addressPending && !loading && !working && !hasUnsavedChanges && !saving && documentValid && !publishFailed
     ? trialPlanLabel(readiness) : null;
   const billingUrl = "/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit") + "#publishing-plans";
 
@@ -670,13 +673,17 @@ export default function PublicationControls({
       </div> : null}
       {readiness?.entitlementSource === "trial" && readiness.trialExpiresAt ? <div className="bmw-publication-success" role="status">
         <strong>Trial active</strong>
-        <p>Your website is published free until {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(readiness.trialExpiresAt))} IST. Republishing will not extend this expiry. The server remains the source of truth for expiry.</p>
+        <p>Your website is published free until {formatIndiaDateTime(readiness.trialExpiresAt)}. Republishing will not extend this expiry. The server remains the source of truth for expiry.</p>
       </div> : null}
       {readiness?.trialUsed && !readiness.publishingEntitled && !readiness.blockers.some((blocker) => /trial.*(expired|ended)|(expired|ended).*trial/i.test(blocker)) ? <p className="bmw-publication-blocker">Your free trial has expired. Your website and saved data are safe, and editing remains free. Review a publishing plan to make the website public again.</p> : null}
       {readiness ? getPublicationBlockers(readiness.blockers, readiness.complimentaryPublishing, readiness.blockerCodes).map((blocker) => <p className="bmw-publication-blocker" key={blocker}>{blocker}</p>) : null}
       {readiness?.status === "published" && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">This website has a saved publication, but visitors cannot open it until publishing access is renewed.</p> : null}
       {hasUnsavedChanges ? <p className="bmw-publication-blocker">Save your draft before publishing. Unsaved editor changes are never published.</p> : null}
       {!documentValid ? <p className="bmw-publication-blocker">Fix document validation issues before publishing.</p> : null}
+      {readiness?.publicationEnabled && !disabled && <SiteLinkEditor key={siteId} siteId={siteId}
+        publicSlug={readiness.publicSlug ?? undefined} publicOrigin={publicOrigin} setup={currentVersion === null}
+        disabled={working || loading} onPendingChange={setAddressPending} onSaved={slug=>setReadiness(old=>old ? {...old,publicSlug:slug} : old)} />}
+      {addressPending && <p role="status">Reserve the address or keep the current address before publishing.</p>}
       <div className="bmw-publication-actions">
         <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Refresh status</button>
         {working ? (
@@ -687,13 +694,13 @@ export default function PublicationControls({
           publicUrl ? <a className="bmw-publication-primary" href={publicUrl} target="_blank" rel="noopener noreferrer">Visit website</a>
             : <button type="button" className="bmw-publication-primary" onClick={() => void refreshStatus()} disabled={loading}>Check public availability</button>
         ) : readiness?.publicationEnabled && readiness.publishingEntitled !== true && !readiness.trialEligible && !readiness.complimentaryPublishing && !disabled ? (
-          hasUnsavedChanges || saving ? (
-            <button type="button" className="bmw-publication-primary" disabled>{currentVersion !== null ? "Save your draft before renewing" : "Save your draft before choosing a plan"}</button>
+          hasUnsavedChanges || saving || addressPending ? (
+            <button type="button" className="bmw-publication-primary" disabled>{addressPending ? "Finish website address setup" : currentVersion !== null ? "Save your draft before renewing" : "Save your draft before choosing a plan"}</button>
           ) : (
             <Link className="bmw-publication-primary" href={billingUrl}>{currentVersion !== null ? "Renew website" : "Choose a publishing plan"}</Link>
           )
         ) : (
-          <button type="button" className="bmw-publication-primary" onClick={publishFailed && readiness?.trialEligible ? () => void refreshStatus() : readiness?.trialEligible ? () => setConfirmTrialActivation(true) : publish} disabled={disabled || loading || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
+          <button type="button" className="bmw-publication-primary" onClick={publishFailed && readiness?.trialEligible ? () => void refreshStatus() : readiness?.trialEligible ? () => setConfirmTrialActivation(true) : publish} disabled={disabled || addressPending || loading || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
             {alreadyPublished ? "Visit website" : !readiness ? "Check status to publish" : readiness.publicationEnabled ? publishFailed && readiness.trialEligible ? "Check trial status" : publishFailed ? "Retry publishing" : getPublicationOfferLabel(readiness.complimentaryPublishing, currentVersion !== null, readiness.trialEligible === true) : "Publishing unavailable"}
           </button>
         )}
@@ -781,7 +788,7 @@ export function PublicationHistory({
             <div>
               <strong>Version {publication.publication_version}</strong>
               <span>{publication.action === "rollback" ? "Restored version" : "Published"}</span>
-              <time dateTime={publication.created_at}>{new Date(publication.created_at).toLocaleString()}</time>
+              <time dateTime={publication.created_at}>{formatIndiaDateTime(publication.created_at)}</time>
             </div>
             {publication.publication_version === currentVersion ? <span className="bmw-publication-current">Current</span> : (
               <button type="button" disabled={working || restoreDisabled} onClick={() => onRollback(publication.publication_version)}>Restore this version</button>

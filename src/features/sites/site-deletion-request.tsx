@@ -1,16 +1,13 @@
 "use client";
 
+import { formatIndiaDateTime } from "@/lib/format-india-date";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { AccountRecoveryMethod } from "./site-types";
 
-function formatDeadline(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "the recovery deadline could not be verified"
-    : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(date) + " IST";
-}
+
 
 export function SiteDeletionRequest({
   siteId, siteName, ownerId, ownerEmail, recoveryMethod,
@@ -90,7 +87,7 @@ export function SiteDeletionRequest({
         if (!response.ok || result?.status !== "pending" || typeof result.graceUntil !== "string" || !Number.isFinite(Date.parse(result.graceUntil))) {
           throw new Error(result?.error ?? "The deletion request could not be confirmed. Your website has not been marked for deletion.");
         }
-        setSuccess("Deletion request submitted. Your website is temporarily offline. Your data remains stored; recovery is available until " + formatDeadline(result.graceUntil) + ".");
+        setSuccess("Deletion request submitted. Your website is temporarily offline. Your data remains stored; recovery is available until " + formatIndiaDateTime(result.graceUntil) + ".");
         setPassword("");
         setConfirming(false);
         router.refresh();

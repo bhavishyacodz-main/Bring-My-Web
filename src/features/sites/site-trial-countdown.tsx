@@ -1,18 +1,11 @@
 "use client";
 
+import { formatIndiaDateTime } from "@/lib/format-india-date";
+
 import { useEffect, useRef, useState } from "react";
 import { formatRemainingDuration } from "./access-duration";
 
-function formatExpiry(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date unavailable";
-  return new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Kolkata",
-    hourCycle: "h12",
-  }).formatToParts(date).map(part => part.type === "dayPeriod" ? part.value.toUpperCase() : part.value).join("") + " IST";
-}
+
 
 
 
@@ -74,13 +67,13 @@ export function SiteTrialCountdown({
   if (remaining <= 0) {
     return <section className="site-trial-countdown site-trial-countdown--expired" aria-live="polite">
       <strong>Trial expired</strong>
-      <p>Expired {formatExpiry(expiresAt)}. Your website and data are safe. Editing remains free; renew publishing to make it public again.{templateId === "tpl_gym_membership_manager_v1" ? " Gym Manager subscription access is managed separately." : ""}</p>
+      <p>Expired {formatIndiaDateTime(expiresAt)}. Your website and data are safe. Editing remains free; renew publishing to make it public again.{templateId === "tpl_gym_membership_manager_v1" ? " Gym Manager subscription access is managed separately." : ""}</p>
     </section>;
   }
 
   return <section className="site-trial-countdown" aria-label="Free publishing trial status">
     <div><strong>Free trial active</strong><span>{formatRemainingDuration(remaining)}</span></div>
     <progress max={100} value={progress} aria-label="Trial time remaining" />
-    <p>{Math.round(progress)}% of trial time remaining · Expires {formatExpiry(expiresAt)}.</p>
+    <p>{Math.round(progress)}% of trial time remaining · Expires {formatIndiaDateTime(expiresAt)}.</p>
   </section>;
 }

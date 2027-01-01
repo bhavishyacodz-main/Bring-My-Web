@@ -113,7 +113,7 @@ describe("read-only site publication readiness", () => {
     });
     const result = await getSitePublicationReadiness(userId, siteId);
 
-    expect(siteQuery.select).toHaveBeenCalledWith("published_version");
+    expect(siteQuery.select).toHaveBeenCalledWith("published_version, public_slug, custom_public_slug");
     expect(siteQuery.eq).toHaveBeenNthCalledWith(1, "id", siteId);
     expect(siteQuery.eq).toHaveBeenNthCalledWith(2, "user_id", userId);
     expect(publicationQuery.select).toHaveBeenCalledWith("publication_version");
@@ -133,6 +133,11 @@ describe("read-only site publication readiness", () => {
       blockers: [],
       blockerCodes: [],
     });
+  });
+
+  it("reports a reserved address for a private draft without claiming public availability", async () => {
+    configureDatabase({site:{published_version:null,public_slug:"generated-12345678",custom_public_slug:"my-reserved-address"}});
+    expect(await getSitePublicationReadiness(userId,siteId)).toMatchObject({status:"draft",publicSlug:"my-reserved-address",publicSiteAvailable:false});
   });
 
   it("recognizes account-level complimentary access without an expiry", async () => {
