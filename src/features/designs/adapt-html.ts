@@ -170,6 +170,22 @@ export function adaptHTML(source: string, sectionIndex?: number) {
     warn("Visitor accounts and sign-in cannot be imported");
   if (scope.querySelector('[data-payment], [data-razorpay], [autocomplete^="cc-"], script[src*="razorpay"], script[src*="stripe"]'))
     warn("Checkout cannot collect payments. Review payment buttons and instructions");
+  // Imported IDs may contain arbitrary characters or duplicate names. Map only
+  // unique source IDs to safe, generated anchors and resolve after conversion.
+  const sourceIds = new Map<string, string | null>();
+  const idNodes = [...(selected?.id ? [selected] : []), ...scope.querySelectorAll("[id]")];
+  for (const node of idNodes) {
+    if (!node.id) continue;
+    sourceIds.set(node.id, sourceIds.has(node.id) ? null : "import-section-" + (sourceIds.size + 1));
+  }
+  const renderedAnchors = new Set<string>();
+  function attachAnchor(node: HTMLElement, block: Block): Block {
+    const anchor = sourceIds.get(node.id);
+    if (anchor) {
+      return { ...block, anchor };
+    }
+    return block;
+  }
   let keptLinks = 0;
   let photoCount = 0;
   let seenCover = false,
@@ -228,25 +244,27 @@ export function adaptHTML(source: string, sectionIndex?: number) {
       if (safeDefaultImage(url)) warn("External default image retained; confirm reuse rights before saving");
       if (!seenCover) {
         seenCover = true;
-        return [{tag:"cover",label,...defaults}];
+        return [attachAnchor(node,{tag:"cover",label,...defaults})];
       }
       if (photoCount >= 8) {warn("Additional images beyond eight photo slots omitted");return [];}
-      return [{tag:"photo",slot:"photo-"+(++photoCount),label,...defaults}];
+      return [attachAnchor(node,{tag:"photo",slot:"photo-"+(++photoCount),label,...defaults})];
     }
     if (slot && ["registration", "rsvp", "menu"].includes(slot)) {
       if (seenForm) throw Error("Use only one supported interactive slot.");
       seenForm = true;
-      return [{ tag: slot }];
+      return [attachAnchor(node,{ tag: slot })];
     }
     const href = node.getAttribute("href")?.trim();
-    const simpleLink = tag === "a" && safeHref(href) && !href.startsWith("#") &&
+    const fragment = href?.startsWith("#") ? sourceIds.get(href.slice(1)) : undefined;
+    const destination = fragment ? "#" + fragment : href?.startsWith("#") ? undefined : href;
+    const simpleLink = tag === "a" && safeHref(destination) &&
       !node.children.length && !!node.textContent?.trim() && keptLinks < 30 &&
       !node.hasAttribute("download") && !node.hasAttribute("onclick");
-    const whatsapp = simpleLink && /^https:\/\/(?:[a-z0-9-]+\.)*(?:wa\.me|whatsapp\.com)(?:[/:?#]|$)/i.test(href);
+    const whatsapp = simpleLink && /^https:\/\/(?:[a-z0-9-]+\.)*(?:wa\.me|whatsapp\.com)(?:[/:?#]|$)/i.test(destination);
     const keepLink = simpleLink && !whatsapp;
     if (keepLink) {
       keptLinks++;
-      warn("External links retained. Verify destinations and replace sample contact details");
+      if (!fragment) warn("External links retained. Verify destinations and replace sample contact details");
     } else if (whatsapp) {
       warn("WhatsApp links converted to text. Use a catalogue with a configured business number");
     } else if (tag === "a" || tag === "button") {
@@ -304,7 +322,7 @@ export function adaptHTML(source: string, sectionIndex?: number) {
     )
       return [];
     const block: Block = { tag: mapped };
-    if (keepLink) block.href = href;
+    if (keepLink) block.href = destination;
     if (Object.keys(style).length) block.style = style;
     if (responsive.length) block.responsive = responsive;
     const label = node.getAttribute("data-label");
@@ -318,11 +336,12 @@ export function adaptHTML(source: string, sectionIndex?: number) {
       !children[0].style &&
       !children[0].responsive &&
       !children[0].motion &&
-      !children[0].label
+      !children[0].label &&
+      !children[0].anchor
     )
       block.text = children[0].text;
     else if (children.length) block.children = children;
-    return [block];
+    return [attachAnchor(node,block)];
   }
   const layout: Block = {
     tag: "div",
@@ -330,6 +349,20 @@ export function adaptHTML(source: string, sectionIndex?: number) {
       (n) => read(n, 1),
     ),
   };
+  function collectAnchors(block: Block) {
+    if (block.anchor) renderedAnchors.add(block.anchor);
+    block.children?.forEach(collectAnchors);
+  }
+  collectAnchors(layout);
+  function resolveLinks(block: Block) {
+    if (block.tag === "a" && block.href?.startsWith("#") && !renderedAnchors.has(block.href.slice(1))) {
+      block.tag = "span";
+      delete block.href;
+      warn("Section link target was removed during conversion; review this action");
+    }
+    block.children?.forEach(resolveLinks);
+  }
+  resolveLinks(layout);
   const spec = packageForLayout(layout, name);
   if (new TextEncoder().encode(JSON.stringify(spec)).length > MAX_PACKAGE_BYTES)
     throw Error(
