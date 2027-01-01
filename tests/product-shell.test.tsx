@@ -27,4 +27,22 @@ describe("BringMyWeb product shell", () => {
     expect(css).toContain(".bmw-editor--mobile-preview .bmw-editor-canvas-scroll");
     expect(css).toContain("color: #11152b;");
   });
+
+  it("loads the opt-in product UI foundation without styling customer content", () => {
+    const layout = readFileSync(resolve(process.cwd(), "src/app/layout.tsx"), "utf8");
+    const control = readFileSync(resolve(process.cwd(), "src/features/theme/theme-control.tsx"), "utf8");
+    const ui = readFileSync(resolve(process.cwd(), "src/styles/bmw-ui.css"), "utf8");
+
+    expect(layout.match(/@\/styles\/bmw-ui\.css/g)).toHaveLength(1);
+    expect(control).toContain('className="workspace-appearance-control bmw-ui bmw-ui-field"');
+    expect(control).toContain('className="bmw-ui-input"');
+    expect(ui).toContain(':root[data-theme="dark"] .bmw-ui');
+    expect(ui).toContain("--bmw-ui-canvas");
+    expect(ui).toContain("--bmw-ui-danger");
+    expect(ui).toContain(".bmw-ui-button--primary");
+    expect(ui).toContain(".bmw-ui-button--destructive");
+    expect(ui).toContain(".bmw-ui-dialog-surface");
+    expect(ui).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(ui).not.toMatch(/(^|\n)\s*(button|input|select|textarea|dialog|:root)\s*\{/);
+  });
 });
