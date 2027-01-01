@@ -5,11 +5,11 @@ import { useState } from "react";
 
 const products = [
   { name: "Insulators", copy: "High-voltage and standoff insulators up to 600 mm tall.", image: "6b230c2fb528e86f72186572_sinter-insulator.webp", alt: "Tall ribbed white ceramic insulator" },
-  { name: "Tubes", copy: "Straight, stepped and closed-end tubes from 3 to 180 mm across.", image: "6b230c2e2ab19fd0ccba44ef_sinter-ceramic-tubes.webp", alt: "White ceramic tubes" },
+  { name: "Tubes", copy: "Straight, stepped and closed-end tubes from 3 to 180 mm across.", image: "6b230c2e2ab19fd0ccba44ef_sinter-ceramic-tubes.webp", alt: "Three white ceramic tubes of different heights" },
   { name: "Bushings", copy: "Plain and flanged bushings, ground to fit.", image: "6b230c2f44b957119bb0ecb7_sinter-flanged-bushing.webp", alt: "White ceramic flanged bushing" },
-  { name: "Substrates and plates", copy: "Flat parts with laser-cut holes, from 0.25 mm thick.", image: "6b230c36eb3bca1b273572fc_sinter-substrate-plate.webp", alt: "Square ceramic substrate plate" },
-  { name: "Rings and seals", copy: "Lapped faces for pumps, valves and bearings.", image: "6b230c30a20d9783b2c2e2ad_sinter-lapped-rings.webp", alt: "White ceramic rings" },
-  { name: "Standoffs", copy: "Threaded supports that keep boards and bars apart.", image: "6b230c37a45b8f17d4a012e7_sinter-threaded-standoffs.webp", alt: "White ceramic standoffs" },
+  { name: "Substrates and plates", copy: "Flat parts with laser-cut holes, from 0.25 mm thick.", image: "6b230c36eb3bca1b273572fc_sinter-substrate-plate.webp", alt: "Square ceramic plate with a grid of holes and an oval opening" },
+  { name: "Rings and seals", copy: "Lapped faces for pumps, valves and bearings.", image: "6b230c30a20d9783b2c2e2ad_sinter-lapped-rings.webp", alt: "White ceramic rings, one standing and two stacked" },
+  { name: "Standoffs", copy: "Threaded supports that keep boards and bars apart.", image: "6b230c37a45b8f17d4a012e7_sinter-threaded-standoffs.webp", alt: "Three white ceramic standoffs with threaded ends" },
 ];
 const faqs = [
   ["Do you make single parts?", "Yes. We make prototypes from one piece and series up to 200,000 parts a year."],
@@ -65,7 +65,7 @@ export function LandingPage() {
           <div className="sinter-hero-actions"><Link className="sinter-button" href="/contact">Request a quote <span>↗</span></Link><Link className="sinter-text-link" href="/contact">Data sheet, PDF <span>↗</span></Link></div>
         </div>
         <div className="sinter-hero-visual">
-          <img src="https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/6b230c2ea2bdeefdbb6ec6ad_sinter-bushing-wide.webp" alt="White ceramic flanged bushing with four bolt holes"/>
+          <img src="https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/6b230c2ea2bdeefdbb6ec6ad_sinter-bushing-wide.webp" alt="White ceramic flanged bushing with four bolt holes" fetchPriority="high" decoding="async"/>
           <div className="sinter-image-shade"/>
           <div className="sinter-dimension sinter-dimension-height"><span/>190 mm</div>
           <div className="sinter-dimension sinter-dimension-width"><span/>205 mm</div>
@@ -78,11 +78,11 @@ export function LandingPage() {
 
       <section className="sinter-range" id="products">
         <div className="sinter-section-heading"><div><p className="sinter-eyebrow">01 / PRODUCT RANGE</p><h2>The rest <i>of the shelf</i></h2></div><p>Standard parts ship from stock. Every one of them can be changed to fit your assembly.</p></div>
-        <div className="sinter-product-grid">{products.map((p,i) => <Link href="#quote" className="sinter-product-card" key={p.name} aria-label={`Request a quote for ${p.name}`}><div className="sinter-product-image"><img src={`https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/${p.image}`} alt={p.alt}/><span>0{i+1}</span><b>↗</b></div><div className="sinter-product-copy"><h3>{p.name}</h3><p>{p.copy}</p></div></Link>)}</div>
+        <div className="sinter-product-grid">{products.map((p,i) => <Link href="#quote" className="sinter-product-card" key={p.name} aria-label={`Request a quote for ${p.name}`}><div className="sinter-product-image"><img src={`https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/${p.image}`} alt={p.alt} loading="lazy" decoding="async"/><span>0{i+1}</span><b>↗</b></div><div className="sinter-product-copy"><h3>{p.name}</h3><p>{p.copy}</p></div></Link>)}</div>
       </section>
 
       <section className="sinter-custom" id="capabilities">
-        <div className="sinter-custom-image"><img src="https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/6b230c2f2ab19fd0ccba4537_sinter-drawing-and-part.webp" alt="Ceramic part standing on a technical drawing by a window"/></div>
+        <div className="sinter-custom-image"><img src="https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/6b230c2f2ab19fd0ccba4537_sinter-drawing-and-part.webp" alt="Ceramic part standing on a technical drawing by a window" loading="lazy" decoding="async"/></div>
         <div className="sinter-custom-copy"><p className="sinter-eyebrow">02 / MADE TO YOUR DRAWING</p><h2>Not on the shelf? <i>Send a drawing.</i></h2><p className="sinter-custom-lead">More than half of what we make exists only in one customer's machine.</p><ul><li>A PDF, a 3D file or a sketch with the main sizes</li><li>What the part touches: heat, voltage, wear or fluid</li><li>How many you need now and in a year</li></ul><Link className="sinter-button" href="/contact">Send a drawing <span>↗</span></Link></div>
       </section>
 
