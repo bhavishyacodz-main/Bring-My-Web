@@ -6,7 +6,7 @@
  * --bmw-ui-line, --bmw-ui-accent, --bmw-ui-accent-ink, --bmw-ui-focus,
  * --bmw-ui-success, --bmw-ui-warning, --bmw-ui-danger, --bmw-ui-shadow.
  * Classes: .bmw-ui-field, .bmw-ui-button (+ --primary/secondary/subtle/destructive),
- * .bmw-ui-icon-button, .bmw-ui-input, .bmw-ui-status (+ --success/warning/danger),
+ * .bmw-ui .bmw-ui-icon-button, .bmw-ui-input, .bmw-ui-status (+ --success/warning/danger),
  * .bmw-ui-alert (+ --success/warning/danger), .bmw-ui-skeleton,
  * .bmw-ui-dialog-surface.
  */
@@ -55,8 +55,8 @@
   font-weight: 600;
 }
 
-.bmw-ui-button,
-.bmw-ui-icon-button,
+.bmw-ui .bmw-ui-button,
+.bmw-ui .bmw-ui-icon-button,
 .bmw-ui .bmw-ui-input {
   box-sizing: border-box;
   min-height: 44px;
@@ -66,7 +66,7 @@
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease, opacity 160ms ease;
 }
 
-.bmw-ui-button {
+.bmw-ui .bmw-ui-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -77,43 +77,43 @@
   cursor: pointer;
 }
 
-.bmw-ui-button--primary {
+.bmw-ui .bmw-ui-button--primary {
   border-color: #5741d9;
   background: #5741d9;
   color: #ffffff;
 }
 
-.bmw-ui-button--secondary {
+.bmw-ui .bmw-ui-button--secondary {
   border-color: var(--bmw-ui-line);
   background: var(--bmw-ui-surface);
   color: var(--bmw-ui-ink);
 }
 
-.bmw-ui-button--subtle {
+.bmw-ui .bmw-ui-button--subtle {
   border-color: transparent;
   background: transparent;
   color: var(--bmw-ui-ink);
 }
 
-.bmw-ui-button--destructive {
+.bmw-ui .bmw-ui-button--destructive {
   border-color: #b42318;
   background: #b42318;
   color: #ffffff;
 }
 
-:root[data-theme="dark"] .bmw-ui .bmw-ui-button--primary {
+:root[data-theme="dark"] .bmw-ui .bmw-ui .bmw-ui-button--primary {
   border-color: #b5a6ff;
   background: #b5a6ff;
   color: #20164f;
 }
 
-:root[data-theme="dark"] .bmw-ui .bmw-ui-button--destructive {
+:root[data-theme="dark"] .bmw-ui .bmw-ui .bmw-ui-button--destructive {
   border-color: #ffaaa5;
   background: #ffaaa5;
   color: #4d1110;
 }
 
-.bmw-ui-icon-button {
+.bmw-ui .bmw-ui-icon-button {
   display: inline-grid;
   width: 44px;
   min-width: 44px;
@@ -138,38 +138,38 @@
   opacity: 0.85;
 }
 
-.bmw-ui-button:focus-visible,
-.bmw-ui-icon-button:focus-visible,
+.bmw-ui .bmw-ui-button:focus-visible,
+.bmw-ui .bmw-ui-icon-button:focus-visible,
 .bmw-ui .bmw-ui-input:focus-visible {
   outline: 2px solid var(--bmw-ui-focus);
   outline-offset: 3px;
 }
 
-.bmw-ui-button:not(:disabled):not([aria-disabled="true"]):hover,
-.bmw-ui-icon-button:not(:disabled):not([aria-disabled="true"]):hover {
+.bmw-ui .bmw-ui-button:not(:disabled):not([aria-disabled="true"]):hover,
+.bmw-ui .bmw-ui-icon-button:not(:disabled):not([aria-disabled="true"]):hover {
   border-color: var(--bmw-ui-focus);
   transform: translateY(-1px);
 }
 
-.bmw-ui-button:not(:disabled):not([aria-disabled="true"]):active,
-.bmw-ui-icon-button:not(:disabled):not([aria-disabled="true"]):active {
+.bmw-ui .bmw-ui-button:not(:disabled):not([aria-disabled="true"]):active,
+.bmw-ui .bmw-ui-icon-button:not(:disabled):not([aria-disabled="true"]):active {
   transform: translateY(0) scale(0.98);
 }
 
-.bmw-ui-button:disabled,
-.bmw-ui-button[aria-disabled="true"],
-.bmw-ui-icon-button:disabled,
-.bmw-ui-icon-button[aria-disabled="true"] {
+.bmw-ui .bmw-ui-button:disabled,
+.bmw-ui .bmw-ui-button[aria-disabled="true"],
+.bmw-ui .bmw-ui-icon-button:disabled,
+.bmw-ui .bmw-ui-icon-button[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.52;
 }
 
-.bmw-ui-button[aria-busy="true"],
-.bmw-ui-button[data-loading="true"] {
+.bmw-ui .bmw-ui-button[aria-busy="true"],
+.bmw-ui .bmw-ui-button[data-loading="true"] {
   cursor: progress;
 }
 
-.bmw-ui-status {
+.bmw-ui .bmw-ui-status {
   display: inline-flex;
   min-height: 26px;
   align-items: center;
@@ -184,11 +184,11 @@
   line-height: 1.2;
 }
 
-.bmw-ui-status--success { border-color: var(--bmw-ui-success); color: var(--bmw-ui-success); }
-.bmw-ui-status--warning { border-color: var(--bmw-ui-warning); color: var(--bmw-ui-warning); }
-.bmw-ui-status--danger { border-color: var(--bmw-ui-danger); color: var(--bmw-ui-danger); }
+.bmw-ui .bmw-ui-status--success { border-color: var(--bmw-ui-success); color: var(--bmw-ui-success); }
+.bmw-ui .bmw-ui-status--warning { border-color: var(--bmw-ui-warning); color: var(--bmw-ui-warning); }
+.bmw-ui .bmw-ui-status--danger { border-color: var(--bmw-ui-danger); color: var(--bmw-ui-danger); }
 
-.bmw-ui-alert {
+.bmw-ui .bmw-ui-alert {
   border: 1px solid var(--bmw-ui-line);
   border-radius: 12px;
   padding: 12px 14px;
@@ -197,21 +197,21 @@
   line-height: 1.5;
 }
 
-.bmw-ui-alert--success { border-color: var(--bmw-ui-success); color: var(--bmw-ui-success); }
-.bmw-ui-alert--warning { border-color: var(--bmw-ui-warning); color: var(--bmw-ui-warning); }
-.bmw-ui-alert--danger { border-color: var(--bmw-ui-danger); color: var(--bmw-ui-danger); }
+.bmw-ui .bmw-ui-alert--success { border-color: var(--bmw-ui-success); color: var(--bmw-ui-success); }
+.bmw-ui .bmw-ui-alert--warning { border-color: var(--bmw-ui-warning); color: var(--bmw-ui-warning); }
+.bmw-ui .bmw-ui-alert--danger { border-color: var(--bmw-ui-danger); color: var(--bmw-ui-danger); }
 
-.bmw-ui-skeleton {
+.bmw-ui .bmw-ui-skeleton {
   min-height: 12px;
   border-radius: 7px;
   background: #e9e6ee;
 }
 
-:root[data-theme="dark"] .bmw-ui .bmw-ui-skeleton {
+:root[data-theme="dark"] .bmw-ui .bmw-ui .bmw-ui-skeleton {
   background: #393743;
 }
 
-.bmw-ui-dialog-surface {
+.bmw-ui .bmw-ui-dialog-surface {
   border: 1px solid var(--bmw-ui-line);
   border-radius: 16px;
   padding: 24px;
@@ -221,8 +221,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bmw-ui .bmw-ui-button,
-  .bmw-ui .bmw-ui-icon-button,
+  .bmw-ui .bmw-ui .bmw-ui-button,
+  .bmw-ui .bmw-ui .bmw-ui-icon-button,
   .bmw-ui .bmw-ui-input {
     transition: none;
   }
