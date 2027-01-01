@@ -5,22 +5,27 @@ import { useEffect, useState, type FormEvent } from "react";
 
 type Enquiry = { id: number; name: string; phone: string; message: string; unread: boolean; time: string };
 
-const currentScenario = { url: "apexcoaching.bringmyweb.in", title: "Enquire about courses", name: "Arjun Mehta", phone: "+91 97••• ••304", message: "Can you share the course details and batch timings?" };
-
 const initialEnquiries: Enquiry[] = [
-  { id: 1, name: "Priya Sharma", phone: "+91 98••• ••210", message: "I'd like to know more about pricing.", unread: true, time: "12 mins ago" },
+  { id: 1, name: "Example visitor", phone: "Demo number", message: "Could you share the course details and batch timings?", unread: true, time: "Sample entry" },
 ];
 
+const previews = [
+  { id: "birthday", tab: "Birthday", label: "A little celebration", title: <>A day made<br /><em>for you.</em></>, copy: "A personal page for a moment worth remembering.", action: "See the birthday page", category: "celebrations", className: "birthday" },
+  { id: "invitation", tab: "Invitation", label: "You are invited", title: <>Save the<br /><em>date.</em></>, copy: "Share the details and let guests respond in one place.", action: "Explore invitations", category: "invitations", className: "invitation" },
+  { id: "registration", tab: "Registration", label: "Make it happen", title: <>Your next<br /><em>starts here.</em></>, copy: "Collect registrations with a simple, clear form.", action: "Browse registration pages", category: "registration", className: "registration" },
+] as const;
+
 function Brand() {
-  return <Link className="lp-brand" href="/" aria-label="BringMyWeb home"><span className="lp-brand-mark" aria-hidden="true">B</span><span>BringMyWeb<span className="lp-brand-dot">.</span></span></Link>;
+  return <Link className="lp2-brand" href="/" aria-label="BringMyWeb home"><span className="lp2-brand-mark" aria-hidden="true">b.</span><span>BringMyWeb</span></Link>;
 }
 
 export function LandingPage() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [name, setName] = useState(currentScenario.name);
-  const [phone, setPhone] = useState(currentScenario.phone);
-  const [message, setMessage] = useState(currentScenario.message);
+  const [activePreview, setActivePreview] = useState(0);
+  const [name, setName] = useState("Example visitor");
+  const [phone, setPhone] = useState("00000 00000");
+  const [message, setMessage] = useState("Could you share the course details and batch timings?");
   const [enquiries, setEnquiries] = useState(initialEnquiries);
   const [notice, setNotice] = useState("");
 
@@ -35,18 +40,15 @@ export function LandingPage() {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
     document.documentElement.dataset.theme = next;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0b1020" : "#f8fafc");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#15151a" : "#faf9f6");
     try {
       window.localStorage.setItem("bmw-theme", next);
-      // Persistent preference now wins; remove any older tab-only fallback.
       try { window.sessionStorage.removeItem("bmw-theme-fallback"); } catch { /* Optional fallback only. */ }
     } catch {
-      // Keep the selection across navigation when persistent storage is blocked.
       try { window.sessionStorage.setItem("bmw-theme-fallback", next); } catch { /* Current tab still changes theme. */ }
     }
     window.dispatchEvent(new Event("bmw-theme-change"));
   }
-
 
   const unreadCount = enquiries.filter((item) => item.unread).length;
 
@@ -57,73 +59,204 @@ export function LandingPage() {
     const cleanMessage = message.trim();
     if (!cleanName || !cleanPhone || !cleanMessage) return;
     setEnquiries((current) => [{ id: Date.now(), name: cleanName, phone: cleanPhone, message: cleanMessage, unread: true, time: "Just now" }, ...current]);
-    setNotice(`Demo enquiry received from ${cleanName}`);
+    setNotice("Sample enquiry added to this private preview.");
   }
 
   function markRead() {
     setEnquiries((current) => current.map((item) => ({ ...item, unread: false })));
-    setNotice("All sample enquiries marked as read");
+    setNotice("Sample inbox marked as read.");
   }
 
+  const selectedPreview = previews[activePreview];
+
   return (
-    <main className="lp-shell">
-      <header className="lp-header">
-        <div className="lp-nav-wrap">
+    <main className="lp-shell lp2">
+      <header className="lp2-header">
+        <div className="lp2-nav-wrap">
           <Brand />
-          <nav className={`lp-nav-links ${menuOpen ? "is-open" : ""}`} aria-label="Main navigation">
-            <a href="#why-us" onClick={() => setMenuOpen(false)}>Why us</a>
-            <a href="#demo" onClick={() => setMenuOpen(false)}>How it works</a>
-            <a href="#easy-editing" onClick={() => setMenuOpen(false)}>Easy editing</a>
-            <Link href="/affiliate" onClick={() => setMenuOpen(false)}>Earn with us</Link>
-            <Link href="/templates">Templates</Link>
-            <Link href="/pricing">Pricing</Link>
+          <nav className={"lp2-nav-links " + (menuOpen ? "is-open" : "")} id="lp2-navigation" aria-label="Main navigation">
+            <Link href="/templates" onClick={() => setMenuOpen(false)}>Templates</Link>
+            <Link href="/pricing" onClick={() => setMenuOpen(false)}>Pricing</Link>
+            <Link href="/affiliate" onClick={() => setMenuOpen(false)}>Affiliate</Link>
           </nav>
-          <div className="lp-nav-actions">
-            <button className="lp-theme-toggle" type="button" onClick={changeTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`} aria-pressed={theme === "dark"} title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}>
-              <span aria-hidden="true">{theme === "light" ? "☾" : "☀"}</span><span className="lp-theme-label">{theme === "light" ? "Dark" : "Light"}</span>
+          <div className="lp2-nav-actions">
+            <button className="lp2-theme-toggle" type="button" onClick={changeTheme}
+              aria-label={"Switch to " + (theme === "light" ? "dark" : "light") + " mode"} aria-pressed={theme === "dark"}>
+              <span aria-hidden="true">{theme === "light" ? "◐" : "☼"}</span><span>{theme === "light" ? "Dark" : "Light"}</span>
             </button>
-            <Link className="lp-signin" href="/login">Sign in <span aria-hidden="true">↗</span></Link>
-            <button className="lp-menu-toggle" type="button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><span/><span/><span/></button>
+            <Link className="lp2-signin" href="/login">Sign in</Link>
+            <button className="lp2-menu-toggle" type="button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-controls="lp2-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+              <span /><span /><span />
+            </button>
           </div>
         </div>
       </header>
 
-      <section className="lp-hero">
-        <div className="lp-hero-copy">
-          <p className="lp-eyebrow"><span aria-hidden="true">✦</span> ONE LINK FOR EVERY OCCASION</p>
-          <h1>Make a page.<span> Share the moment.</span></h1>
-          <p className="lp-hero-description">Send a birthday surprise, invite your guests or collect registrations. Preview for free and pay only when you’re ready to share.</p>
-          <div className="lp-hero-actions"><Link className="lp-button lp-button-primary" href="/login?next=%2Ftemplates&message=google-only-signup">Create your free website <span aria-hidden="true">→</span></Link><a className="lp-button lp-button-secondary" href="#demo">Try live demo <span aria-hidden="true">↓</span></a></div>
-          <div className="lp-trust-row"><span>✓ Free to build and edit</span><span>✓ One free 24-hour trial per eligible template; no payment method required</span><span>✓ One-time publishing payment</span><span>✓ No automatic renewal</span><span>✓ Saved drafts retained after expiry</span></div>
-        </div>
-        <div className="lp-hero-art" aria-label="Website and customer dashboard illustration">
-          <div className="lp-art-window"><div className="lp-art-bar"><i/><i/><i/><span>YOUR WEBSITE · LIVE PREVIEW</span></div><div className="lp-art-site"><span className="lp-art-kicker">A SPACE TO GROW</span><strong>Make room<br/>for your <em>next.</em></strong><p>Thoughtful design for ideas worth sharing.</p><span className="lp-art-link">DISCOVER MORE ↗</span></div></div>
-          <div className="lp-art-float"><b>✓</b><span><strong>Made to be yours</strong><small>Customize as you go</small></span></div>
-        </div>
-      </section>
-
-      <section className="lp-demo-section" id="demo">
-        <div className="lp-section-heading"><p className="lp-eyebrow">SEE HOW IT WORKS</p><h2>From first visit to a new enquiry.</h2><p>Try the sample form. Your entries stay in this interactive preview only.</p></div>
-        <div className="lp-demo-card">
-          <div className="lp-demo-top"><span><i/> Interactive preview · ClassLink admissions</span></div>
-          <div className="lp-demo-grid">
-            <section className="lp-demo-panel"><div className="lp-panel-label">1. YOUR SAMPLE WEBSITE</div><div className="lp-browser"><div className="lp-browser-bar"><span>● ● ●</span><b>⌑ {currentScenario.url}</b></div><form className="lp-enquiry-form" onSubmit={sendEnquiry}><h3>{currentScenario.title}</h3><p>A visitor fills out your sample website form.</p><label htmlFor="lp-name">Full name</label><input id="lp-name" required maxLength={100} value={name} onChange={(event) => setName(event.target.value)}/><label htmlFor="lp-phone">Phone number</label><input id="lp-phone" required maxLength={40} value={phone} onChange={(event) => setPhone(event.target.value)}/><label htmlFor="lp-message">Message</label><textarea id="lp-message" required maxLength={1000} rows={3} value={message} onChange={(event) => setMessage(event.target.value)}/><button className="lp-button lp-button-primary" type="submit">Send sample enquiry →</button></form></div></section>
-            <div className="lp-transfer" aria-hidden="true"><span>✉</span><small>DEMO SYNC</small></div>
-            <section className="lp-demo-panel"><div className="lp-panel-label">2. SAMPLE DASHBOARD <span>● Preview only</span></div><div className="lp-dashboard"><div className="lp-dashboard-head"><div><strong>BringMyWeb workspace</strong><small>Example enquiry dashboard</small></div><button type="button" onClick={markRead} aria-label="Mark all sample enquiries as read">♧ <span>{unreadCount || ""}</span></button></div><div className="lp-kpis"><div><small>Websites</small><b>01</b></div><div><small>New enquiries</small><b>{String(unreadCount).padStart(2, "0")}</b></div><div><small>Total enquiries</small><b>{String(enquiries.length).padStart(2, "0")}</b></div></div><div className="lp-feed-heading"><strong>Latest sample enquiries</strong><button type="button" onClick={markRead}>Mark all as read</button></div><div className="lp-feed" aria-live="polite">{enquiries.map((item) => <article className="lp-enquiry-card" key={item.id}><div className="lp-enquiry-meta"><strong>{item.name}</strong>{item.unread ? <span>New</span> : null}</div><small>{item.phone} · {item.time}</small><p>{item.message}</p></article>)}</div>{notice ? <p className="lp-demo-notice" role="status">{notice}</p> : null}</div></section>
+      <section className="lp2-hero" aria-labelledby="lp2-hero-title">
+        <div className="lp2-hero-copy">
+          <p className="lp2-eyebrow">A WEBSITE FOR WHAT MATTERS</p>
+          <h1 id="lp2-hero-title">Make a website for the <em>moment.</em></h1>
+          <p className="lp2-hero-description">Choose a design, make it yours, and publish a link when you’re ready to share it.</p>
+          <div className="lp2-hero-actions">
+            <Link className="lp2-button lp2-button-primary" href="/templates">Choose a template <span aria-hidden="true">↗</span></Link>
+            <a className="lp2-button lp2-button-secondary" href="#demo">Try live demo <span aria-hidden="true">↓</span></a>
           </div>
-          <div className="lp-steps"><span><b>1</b> Customer visits your site</span><span><b>2</b> Fills your enquiry form</span><span><b>3</b> Details reach your site dashboard</span></div>
+          <p className="lp2-hero-note">Free to create, personalize and preview. Publishing plans are shown before you pay.</p>
+        </div>
+
+        <div className="lp2-showcase" aria-label="Website design previews">
+          <div className="lp2-preview-stage">
+            {previews.map((preview, index) => (
+              <article key={preview.id} className={"lp2-preview lp2-preview--" + preview.className + (activePreview === index ? " is-active" : "")}
+                id={"lp2-preview-panel-" + preview.id} role="tabpanel" aria-labelledby={"lp2-preview-tab-" + preview.id} aria-hidden={activePreview !== index}>
+                <div className="lp2-preview-top"><span /><span /><span /><small>BRINGMYWEB · PREVIEW</small></div>
+                <div className="lp2-preview-content">
+                  <span className="lp2-preview-kicker">{preview.label}</span>
+                  <h2>{preview.title}</h2>
+                  <p>{preview.copy}</p>
+                  <span className="lp2-preview-action">{preview.action} <b aria-hidden="true">↗</b></span>
+                </div>
+                <span className="lp2-preview-index">0{index + 1}</span>
+              </article>
+            ))}
+          </div>
+          <div className="lp2-preview-controls">
+            <div className="lp2-preview-tabs" role="tablist" aria-label="Choose a website preview">
+              {previews.map((preview, index) => (
+                <button key={preview.id} type="button" role="tab" id={"lp2-preview-tab-" + preview.id}
+                  aria-selected={activePreview === index} aria-controls={"lp2-preview-panel-" + preview.id}
+                  tabIndex={activePreview === index ? 0 : -1} onClick={() => setActivePreview(index)}>
+                  {preview.tab}
+                </button>
+              ))}
+            </div>
+            <Link className="lp2-preview-link" href={"/templates?category=" + selectedPreview.category}>Explore this kind <span aria-hidden="true">→</span></Link>
+          </div>
         </div>
       </section>
 
-      <section className="lp-why" id="why-us"><div className="lp-section-heading"><p className="lp-eyebrow">WHY BRINGMYWEB?</p><h2>More than just a website.</h2><p>A clear website-building experience with tools to manage your work.</p></div>
-        <div className="lp-feature-grid"><article className="lp-feature lp-feature-wide"><div><span className="lp-feature-icon">✉</span><h3>Know who is interested.</h3><p>Keep customer enquiries organized in one workspace, ready for follow-up. Connect your published website&apos;s enquiry workflow instead of relying on scattered messages.</p></div><div className="lp-lead-preview"><div><b>AM</b><span><strong>Arjun Mehta</strong><small>Course enquiry · Sample</small></span><i>New</i></div><div><b>PS</b><span><strong>Priya Sharma</strong><small>Pricing request · Sample</small></span><i>Read</i></div></div></article>
-          <article className="lp-feature"><span className="lp-feature-icon">₹</span><h3>Create first. Pay later.</h3><p>Build, customize, save and preview your website before paying. Publishing plans are one-time purchases; nothing renews automatically.</p><div className="lp-price-pills"><b>Free to build</b><span>→</span><b>Choose when to publish</b></div></article>
-          <article className="lp-feature" id="easy-editing"><span className="lp-feature-icon">✎</span><h3>Edit it yourself.</h3><p>Update text, images, and details in the visual editor—without needing to code.</p><div className="lp-editor-mock"><span>B　I　 Heading</span><strong>Weekend Batch — Starts ₹2,499</strong></div></article>
+      <section className="lp2-use-cases" id="use-cases" aria-labelledby="lp2-use-cases-title">
+        <div className="lp2-section-heading">
+          <p className="lp2-eyebrow">START WITH YOUR IDEA</p>
+          <h2 id="lp2-use-cases-title">One link. <em>Many moments.</em></h2>
+          <p>Pick a starting point. You can personalize the details after.</p>
+        </div>
+        <div className="lp2-use-grid">
+          <Link className="lp2-use-card lp2-use-card--warm" href="/templates?category=celebrations"><span>01 / PERSONAL</span><strong>Birthday surprises</strong><small>A page made around someone special.</small><b aria-hidden="true">↗</b></Link>
+          <Link className="lp2-use-card lp2-use-card--paper" href="/templates?category=invitations"><span>02 / GATHER</span><strong>Invitations &amp; RSVP</strong><small>Share the plan and hear who’s coming.</small><b aria-hidden="true">↗</b></Link>
+          <Link className="lp2-use-card lp2-use-card--lilac" href="/templates?category=registration"><span>03 / ORGANIZE</span><strong>Registration pages</strong><small>Collect sign-ups in one place.</small><b aria-hidden="true">↗</b></Link>
+          <Link className="lp2-use-card lp2-use-card--sage" href="/templates?category=education"><span>04 / TEACH</span><strong>Tuition &amp; coaching</strong><small>Show courses, batches and details.</small><b aria-hidden="true">↗</b></Link>
+          <Link className="lp2-use-card lp2-use-card--blue" href="/templates?category=shops"><span>05 / SELL</span><strong>Product catalogues</strong><small>Put your products in a shareable place.</small><b aria-hidden="true">↗</b></Link>
+          <Link className="lp2-use-card lp2-use-card--rose" href="/templates?category=services"><span>06 / CONNECT</span><strong>Services &amp; enquiries</strong><small>Help people understand what you offer.</small><b aria-hidden="true">↗</b></Link>
         </div>
       </section>
 
-      <section className="lp-bottom-cta"><div><p className="lp-eyebrow">YOUR NEXT STEP</p><h2>Create your website at your own pace.</h2><p>Start with a template, make it yours, and build at your own pace.</p><Link className="lp-button lp-button-primary" href="/login?next=%2Ftemplates&message=google-only-signup">Create your free website →</Link></div></section>
-      <footer className="lp-footer" id="footer"><Brand/><span>© {new Date().getFullYear()} BringMyWeb. Build something meaningful.</span><nav aria-label="Footer navigation"><Link href="/affiliate">Become a partner</Link><Link href="/templates">Templates</Link><Link href="/login">Sign in</Link><span>Support contact details will be published before paid checkout opens.</span></nav></footer>
+      <section className="lp2-demo" id="demo" aria-labelledby="lp2-demo-title">
+        <div className="lp2-section-heading">
+          <p className="lp2-eyebrow">TRY A PRIVATE SAMPLE</p>
+          <h2 id="lp2-demo-title">See an enquiry find its way home.</h2>
+          <p>Send a sample form and watch this preview inbox update. Nothing is sent or saved outside this page.</p>
+        </div>
+        <div className="lp2-demo-card">
+          <div className="lp2-demo-heading"><span className="lp2-live-dot" /> Interactive example <span className="lp2-sample-label">Sample data only</span></div>
+          <div className="lp2-demo-grid">
+            <section className="lp2-demo-panel" aria-labelledby="lp2-form-title">
+              <div className="lp2-panel-kicker">01 / VISITOR VIEW</div>
+              <div className="lp2-sample-browser">
+                <div className="lp2-browser-bar"><span>● ● ●</span><small>your-page.bringmyweb.in</small></div>
+                <form className="lp2-enquiry-form" onSubmit={sendEnquiry}>
+                  <span className="lp2-form-tag">CLASSLINK · SAMPLE SITE</span>
+                  <h3 id="lp2-form-title">Ask about a course</h3>
+                  <p>This example stays in your browser preview.</p>
+                  <label htmlFor="lp2-name">Your name</label>
+                  <input id="lp2-name" autoComplete="off" required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
+                  <label htmlFor="lp2-phone">Phone number (sample)</label>
+                  <input id="lp2-phone" type="tel" autoComplete="off" required maxLength={40} value={phone} onChange={(event) => setPhone(event.target.value)} />
+                  <label htmlFor="lp2-message">What would you like to know?</label>
+                  <textarea id="lp2-message" required maxLength={1000} rows={3} value={message} onChange={(event) => setMessage(event.target.value)} />
+                  <button className="lp2-button lp2-button-primary" type="submit">Add sample enquiry <span aria-hidden="true">→</span></button>
+                </form>
+              </div>
+            </section>
+            <div className="lp2-demo-arrow" aria-hidden="true"><span>→</span><small>LOCAL DEMO</small></div>
+            <section className="lp2-demo-panel" aria-labelledby="lp2-inbox-title">
+              <div className="lp2-panel-kicker">02 / OWNER VIEW</div>
+              <div className="lp2-inbox">
+                <div className="lp2-inbox-head"><div><span className="lp2-inbox-overline">YOUR EXAMPLE WORKSPACE</span><h3 id="lp2-inbox-title">Sample inbox</h3></div><span className="lp2-inbox-count">{unreadCount} new</span></div>
+                <div className="lp2-inbox-stats"><div><small>Websites</small><strong>01</strong></div><div><small>New</small><strong>{String(unreadCount).padStart(2, "0")}</strong></div><div><small>All</small><strong>{String(enquiries.length).padStart(2, "0")}</strong></div></div>
+                <div className="lp2-inbox-list-head"><strong>Recent sample enquiries</strong><button type="button" onClick={markRead}>Mark all read</button></div>
+                <div className="lp2-inbox-list" aria-live="polite">
+                  {enquiries.map((item) => (
+                    <article className="lp2-inbox-item" key={item.id}>
+                      <div><strong>{item.name}</strong>{item.unread ? <span>New</span> : null}</div>
+                      <small>{item.phone} · {item.time}</small>
+                      <p>{item.message}</p>
+                    </article>
+                  ))}
+                </div>
+                {notice ? <p className="lp2-demo-notice" role="status">{notice}</p> : null}
+              </div>
+            </section>
+          </div>
+          <p className="lp2-privacy-note">A front-end-only example: no message, phone number or form entry leaves this preview.</p>
+        </div>
+      </section>
+
+      <section className="lp2-steps" aria-labelledby="lp2-steps-title">
+        <div className="lp2-section-heading">
+          <p className="lp2-eyebrow">A SIMPLE WAY TO BEGIN</p>
+          <h2 id="lp2-steps-title">Choose. <em>Personalize. Publish.</em></h2>
+        </div>
+        <div className="lp2-step-grid">
+          <article><span>01</span><h3>Choose</h3><p>Start with a ready-made design that fits the moment or work you have in mind.</p><small>Outcome: a useful first layout.</small></article>
+          <article><span>02</span><h3>Personalize</h3><p>Change the words, pictures and details in the visual editor. Preview as you go.</p><small>Outcome: a page that feels like yours.</small></article>
+          <article><span>03</span><h3>Publish</h3><p>Review the available publishing options and share your link when you’re ready.</p><small>Outcome: one link people can open.</small></article>
+        </div>
+      </section>
+
+      <section className="lp2-commercial" id="publishing" aria-labelledby="lp2-commercial-title">
+        <div className="lp2-commercial-copy">
+          <p className="lp2-eyebrow">START WITHOUT PRESSURE</p>
+          <h2 id="lp2-commercial-title">Make it first. <em>Publish when ready.</em></h2>
+          <p>Creating, editing and previewing are free. Publishing access is a separate, one-time purchase for the period shown at checkout.</p>
+          <Link className="lp2-button lp2-button-primary" href="/pricing">See publishing plans <span aria-hidden="true">↗</span></Link>
+        </div>
+        <div className="lp2-terms-list">
+          <div><span>01</span><p><strong>Free editing</strong><small>Keep working on your saved website without a publishing payment.</small></p></div>
+          <div><span>02</span><p><strong>Fixed publishing period</strong><small>Your selected duration and amount are shown before you confirm.</small></p></div>
+          <div><span>03</span><p><strong>No automatic renewal</strong><small>Plans are one-time purchases. Nothing renews or charges automatically.</small></p></div>
+          <div><span>04</span><p><strong>When access expires</strong><small>Your saved website remains in your account. Public access pauses until publishing access is restored.</small></p></div>
+          <p className="lp2-terms-footnote">Eligible accounts may have a 24-hour trial on supported templates. Trial eligibility and timing vary; see the full terms before publishing.</p>
+        </div>
+      </section>
+
+      <section className="lp2-faq" id="faq" aria-labelledby="lp2-faq-title">
+        <div className="lp2-section-heading"><p className="lp2-eyebrow">GOOD TO KNOW</p><h2 id="lp2-faq-title">A few clear answers.</h2></div>
+        <div className="lp2-faq-list">
+          <details><summary>Do I have to pay to create or edit a website?</summary><p>No. Creating, editing and previewing are free. Publishing access is purchased separately, unless your website has eligible trial or complimentary access.</p></details>
+          <details><summary>Will my website renew or charge me automatically?</summary><p>No. Publishing plans are one-time purchases for the fixed period shown. They do not renew automatically.</p></details>
+          <details><summary>What happens when publishing access expires?</summary><p>Your saved website remains in your account for editing. Public access pauses until eligible publishing access is restored.</p></details>
+          <details><summary>Can I see the price before I publish?</summary><p>Yes. Available template-specific publishing plans, durations and amounts are shown for review before payment.</p></details>
+        </div>
+        <Link className="lp2-text-link" href="/pricing">Read full publishing terms and plans <span aria-hidden="true">→</span></Link>
+      </section>
+
+      <section className="lp2-final-cta">
+        <p className="lp2-eyebrow">YOUR IDEA CAN START HERE</p>
+        <h2>Ready when <em>you are.</em></h2>
+        <p>Find a design and make a first version. You can decide when to share it.</p>
+        <Link className="lp2-button lp2-button-primary" href="/templates">Choose a template <span aria-hidden="true">↗</span></Link>
+      </section>
+
+      <footer className="lp2-footer" id="footer">
+        <Brand />
+        <p>Make something worth sharing.</p>
+        <nav aria-label="Footer navigation">
+          <Link href="/templates">Templates</Link><Link href="/pricing">Pricing</Link><Link href="/affiliate">Affiliate</Link><Link href="/login">Sign in</Link>
+        </nav>
+        <small>© {new Date().getFullYear()} BringMyWeb</small>
+      </footer>
     </main>
   );
 }
