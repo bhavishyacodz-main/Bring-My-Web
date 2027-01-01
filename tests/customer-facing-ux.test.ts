@@ -41,11 +41,32 @@ describe("customer-facing UX consistency", () => {
 
   it("prevents overlapping sign-in methods and explains account creation", () => {
     expect(auth).toContain("const authenticationPending = pending || googlePending;");
-    expect(auth).toContain("Sign in to your account");
+    expect(auth).toContain("Sign in to BringMyWeb");
     expect(auth).toContain("Continue with Google");
     expect(auth).toContain("Continuing with Google creates your account");
     expect(auth).toContain("BringMyWeb password");
     expect(login).toContain("Sign in again to continue");
+    expect(login).toContain("login-page bmw-ui");
+    expect(login).toContain("Cancel account switch") === false;
+    expect(auth).toContain("aria-busy={authenticationPending}");
+  });
+
+  it("keeps the dedicated sign-in composition, one account-switch cancellation, and accessible form states", () => {
+    expect(login).toContain("login-showcase-card");
+    expect(login).toContain("login-mobile-brand");
+    expect(login).toContain("Cancel account switch") === false;
+    expect(auth).toContain("Sign in to BringMyWeb");
+    expect(auth).toContain("Show password");
+    expect(auth).toContain("Hide password");
+    expect(auth).toContain("TurnstileCaptcha");
+    expect(auth).toContain("Forgot password?");
+    expect(auth).toContain("role=\"alert\"");
+    expect(auth).toContain("Cancel account switch");
+    const loginCss = read("src/features/auth/login-page.css");
+    expect(loginCss).toContain("grid-template-columns: minmax(0, 1.08fr) minmax(400px, .92fr)");
+    expect(loginCss).toContain("@media (max-width: 850px)");
+    expect(loginCss).toContain("prefers-reduced-motion: reduce");
+    expect(loginCss).toContain("overflow-wrap: anywhere");
   });
 
   it("uses readable account information and one responsive sign-out control", () => {
