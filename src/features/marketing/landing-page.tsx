@@ -24,9 +24,13 @@ const pageGroups = [
   { title: "Homes", links: [["Home 1", "#top"], ["Home 2", "#products"], ["Home 3", "#capabilities"]] },
   { title: "Products", links: [["Products 1", "#products"], ["Products 2", "#products"], ["Products 3", "#products"], ["Product page", "#products"], ["Materials", "#materials"]] },
   { title: "What we do", links: [["Capabilities", "#capabilities"], ["Capability page", "#capabilities"], ["Industries", "#process"], ["Industry page", "#process"], ["Custom manufacturing", "#capabilities"]] },
-  { title: "Company", links: [["About", "/about"], ["Plants and equipment", "#process"], ["Quality and certifications", "#materials"], ["Careers", "/about"], ["Insights", "/about"]] },
+  { title: "Company", links: [["About", "/about"], ["Plants and equipment", "#process"], ["Quality and certifications", "#materials"], ["Careers", "/about"], ["Insights", "/about"], ["Insight page", "/about"]] },
   { title: "Contact", links: [["Contact 1", "/contact"], ["Contact 2", "/contact"], ["Contact 3", "/contact"]] },
-  { title: "Utility", links: [["Privacy policy", "/privacy"], ["Request a quote", "/contact"]] },
+  { title: "Utility", links: [["Style guide", "#top"], ["Instructions", "#process"], ["Licenses", "#top"], ["Changelog", "#top"], ["Privacy policy", "/privacy"], ["Page not found", "#top"], ["Password", "#top"]] },
+];
+const navMore = [
+  ["Custom parts", "#capabilities"], ["Quality", "#materials"], ["Plants", "#process"],
+  ["About", "/about"], ["Careers", "/about"], ["Insights", "/about"], ["Contact", "/contact"],
 ];
 
 export function LandingPage() {
@@ -43,11 +47,11 @@ export function LandingPage() {
             <div className="sinter-nav-links">
               {navLinks.map((item) => <a key={item.label} href={item.href} onClick={() => setMenuOpen(false)}>{item.label}<span>↗</span></a>)}
               <div className="sinter-pages-wrap">
-                <button className="sinter-pages-trigger" onClick={() => setPagesOpen(!pagesOpen)} aria-expanded={pagesOpen} aria-controls="sinter-pages-menu">Pages <span>⌄</span></button>
-                {pagesOpen && <div className="sinter-pages-menu" id="sinter-pages-menu">{pageGroups.map((group) => <div className="sinter-pages-group" key={group.title}><b>{group.title}</b>{group.links.map(([label, href]) => <a href={href} key={label} onClick={() => { setPagesOpen(false); setMenuOpen(false); }}>{label}</a>)}</div>)}</div>}
+                <button className="sinter-pages-trigger" onClick={() => setPagesOpen(!pagesOpen)} aria-expanded={pagesOpen} aria-haspopup="true" aria-controls="sinter-pages-menu">Pages <span aria-hidden="true">⌄</span></button>
+                {pagesOpen && <div className="sinter-pages-menu" id="sinter-pages-menu"><a className="sinter-pages-overview" href="#top" onClick={() => { setPagesOpen(false); setMenuOpen(false); }}><strong>Overview</strong><span>See every page at a glance ↗</span></a>{pageGroups.map((group) => <div className="sinter-pages-group" key={group.title}><b>{group.title}</b>{group.links.map(([label, href]) => <a href={href} key={label} onClick={() => { setPagesOpen(false); setMenuOpen(false); }}>{label}</a>)}</div>)}</div>}
               </div>
             </div>
-            <div className="sinter-nav-extra"><Link href="/about">About</Link><Link href="/contact">Contact</Link><Link className="sinter-button" href="/contact">Request a quote <span>↗</span></Link></div>
+            <div className="sinter-nav-extra"><div className="sinter-nav-more" aria-label="More pages">{navMore.map(([label, href]) => <a href={href} key={label} onClick={() => setMenuOpen(false)}>{label}</a>)}</div><Link className="sinter-button" href="/contact">Request a quote <span>↗</span></Link></div>
           </nav>
           <Link className="sinter-button sinter-nav-cta" href="/contact">Request a quote <span>↗</span></Link>
         </div>
