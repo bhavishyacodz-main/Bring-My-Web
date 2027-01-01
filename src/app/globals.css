@@ -3624,3 +3624,27 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 13p
 .sinter-site [id]{scroll-margin-top:104px}
 .sinter-nav-links a:focus-visible,.sinter-pages-trigger:focus-visible,.sinter-menu-toggle:focus-visible,.sinter-site a:focus-visible,.sinter-site button:focus-visible{outline:2px solid var(--s-red);outline-offset:4px}
 @media(max-width:767px){.sinter-logo img{width:108px;max-height:30px}.sinter-site [id]{scroll-margin-top:82px}}
+
+
+/* Sinter source navigation: six-column page index, matching the supplied Webflow menu. */
+.sinter-pages-wrap{position:relative}
+.sinter-pages-menu{
+  position:fixed;top:98px;left:50%;right:auto;z-index:80;
+  width:min(1120px,calc(100vw - 48px));min-width:0;
+  transform:translateX(-50%);grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:22px;padding:28px 30px;background:var(--s-paper);
+  border:1px solid var(--s-line);box-shadow:0 24px 70px rgb(36 39 32 / 16%);
+}
+.sinter-pages-group{display:flex;min-width:0;flex-direction:column;align-items:stretch;gap:0}
+.sinter-pages-group>b{margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--s-line);color:var(--s-ink);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.sinter-pages-group>a{padding:7px 0;color:var(--s-muted);font-size:11px;line-height:1.4;transition:color .18s,transform .18s}
+.sinter-pages-group>a:hover{color:var(--s-red);transform:translateX(3px)}
+.sinter-pages-trigger{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+@media(max-width:1050px) and (min-width:768px){
+  .sinter-pages-menu{grid-template-columns:repeat(3,minmax(0,1fr));top:92px;gap:20px}
+}
+@media(max-width:767px){
+  .sinter-pages-menu{position:static;left:auto;top:auto;transform:none;width:100%;margin:8px 0 0;padding:16px;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;box-shadow:none}
+  .sinter-pages-group>b{font-size:9px;margin-bottom:7px}
+  .sinter-pages-group>a{padding:6px 0;font-size:11px}
+}
