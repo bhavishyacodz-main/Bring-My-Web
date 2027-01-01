@@ -90,19 +90,24 @@ export function LandingPage() {
 
       <section className="lp-hero">
         <div className="lp-hero-copy">
-          <p className="lp-eyebrow"><span aria-hidden="true">✦</span> ONE LINK FOR EVERY OCCASION</p>
-          <h1>Make a page.<span> Share the moment.</span></h1>
-          <p className="lp-hero-description">Send a birthday surprise, invite your guests or collect registrations. Preview for free and pay only when you’re ready to share.</p>
+          <p className="lp-eyebrow"><span aria-hidden="true">✦</span> THE WEBSITE WORKSPACE FOR WHAT’S NEXT</p>
+          <h1>Make your idea<br/><span>impossible to miss.</span></h1>
+          <p className="lp-hero-description">From a first portfolio to a growing business, build a website that feels like yours. Start with a template, shape every detail, and publish when you’re ready.</p>
           <div className="lp-hero-actions"><Link className="lp-button lp-button-primary" href="/login?next=%2Ftemplates&message=google-only-signup">Create your free website <span aria-hidden="true">→</span></Link><a className="lp-button lp-button-secondary" href="#demo">Try live demo <span aria-hidden="true">↓</span></a></div>
           <div className="lp-trust-row"><span>✓ Free to build and edit</span><span>✓ One free 24-hour trial per eligible template; no payment method required</span><span>✓ One-time publishing payment</span><span>✓ No automatic renewal</span><span>✓ Saved drafts retained after expiry</span></div>
         </div>
         <div className="lp-hero-art" aria-label="Website and customer dashboard illustration">
-          <div className="lp-art-window"><div className="lp-art-bar"><i/><i/><i/><span>YOUR WEBSITE · LIVE PREVIEW</span></div><div className="lp-art-site"><span className="lp-art-kicker">A SPACE TO GROW</span><strong>Make room<br/>for your <em>next.</em></strong><p>Thoughtful design for ideas worth sharing.</p><span className="lp-art-link">DISCOVER MORE ↗</span></div></div>
+          <div className="lp-art-window"><div className="lp-art-bar"><i/><i/><i/><span>YOUR WEBSITE · LIVE PREVIEW</span></div><div className="lp-art-site"><span className="lp-art-kicker">YOUR NEXT CHAPTER STARTS HERE</span><strong>Good ideas<br/>deserve a <em>great site.</em></strong><p>A home for your work, your story and what comes next.</p><span className="lp-art-link">EXPLORE YOUR POSSIBILITIES ↗</span></div></div>
           <div className="lp-art-float"><b>✓</b><span><strong>Made to be yours</strong><small>Customize as you go</small></span></div>
         </div>
       </section>
 
-      <section className="lp-demo-section" id="demo">
+
+      <section className="lp-collection" aria-labelledby="lp-collection-title">
+        <div className="lp-collection-intro"><p className="lp-eyebrow">ONE PLATFORM. MANY POSSIBILITIES.</p><h2 id="lp-collection-title">Whatever you’re building,<br/><em>start with a page.</em></h2><p>Choose a starting point that fits your idea. Make it yours from there.</p></div>
+        <div className="lp-collection-list"><Link href="/templates"><span>01</span><strong>Business & services</strong><b>↗</b></Link><Link href="/templates"><span>02</span><strong>Portfolios & resumes</strong><b>↗</b></Link><Link href="/templates"><span>03</span><strong>Events & invitations</strong><b>↗</b></Link><Link href="/templates"><span>04</span><strong>Stores & catalogues</strong><b>↗</b></Link><Link href="/templates"><span>05</span><strong>Forms & registrations</strong><b>↗</b></Link></div>
+      </section>
+\n      <section className="lp-demo-section" id="demo">
         <div className="lp-section-heading"><p className="lp-eyebrow">SEE HOW IT WORKS</p><h2>From first visit to a new enquiry.</h2><p>Try the sample form. Your entries stay in this interactive preview only.</p></div>
         <div className="lp-demo-card">
           <div className="lp-demo-top"><span><i/> Interactive preview · ClassLink admissions</span></div>
@@ -115,14 +120,18 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="lp-why" id="why-us"><div className="lp-section-heading"><p className="lp-eyebrow">WHY BRINGMYWEB?</p><h2>More than just a website.</h2><p>A clear website-building experience with tools to manage your work.</p></div>
+
+      <section className="lp-process" aria-labelledby="lp-process-title"><div className="lp-process-heading"><p className="lp-eyebrow">A SIMPLE WAY FORWARD</p><h2 id="lp-process-title">Three steps.<br/><em>Your own corner of the web.</em></h2></div><div className="lp-process-steps"><article><span>01 / CHOOSE</span><h3>Find your starting point.</h3><p>Explore templates made for different goals and pick the one that feels right.</p></article><article><span>02 / MAKE IT YOURS</span><h3>Bring your ideas in.</h3><p>Change the words, images and details with an approachable visual editor.</p></article><article><span>03 / GO LIVE</span><h3>Share it with the world.</h3><p>Preview your work, choose when to publish and share one simple link.</p></article></div></section>
+\n      <section className="lp-why" id="why-us"><div className="lp-section-heading"><p className="lp-eyebrow">WHY BRINGMYWEB?</p><h2>More than just a website.</h2><p>A clear website-building experience with tools to manage your work.</p></div>
         <div className="lp-feature-grid"><article className="lp-feature lp-feature-wide"><div><span className="lp-feature-icon">✉</span><h3>Know who is interested.</h3><p>Keep customer enquiries organized in one workspace, ready for follow-up. Connect your published website&apos;s enquiry workflow instead of relying on scattered messages.</p></div><div className="lp-lead-preview"><div><b>AM</b><span><strong>Arjun Mehta</strong><small>Course enquiry · Sample</small></span><i>New</i></div><div><b>PS</b><span><strong>Priya Sharma</strong><small>Pricing request · Sample</small></span><i>Read</i></div></div></article>
           <article className="lp-feature"><span className="lp-feature-icon">₹</span><h3>Create first. Pay later.</h3><p>Build, customize, save and preview your website before paying. Publishing plans are one-time purchases; nothing renews automatically.</p><div className="lp-price-pills"><b>Free to build</b><span>→</span><b>Choose when to publish</b></div></article>
           <article className="lp-feature" id="easy-editing"><span className="lp-feature-icon">✎</span><h3>Edit it yourself.</h3><p>Update text, images, and details in the visual editor—without needing to code.</p><div className="lp-editor-mock"><span>B　I　 Heading</span><strong>Weekend Batch — Starts ₹2,499</strong></div></article>
         </div>
       </section>
 
-      <section className="lp-bottom-cta"><div><p className="lp-eyebrow">YOUR NEXT STEP</p><h2>Create your website at your own pace.</h2><p>Start with a template, make it yours, and build at your own pace.</p><Link className="lp-button lp-button-primary" href="/login?next=%2Ftemplates&message=google-only-signup">Create your free website →</Link></div></section>
+
+      <section className="lp-faq" aria-labelledby="lp-faq-title"><div><p className="lp-eyebrow">GOOD TO KNOW</p><h2 id="lp-faq-title">A few things,<br/><em>made clear.</em></h2><p>Everything you need to get started, without the guesswork.</p></div><div className="lp-faq-list"><details><summary>Can I build before paying?</summary><p>Yes. You can create, edit, save and preview eligible templates before choosing to publish.</p></details><details><summary>Do plans renew automatically?</summary><p>No. Publishing uses a one-time payment. There is no automatic renewal.</p></details><details><summary>Do I need to know how to code?</summary><p>No. BringMyWeb is designed to help you customise your website visually.</p></details><details><summary>Can I change my website later?</summary><p>You can return to your saved work and continue editing within the available product rules.</p></details></div></section>
+\n      <section className="lp-bottom-cta"><div><p className="lp-eyebrow">YOUR NEXT STEP</p><h2>Create your website at your own pace.</h2><p>Start with a template, make it yours, and build at your own pace.</p><Link className="lp-button lp-button-primary" href="/login?next=%2Ftemplates&message=google-only-signup">Create your free website →</Link></div></section>
       <footer className="lp-footer" id="footer"><Brand/><span>© {new Date().getFullYear()} BringMyWeb. Build something meaningful.</span><nav aria-label="Footer navigation"><Link href="/affiliate">Become a partner</Link><Link href="/templates">Templates</Link><Link href="/login">Sign in</Link><span>Support contact details will be published before paid checkout opens.</span></nav></footer>
     </main>
   );
