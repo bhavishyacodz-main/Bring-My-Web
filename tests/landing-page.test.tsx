@@ -3,34 +3,47 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { LandingPage } from "@/features/marketing/landing-page";
 
 describe("BringMyWeb public landing page", () => {
-  it("renders the refreshed hero, product demo, value sections and footer", () => {
+  it("renders the new editorial homepage and its real navigation destinations", () => {
     const html = renderToStaticMarkup(<LandingPage />);
-    expect(html).toContain("Make a page.");
-    expect(html).toContain("Know who is interested.");
-    expect(html).toContain("Send a birthday surprise, invite your guests or collect registrations.");
-    expect(html).toContain("One-time publishing payment");
-    expect(html).toContain("No automatic renewal");
-    expect(html).toContain("Saved drafts retained after expiry");
+    expect(html).toContain("Make a website for the");
+    expect(html).toContain("moment.");
+    expect(html).toContain('href="/templates">Choose a template');
+    expect(html).toContain('href="/pricing">Pricing');
+    expect(html).toContain('href="/affiliate">Affiliate');
+    expect(html).toContain('href="/login">Sign in');
+    expect(html).toContain('aria-label="Main navigation"');
+    expect(html).toContain('aria-label="Footer navigation"');
+  });
+
+  it("renders accessible, selectable website preview tabs with verified categories", () => {
+    const html = renderToStaticMarkup(<LandingPage />);
+    expect(html).toContain('role="tablist" aria-label="Choose a website preview"');
+    expect(html).toContain('aria-selected="true"');
+    expect(html).toContain("Birthday");
+    expect(html).toContain("Invitation");
+    expect(html).toContain("Registration");
+    expect(html).toContain('href="/templates?category=celebrations"');
+    expect(html).toContain('href="/templates?category=invitations"');
+    expect(html).toContain('href="/templates?category=registration"');
+  });
+
+  it("preserves the private local enquiry demo and its inbox state", () => {
+    const html = renderToStaticMarkup(<LandingPage />);
     expect(html).toContain('id="demo"');
-    expect(html).toContain("SAMPLE DASHBOARD");
-    expect(html).toContain('id="why-us"');
-    expect(html).toContain('id="easy-editing"');
-    expect(html).toContain('id="footer"');
-  });
-
-  it("routes primary actions into the real signup and login flows", () => {
-    const html = renderToStaticMarkup(<LandingPage />);
-    expect(html).toContain('href="/login?next=%2Ftemplates&amp;message=google-only-signup"');
-    expect(html).toContain('href="/login"');
-    expect(html).not.toContain("openGetStartedModal");
-    expect(html).not.toContain("Redirecting to builder");
-  });
-
-  it("exposes an accessible light/dark theme control and a sample-only enquiry form", () => {
-    const html = renderToStaticMarkup(<LandingPage />);
-    expect(html).toContain("Switch to dark mode");
-    expect(html).toContain("Interactive preview · ClassLink admissions");
-    expect(html).toContain("Preview only");
+    expect(html).toContain("Sample data only");
+    expect(html).toContain("Sample inbox");
+    expect(html).toContain("Add sample enquiry");
+    expect(html).toContain("Mark all read");
+    expect(html).toContain("no message, phone number or form entry leaves this preview");
     expect(html).toContain('aria-live="polite"');
+  });
+
+  it("shows the actual free-editing, expiry and no-renewal disclosures", () => {
+    const html = renderToStaticMarkup(<LandingPage />);
+    expect(html).toContain("Free editing");
+    expect(html).toContain("No automatic renewal");
+    expect(html).toContain("Public access pauses until publishing access is restored.");
+    expect(html).toContain('href="/pricing">See publishing plans');
+    expect(html).toContain("Read full publishing terms and plans");
   });
 });
