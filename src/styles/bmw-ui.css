@@ -44,7 +44,7 @@
   color-scheme: dark;
 }
 
-.bmw-ui-field {
+.bmw-ui.bmw-ui-field {
   display: flex;
   min-width: 0;
   align-items: center;
@@ -57,7 +57,7 @@
 
 .bmw-ui-button,
 .bmw-ui-icon-button,
-.bmw-ui-input {
+.bmw-ui .bmw-ui-input {
   box-sizing: border-box;
   min-height: 44px;
   border: 1px solid var(--bmw-ui-line);
@@ -133,14 +133,14 @@
   font-size: 16px;
 }
 
-.bmw-ui-input::placeholder {
+.bmw-ui .bmw-ui-input::placeholder {
   color: var(--bmw-ui-muted);
   opacity: 0.85;
 }
 
 .bmw-ui-button:focus-visible,
 .bmw-ui-icon-button:focus-visible,
-.bmw-ui-input:focus-visible {
+.bmw-ui .bmw-ui-input:focus-visible {
   outline: 2px solid var(--bmw-ui-focus);
   outline-offset: 3px;
 }
