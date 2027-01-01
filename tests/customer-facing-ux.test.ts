@@ -72,9 +72,8 @@ describe("customer-facing UX consistency", () => {
     expect(loginCss).toContain("@media (max-width: 850px)");
     expect(loginCss).toContain("prefers-reduced-motion: reduce");
     expect(loginCss).toContain("overflow-wrap: anywhere");
-    expect(loginCss).toContain("min-height: 46px");
     expect(loginCss).toContain("min-height: 46px;");
-    expect(loginCss).toContain("min-height: 46px;");
+    expect(loginCss).toContain(".login-email-details summary");
   });
 
   it("uses readable account information and one responsive sign-out control", () => {
