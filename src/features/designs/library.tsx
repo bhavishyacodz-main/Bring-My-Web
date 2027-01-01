@@ -751,12 +751,10 @@ export function Library({
         <section>
           <h2 id="bm-preview">Customer preview</h2>
           {spec && <a className="bm-return" href="#bm-settings">Return to settings ↑</a>}
-          <button aria-pressed={!mobile} onClick={() => setMobile(false)}>
-            Full width
-          </button>
-          <button aria-pressed={mobile} onClick={() => setMobile(true)}>
-            Phone
-          </button>
+          <div className="bm-preview-controls" role="group" aria-label="Customer preview device">
+            <button type="button" aria-pressed={!mobile} onClick={() => setMobile(false)}>Full width</button>
+            <button type="button" aria-pressed={mobile} onClick={() => setMobile(true)}>Phone</button>
+          </div>
           {spec && base ? (
             <>
               <p>

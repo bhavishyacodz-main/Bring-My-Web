@@ -3585,3 +3585,16 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 13p
 .workspace-site-link-editor-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 .workspace-site-link-editor [role="alert"] { color:var(--ui-danger); }
 .workspace-site-link-editor [role="status"] { color:var(--ui-text); }
+
+/* Keep link management usable at narrow widths, including a long public origin. */
+.workspace-site-public-link > :is(a,button), .workspace-site-link-editor button { min-height:44px; white-space:normal; max-width:100%; overflow-wrap:anywhere; }
+.workspace-site-public-link :is(button,a,input,summary):focus-visible { outline:2px solid #818cf8; outline-offset:2px; }
+.workspace-site-public-link > details { flex:1 1 100%; min-width:0; }
+.workspace-site-public-link > details > summary { min-height:44px; cursor:pointer; padding-block:10px; }
+.workspace-site-public-link > details canvas { display:block; max-width:100%; height:auto!important; margin:10px 0; border-radius:8px; }
+@media(max-width:480px) {
+  .workspace-site-link-editor form { padding:12px; }
+  .workspace-link-address input { flex-basis:100%; font-size:16px; }
+  .workspace-site-link-editor-actions > button { flex:1 1 110px; }
+  .workspace-site-public-link > :is(a,button) { flex:1 1 100px; }
+}

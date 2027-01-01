@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { OwnerMfaGate } from "@/features/billing/owner-mfa-gate";
 import { designs } from "@/server/templates/studio";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
+import { ThemeControl } from "@/features/theme/theme-control";
 import { Library } from "@/features/designs/library";
 import "@/features/billing/commerce.css";
 export const dynamic = "force-dynamic";
@@ -17,8 +18,11 @@ export default async function TemplateLibrary() {
   ]);
   return (
     <main className="owner-console">
-      <Link href="/dashboard/owner">← Owner console</Link>
-      <h1>Template studio</h1>
+      <header className="bm-studio-header">
+        <Link href="/dashboard/owner">← Owner console</Link>
+        <ThemeControl />
+        <h1>Template studio</h1>
+      </header>
       {rows ? (
         <Library rows={rows} plans={plans} />
       ) : (

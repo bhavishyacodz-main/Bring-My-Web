@@ -193,3 +193,17 @@
   .bm-detail > footer.bm-detail-purchase { display:grid; grid-template-columns:minmax(0,1fr); }
   .bm-detail-purchase :is(button,a).primary-button, .bm-detail-purchase :is(button,a).secondary-button { width:100%; white-space:normal; }
 }
+
+/* Details and related cards remain readable in both appearances. */
+.bm-detail .bm-detail-info { border-top:1px solid var(--ui-border); }
+.bm-detail-info details { border:1px solid var(--ui-border); background:var(--ui-surface); border-radius:12px; margin:8px 0; padding:0 14px; }
+.bm-detail-info summary { box-sizing:border-box; min-height:44px; padding:12px 0; cursor:pointer; color:var(--ui-text); font-weight:650; }
+.bm-detail-info details > p { margin:0 0 14px; color:var(--ui-muted); font-size:14px; line-height:1.6; }
+.bm-detail-info summary:focus-visible, .bm-related a:focus-visible, .bm-detail-nav a:focus-visible { outline:2px solid #818cf8; outline-offset:3px; border-radius:6px; }
+.bm-related .bm-results > a { color:var(--ui-text); min-height:44px; display:inline-flex; align-items:center; text-underline-offset:4px; }
+.bm-detail-purchase > :is(button,a) { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+@media(max-width:540px) {
+  .customer-template-detail-shell .customer-template-preview-toolbar > div { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:100%; gap:4px; }
+  .customer-template-detail-shell .customer-template-preview-toolbar > button { width:100%; }
+  .customer-template-detail-shell .customer-template-preview-toolbar button { min-height:44px; padding:6px 3px; font-size:13px; }
+}

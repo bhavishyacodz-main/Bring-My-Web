@@ -17,7 +17,7 @@
   padding: clamp(14px, 2vw, 26px);
   min-width: 0;
 }
-.bm-library summary {
+.bm-library summary:not(.bm-window *) {
   cursor: pointer;
   font-weight: 650;
 }
@@ -38,14 +38,14 @@
   display: block;
   width: 100%;
 }
-.bm-library textarea:not([rows]) {
+.bm-library textarea:not([rows], .bm-window *) {
   height: 210px;
   font: 14px/1.45 monospace !important;
 }
-.bm-library button {
+.bm-library button:not(.bm-window *) {
   cursor: pointer;
 }
-.bm-library button.bm-primary {
+.bm-library button.bm-primary:not(.bm-window *) {
   background: #4836cc !important;
   color: white !important;
 }
@@ -89,7 +89,7 @@
 .bm-library .bm-top {
   padding: 14px 0;
 }
-.bm-library a {
+.bm-library a:not(.bm-window *) {
   color: inherit;
   font-weight: 600;
   text-decoration: underline;
@@ -117,7 +117,7 @@
   color: #82441f;
   font-family: Georgia, serif;
 }
-.bm-library button[aria-pressed="true"] {
+.bm-library button[aria-pressed="true"]:not(.bm-window *) {
   box-shadow: inset 0 0 0 2px #8581ff;
 }
 .bm-library input[type="checkbox"]:not(.bm-window *) {
@@ -226,4 +226,29 @@
   .bm-library .bm-version-row > .bm-manage { flex:auto; }
   .bm-library .bm-version-actions { display:flex; justify-content:flex-start; flex-wrap:wrap; }
   .bm-library .bm-version-actions button { flex:1 1 auto; }
+}
+
+/* Studio UI is separate from the website being previewed. */
+.bm-studio-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-bottom:16px; }
+.bm-studio-header > a { display:inline-flex; align-items:center; min-height:44px; color:var(--ui-text); font-weight:650; text-underline-offset:4px; }
+.bm-studio-header > h1 { flex:1 0 100%; margin:0; font-size:clamp(26px,5vw,36px); letter-spacing:-.035em; }
+.bm-library :is(button,a,summary,input,select,textarea):not(.bm-window *):focus-visible { outline:2px solid #818cf8; outline-offset:3px; }
+.bm-library button:not(.bm-window *):disabled { cursor:not-allowed; opacity:.58; }
+.bm-library .bm-version-row > div:first-child { flex:1 1 180px; min-width:0; overflow-wrap:anywhere; }
+.bm-library .bm-version-toolbar > div { display:flex; flex-wrap:wrap; gap:6px; }
+.bm-library .bm-version-toolbar > div > button { margin:0; min-height:44px; }
+.bm-library .bm-version-toolbar input { min-height:44px; }
+.bm-library .bm-manage summary { min-height:44px; box-sizing:border-box; }
+.bm-library .bm-older-versions > summary { min-height:44px; box-sizing:border-box; }
+.bm-library .bm-preview-controls { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
+.bm-library .bm-preview-controls button { flex:1 1 100px; margin:0; min-height:44px; }
+.bm-library .bm-preview-controls button[aria-pressed=true] { background:#334bc3; color:#fff; }
+@media(max-width:760px) {
+  .bm-library .bm-overview { gap:6px; }
+  .bm-library .bm-overview a { padding:10px 8px; font-size:12px; }
+  .bm-library .bm-overview strong { font-size:22px; }
+  .bm-library .bm-version-toolbar > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+  .bm-library .bm-version-toolbar label { max-width:none; flex-basis:100%; }
+  .bm-library .bm-version-row > div:first-child { flex-basis:auto; }
+  .bm-library .bm-notice { position:static; }
 }
