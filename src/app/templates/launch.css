@@ -151,3 +151,35 @@
 .bm-detail .customer-template-preview-viewport{padding:0}
 .bm-detail>header>h1{font-size:clamp(30px,8vw,44px);overflow-wrap:anywhere}
 }
+
+.bm-detail .bm-preview-heading { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 18px; margin:12px 0; }
+.bm-detail .bm-preview-heading h2 { margin:0; font-size:19px; }
+.bm-preview-heading span { font-size:14px; color:var(--ui-muted); }
+.bm-detail > .customer-template-preview:not(.bm-expanded) {
+  border:1px solid var(--ui-border);
+  border-radius:18px;
+  overflow:hidden;
+  box-shadow:0 12px 36px #1720440d;
+}
+.bm-detail .customer-template-preview-toolbar { background:var(--ui-surface); border-bottom:1px solid var(--ui-border); }
+.bm-detail .customer-template-preview-toolbar button { min-height:44px; border-radius:10px; }
+.bm-detail .customer-template-preview-toolbar button[aria-pressed=true] { color:white; background:#334bc3; }
+.bm-detail .bm-feature-list ul { padding:0; list-style:none; display:flex; gap:8px; flex-wrap:wrap; }
+.bm-detail .bm-feature-list li { border:1px solid var(--ui-border); border-radius:12px; padding:9px 13px; background:var(--ui-surface); font-size:14px; }
+.bm-detail .bm-feature-list li::before { content:"✓"; margin-right:8px; color:var(--ui-text); }
+.bm-detail .bm-pricing-detail { border-top:1px solid var(--ui-border); }
+.bm-detail .bm-plan-card { border-top:3px solid #7484e3; }
+@media(max-width:540px){
+  .bm-detail { padding:12px; }
+  .bm-detail > header { margin:8px 0 18px!important; }
+  .bm-detail .customer-template-preview-toolbar > button { width:100%; }
+  .bm-detail .customer-template-preview:not(.bm-expanded) > .customer-template-preview-viewport { max-height:58dvh; }
+  .bm-detail > footer.bm-detail-purchase { flex-wrap:wrap; }
+  .bm-detail > footer.bm-detail-purchase > div:first-child > small { display:none; }
+  .bm-detail > footer.bm-detail-purchase :is(button,a) { min-height:44px; font-size:14px; }
+}
+@media(prefers-reduced-motion:no-preference){
+  .bm-detail .customer-template-preview-toolbar button { transition:color .16s,background-color .16s; }
+  .bm-detail .bm-plan-card { animation:bm-plan-enter .32s ease-out; }
+  @keyframes bm-plan-enter { from { transform:translateY(6px); opacity:.6; } }
+}

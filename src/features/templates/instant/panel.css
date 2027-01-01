@@ -128,7 +128,7 @@
   cursor: pointer;
   font-weight: 650;
 }
-.ix-workroom .bm-fields details label {
+.ix-workroom .bm-fields details label:has(input[type="color"]) {
   display: grid;
   grid-template-columns: 1fr 64px;
   align-items: center;
@@ -250,3 +250,42 @@
 .ix-workroom > aside :is(label, summary, small, strong, select, option, input, textarea, button):not(.ix-step-actions button):not(.ix-foot button) { color:var(--ink); }
 .ix-workroom > aside :is(select, option, textarea, input:not([type=checkbox]):not([type=color])) { background:var(--paper-panel); }
 .ix-workroom > aside :is(input,textarea)::placeholder { color:var(--muted-ink); opacity:1; }
+
+.ix-workroom .bm-fields details.bm-text-group { padding: 0 14px; margin: 0 0 10px; }
+.ix-workroom > aside .bm-text-group label { margin: 0 0 16px; }
+.ix-workroom > aside .bm-text-group :is(input,textarea) { font-size: 16px; }
+.ix-workroom .ix-history { justify-content: flex-start; margin: 0 0 8px; }
+.ix-workroom .ix-top .ix-history button { background: var(--faint); padding: 7px 14px; min-height: 36px; }
+.ix-workroom .ix-top h1 { margin: 4px 0 10px; }
+.ix-workroom .ix-top nav:not(.ix-steps) { flex-wrap: wrap; }
+.ix-workroom .ix-top nav:not(.ix-steps) button { flex: 1 0 auto; }
+.ix-workroom .ix-photo-list { display: grid; gap: 12px; margin-bottom: 16px; }
+.ix-workroom .ix-photo-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.ix-workroom .ix-photo-card label { display: grid; grid-template-columns:minmax(0,1fr); gap: 10px; margin-top: 0; }
+.ix-photo-card img { width: 100%; height: 145px; object-fit: contain; background: var(--faint); border-radius: 10px; }
+.ix-photo-card input { min-width: 0; }
+.ix-photo-card button, .ix-photo-card input::file-selector-button {
+  min-height: 38px;
+  background: var(--faint);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  color: inherit;
+  cursor: pointer;
+  padding: 6px 10px;
+}
+.ix-canvas [data-photo-slot]:hover { cursor: pointer; outline: 2px solid #729eff; }
+@media(max-height: 660px) {
+  .ix-workroom .ix-top { position: static; }
+  .ix-editor.ix-workroom > aside { scroll-padding-top: 16px; }
+}
+@media(max-width: 760px) {
+  .ix-workroom .ix-top { padding-block: 6px; }
+  .ix-workroom .ix-top h1 { font-size: 18px; }
+  .ix-workroom .ix-steps button { display:flex; justify-content:center; align-items:center; min-height:44px; }
+  .ix-workroom .ix-steps button b { display:none; }
+}

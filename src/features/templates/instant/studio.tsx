@@ -42,6 +42,7 @@ export function InstantStudio({
     [introPreview, setIntroPreview] = useState(false),
     [previewRevision, setPreviewRevision] = useState(0),
     [images, setImages] = useState<Record<string, string>>({});
+  const [uploading, setUploading] = useState(false);
   const [panel, pick] = useState("Content");
   const [selectedPage,choosePage]=useState("home");
   const [step, setStep] = useState(1);
@@ -57,6 +58,13 @@ export function InstantStudio({
       if (!area) return;
       if (index === undefined) {
         area.scrollTop = 0;
+        return;
+      }
+      if (name === "Photo") {
+        const photo = Array.from(area.querySelectorAll<HTMLInputElement>("input[data-photo-input]"))
+          .find(input => input.dataset.photoInput === index);
+        photo?.focus({preventScroll:true});
+        photo?.scrollIntoView({block:"center"});
         return;
       }
       const target = area.querySelector<HTMLTextAreaElement>(
@@ -79,17 +87,10 @@ export function InstantStudio({
   const layoutInfo = spec?.layout ? inspectLayout(activeLayout??spec.layout) : undefined;
   const allInfo=pages.map(p=>inspectLayout(p.layout));
   const photoRefs = studioMedia(doc);
-  const accentAvailable =
-    spec &&
-    (!spec.layout ||
-      !!spec.menu ||
-      allInfo.some(info=>info.forms>0) ||
-      JSON.stringify(pages).includes("var(--accent)"));
-  const designAvailable =
-    spec && (accentAvailable || !!spec.profile || !!spec.layout);
+  const imageUrl = (id: string) => images[id] || assets[id];
   const tabs = [
     "Content",
-    ...(designAvailable ? ["Design"] : []),
+    ...(spec ? ["Design"] : []),
     ...(spec?.menu ? ["Menu"] : []),
     ...(spec?.forms ? ["Forms"] : []),
     ...(!layoutInfo || allInfo.some(info=>info.covers || info.photos.length) ? ["Photo"] : []),
@@ -120,6 +121,8 @@ export function InstantStudio({
   }
   async function uploadPhoto(file: File, done: (id: string) => void) {
     setBusy(true);
+    setUploading(true);
+    report("");
     try {
       const result = await upload(file);
       setImages((old) => ({ ...old, [result.assetId]: result.publicUrl }));
@@ -127,6 +130,7 @@ export function InstantStudio({
     } catch (e) {
       report(e instanceof Error ? e.message : "Upload failed.");
     } finally {
+      setUploading(false);
       setBusy(false);
     }
   }
@@ -170,6 +174,8 @@ export function InstantStudio({
               ) ||
               !spec.menu.items.some((item) => item.available))
           ? "Enter your WhatsApp number with country code, name and price every item and enable at least one."
+          : spec?.menu && !p.details.trim()
+            ? "Add a menu heading in " + (spec.layout ? "Customize → Menu." : "Content.")
           : shop && (!p.details.trim() || !/^\d{8,15}$/.test(p.contact))
             ? "Add a product and WhatsApp number with country code, digits only."
             : cv &&
@@ -210,7 +216,8 @@ export function InstantStudio({
             </button>
             <span role="status">
               {error
-                ? "Save needs attention"
+                ? "Needs attention"
+                : uploading ? "Uploading…"
                 : dirty || busy
                   ? "Saving…"
                   : "✓ Saved"}
@@ -224,7 +231,7 @@ export function InstantStudio({
             </button>
           </div>
           <h1>{spec?.name ?? d.name}</h1>
-          <div style={{display:"flex",gap:8,marginBlock:10}}>{[false,true].map(forward=><button key={String(forward)} type="button" disabled={busy||!(forward?history.canRedo:history.canUndo)} onClick={()=>{history.move(forward);report("");reviewing(false);}}>{forward?"Redo ↷":"↶ Undo"}</button>)}</div>
+          <div className="ix-history">{[false,true].map(forward=><button key={String(forward)} type="button" disabled={busy||!(forward?history.canRedo:history.canUndo)} onClick={()=>{history.move(forward);report("");reviewing(false);}}>{forward?"Redo ↷":"↶ Undo"}</button>)}</div>
           <nav className="ix-steps" aria-label="Editing progress">
             {["Content", "Customize", "Review"].map((label, i) => (
               <button
@@ -256,7 +263,7 @@ export function InstantStudio({
         </div>
         {error && (
           <p role="alert">
-            {error} <button onClick={() => report("")}>Retry</button>
+            {error} <button onClick={() => report("")}>{dirty ? "Retry save" : "Dismiss"}</button>
           </p>
         )}
         {review ? (
@@ -299,13 +306,12 @@ export function InstantStudio({
                 {panel === "Content" && (
                   <p className="ix-help">
                     {spec?.layout
-                      ? "Tap text in the preview to jump to its field. "
+                      ? "Tap text or a photo in the preview to edit it. "
                       : ""}
                     Replace sample text before publishing.
                   </p>
                 )}
                 {panel === "Design" &&
-                  accentAvailable &&
                   spec &&
                   !spec.profile && !spec.layout && (
                     <div className="ix-swatches" aria-label="Colour palette">
@@ -356,7 +362,7 @@ export function InstantStudio({
                 {panel === "Forms" && spec?.forms && <StudioFormControls forms={spec.forms} change={forms=>{update(prev=>({...prev,metadata:{...prev.metadata,studio:JSON.parse(JSON.stringify({...spec,forms}))}}));report("");}}/>}
                 {panel === "Menu" && spec?.menu && (
                   <p>
-                    Use the restaurant’s public WhatsApp number, digits only.
+                    Use your business number with country code, digits only.
                     Customers must send the message in WhatsApp. Open the
                     published link to download your menu QR.
                   </p>
@@ -364,15 +370,22 @@ export function InstantStudio({
                 {panel === "Menu" && spec?.layout && spec.menu && (
                   <>
                     <label>
-                      Restaurant WhatsApp number
+                      WhatsApp number with country code
                       <input
                         type="tel"
                         value={p.contact}
-                        maxLength={15}
+                        placeholder="e.g. 919876543210"
+                        autoComplete="tel"
+                        maxLength={22}
                         onChange={(e) =>
-                          edit("contact", e.target.value.replace(/\D/g, ""))
+                          edit("contact", e.target.value.replace(/\D/g, "").slice(0,15))
                         }
                       />
+                    </label>
+                    <label>
+                      Menu heading (required)
+                      <input value={p.details} maxLength={1600} aria-required="true"
+                        onChange={e=>edit("details",e.target.value)} />
                     </label>
                     <label>
                       Order instructions
@@ -417,53 +430,44 @@ export function InstantStudio({
                         )}
                       </label>
                     ))}
-                {panel === "Photo" && (!layoutInfo || allInfo.some(info=>info.covers)) && (
-                  <label>
-                    {spec?.profile ? "Profile photo" : "Cover photo"} (optional)
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      disabled={busy}
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = "";
-                        if (!file) return;
-                        setBusy(true);
-                        try {
-                          const result = await upload(file);
-                          setImages((old) => ({
-                            ...old,
-                            [result.assetId]: result.publicUrl,
-                          }));
-                          edit("heroImageAssetId", result.assetId);
-                        } catch (e) {
-                          report(
-                            e instanceof Error ? e.message : "Upload failed.",
-                          );
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
-                    />
-                  </label>
-                )}
-                {panel === "Photo" && (!layoutInfo || allInfo.some(info=>info.covers)) && p.heroImageAssetId && (
-                  <button onClick={() => edit("heroImageAssetId", "")}>
-                    Remove photo
-                  </button>
-                )}
-                {panel === "Photo" && allInfo.flatMap(info=>info.photos).map(photo => (
-                  <div key={photo.slot} className="bm-text-group">
-                    <label>{photo.label || photo.slot} (optional)
-                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{
-                        const file=e.target.files?.[0]; e.target.value="";
-                        if(file) void uploadPhoto(file,id=>{update(prev=>withStudioPhoto(prev,photo.slot!,id));report("");});
-                      }}/>
-                    </label>
-                    {photo.defaultImageUrl && !photoRefs[photo.slot!] && <small>Default image included. Upload another to replace it.</small>}
-                    {photoRefs[photo.slot!] && <button type="button" disabled={busy} onClick={()=>{update(prev=>withStudioPhoto(prev,photo.slot!,""));report("");}}>{photo.defaultImageUrl ? "Restore default photo" : "Remove " + (photo.label || "photo")}</button>}
+                {panel === "Photo" && (
+                  <div className="ix-photo-list">
+                    <p>Choose a JPG, PNG or WebP image. Check the crop in the preview.</p>
+                    {[
+                      ...(!layoutInfo || allInfo.some(info=>info.covers)
+                        ? [{slot:"",label:spec?.profile ? "Profile photo" : "Cover photo",defaultImageUrl:allInfo.find(info=>info.covers)?.coverImage}]
+                        : []),
+                      ...allInfo.flatMap(info=>info.photos)
+                    ].map(photo=>{
+                      const slot=photo.slot??"";
+                      const id=slot ? photoRefs[slot] : p.heroImageAssetId;
+                      const src=(id && imageUrl(id)) || photo.defaultImageUrl;
+                      const setPhoto=(next:string)=>{
+                        if(slot) update(prev=>withStudioPhoto(prev,slot,next));
+                        else edit("heroImageAssetId",next);
+                        report("");
+                      };
+                      return <div className="ix-photo-card" key={slot}>
+                        <label>
+                          {photo.label || slot}
+                          {src && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy"/>
+                          )}
+                          <input data-photo-input={slot} type="file" accept="image/jpeg,image/png,image/webp"
+                            disabled={busy} onChange={e=>{
+                              const file=e.target.files?.[0];
+                              e.target.value="";
+                              if(file) void uploadPhoto(file,setPhoto);
+                            }}/>
+                        </label>
+                        {id ? <button type="button" disabled={busy} onClick={()=>setPhoto("")}>
+                          {photo.defaultImageUrl ? "Restore default photo" : "Remove photo"}
+                        </button> : <small>{src ? "Default photo" : "Optional"}</small>}
+                      </div>;
+                    })}
                   </div>
-                ))}
+                )}
               </>
             )}
             <div className="ix-foot">
@@ -541,6 +545,12 @@ export function InstantStudio({
           onClick={(e) => {
             if (!spec?.layout || review || !(e.target instanceof Element))
               return;
+            if (e.target.closest("a[href^='#'],button,input,select,textarea")) return;
+            const slot = e.target.closest<HTMLElement>("[data-photo-slot]")?.dataset.photoSlot;
+            if (slot !== undefined) {
+              selectPanel("Photo",slot);
+              return;
+            }
             const index =
               e.target.closest<HTMLElement>("[data-text-index]")?.dataset
                 .textIndex;

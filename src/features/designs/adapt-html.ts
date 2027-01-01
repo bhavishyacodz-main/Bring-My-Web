@@ -1,4 +1,4 @@
-import { inspectLayout, tags, styles, safeDefaultImage, type Block } from "./layout";
+import { inspectLayout, safeHref, tags, styles, safeDefaultImage, type Block } from "./layout";
 import { packageForLayout } from "./import-html";
 
 import {MAX_SOURCE_BYTES,MAX_PACKAGE_BYTES} from "./limits";
@@ -163,6 +163,14 @@ export function adaptHTML(source: string, sectionIndex?: number) {
     }
   }
   rules.sort((a, b) => a.priority - b.priority || a.order - b.order);
+  const scope = selected ?? root;
+  if (scope.querySelector('input[type="file"]'))
+    warn("Visitor file uploads are unavailable. Ask visitors to share files separately");
+  if (scope.querySelector('input[type="password"]'))
+    warn("Visitor accounts and sign-in cannot be imported");
+  if (scope.querySelector('[data-payment], [data-razorpay], [autocomplete^="cc-"], script[src*="razorpay"], script[src*="stripe"]'))
+    warn("Checkout cannot collect payments. Review payment buttons and instructions");
+  let keptLinks = 0;
   let photoCount = 0;
   let seenCover = false,
     seenForm = false,
@@ -230,8 +238,20 @@ export function adaptHTML(source: string, sectionIndex?: number) {
       seenForm = true;
       return [{ tag: slot }];
     }
-    if (tag === "a" || tag === "button")
+    const href = node.getAttribute("href")?.trim();
+    const simpleLink = tag === "a" && safeHref(href) && !href.startsWith("#") &&
+      !node.children.length && !!node.textContent?.trim() && keptLinks < 30 &&
+      !node.hasAttribute("download") && !node.hasAttribute("onclick");
+    const whatsapp = simpleLink && /^https:\/\/(?:[a-z0-9-]+\.)*(?:wa\.me|whatsapp\.com)(?:[/:?#]|$)/i.test(href);
+    const keepLink = simpleLink && !whatsapp;
+    if (keepLink) {
+      keptLinks++;
+      warn("External links retained. Verify destinations and replace sample contact details");
+    } else if (whatsapp) {
+      warn("WhatsApp links converted to text. Use a catalogue with a configured business number");
+    } else if (tag === "a" || tag === "button") {
       warn("Links and buttons converted to text; original actions omitted");
+    }
     const matches = rules.filter((rule) => {
       try {
         return node.matches(rule.selector);
@@ -271,7 +291,7 @@ export function adaptHTML(source: string, sectionIndex?: number) {
       warn("Hidden elements omitted");
       return [];
     }
-    const mapped = tag === "a" || tag === "button" ? "span" : tags.includes(tag) && tag !== "photo" ? tag : "div";
+    const mapped = keepLink ? "a" : tag === "a" || tag === "button" ? "span" : tags.includes(tag) && tag !== "photo" ? tag : "div";
     if (mapped !== tag && !["a", "button"].includes(tag))
       warn("Unsupported wrappers replaced");
     const children = Array.from(node.childNodes).flatMap((n) =>
@@ -284,6 +304,7 @@ export function adaptHTML(source: string, sectionIndex?: number) {
     )
       return [];
     const block: Block = { tag: mapped };
+    if (keepLink) block.href = href;
     if (Object.keys(style).length) block.style = style;
     if (responsive.length) block.responsive = responsive;
     const label = node.getAttribute("data-label");

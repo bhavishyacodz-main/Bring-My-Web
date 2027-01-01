@@ -65,6 +65,7 @@ export function inspectLayout(root: Block) {
     forms = 0,
     covers = 0;
   const fields: Block[] = [];
+  let coverImage: string | undefined;
   const photos: Block[] = [],
     links: Block[] = [];
   const formSlots: Block[] = [];
@@ -386,7 +387,7 @@ export function inspectLayout(root: Block) {
     ) {
       if (node.text !== undefined || node.children?.length)
         throw Error("Use empty slots for cover and forms.");
-      if (node.tag === "cover") covers++;
+      if (node.tag === "cover") { covers++; coverImage=node.defaultImageUrl; }
       if (
         node.tag === "registration" ||
         node.tag === "rsvp" ||
@@ -422,7 +423,7 @@ export function inspectLayout(root: Block) {
   for (const link of links)
     if (link.href?.startsWith("#") && !anchors.has(anchorTarget(link.href)))
       throw Error("Link target does not exist: " + link.href);
-  return { fields, covers, forms, formSlots, colors, photos, links };
+  return { fields, covers, coverImage, forms, formSlots, colors, photos, links };
 }
 export function includesTag(node: Block, tag: string): boolean {
   return (

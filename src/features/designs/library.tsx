@@ -1,4 +1,5 @@
 "use client";
+import { unreachablePages } from "./page-check";
 import {ManageListing,PlanPicker} from "./plan-picker";
 import {useHistory} from "./use-history";
 import {ListingImages} from "./listing-images";
@@ -66,7 +67,12 @@ export function Library({
   const router = useRouter();
   const promptText =
     mode === "SDK" ? sdkPrompt : mode === "HTML" ? customPrompt : prompt;
-  const visible = rows.filter(r=>!!r.archived===(tab==="Trash")&&(tab==="Trash"||tab==="All"||(tab==="Published")===r.listed)&&r.package.name.toLowerCase().includes(versionSearch.trim().toLowerCase()));
+  const counts = {
+    Published: rows.filter(r=>!r.archived && r.listed).length,
+    Private: rows.filter(r=>!r.archived && !r.listed).length,
+    Trash: rows.filter(r=>r.archived).length,
+  };
+  const visible = rows.filter(r=>!!r.archived===(tab==="Trash")&&(tab==="Trash"||tab==="All"||(tab==="Published")===r.listed)&&[r.package.name,r.package.slug,r.author_name].join(" ").toLowerCase().includes(versionSearch.trim().toLowerCase()));
   const versionGroups=new Map<string,typeof rows>();
   for(const row of visible)versionGroups.set(row.package.slug,[...(versionGroups.get(row.package.slug)??[]),row]);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -76,6 +82,7 @@ export function Library({
   );
   const [section, selectSection] = useState("");
   const current = saved?.raw === raw ? saved : undefined;
+  const disconnected = spec ? unreachablePages(spec) : [];
   const pageInfos=spec?packageLayouts(spec).map(p=>inspectLayout(p.layout)):[];
   const layoutInfo=pageInfos.length ? {
     fields:pageInfos.flatMap(i=>i.fields),colors:pageInfos.flatMap(i=>i.colors),photos:pageInfos.flatMap(i=>i.photos),links:pageInfos.flatMap(i=>i.links),covers:pageInfos.reduce((sum,i)=>sum+i.covers,0),forms:pageInfos.reduce((sum,i)=>sum+i.forms,0)
@@ -119,8 +126,9 @@ export function Library({
         );
       } else {assertPackageSize(parsed);reset(validatedStudioPackage(parsed));}
     } catch (e) {
-      if (autoAdapt && value.trim().startsWith("<")) {
-        adapt(undefined, value);
+      const html = value.trim().replace(/^```html\s*/i,"").replace(/\s*```$/, "");
+      if (autoAdapt && html.startsWith("<")) {
+        adapt(undefined, html);
         return;
       }
       tell(e instanceof Error ? e.message : "Invalid JSON");
@@ -189,8 +197,15 @@ export function Library({
   const base = spec && designFor(spec.base);
   return (
     <div className="bm-library">
+      <div className="bm-overview" aria-label="Filter saved versions">
+        {Object.entries(counts).map(([status,count])=>
+          <a key={status} href="#bm-versions" onClick={()=>{setTab(status);setVersionSearch("");}}>
+            <strong>{count}</strong>{status}
+          </a>)}
+      </div>
       <nav className="bm-top">
         <a href="#bm-import">Import a design</a>
+        {spec && <a href="#bm-preview">Check preview</a>}
         <a href="#bm-versions">Saved templates ({rows.filter(r=>!r.archived).length})</a>
         <Link href="/templates">View gallery ↗</Link>
       </nav>
@@ -239,12 +254,10 @@ export function Library({
         <section>
           <h2 id="bm-import">Import a design</h2>
           <p>
-            Start with your own HTML or a JSON package. A starter is optional.
-            Scripts and external resources are unsupported.
+            Upload a file or paste your design below. Review the conversion, check the phone preview, then set prices and save privately.
           </p>
           <label>
-            SDK JSON or ZIP · HTML up to 5 MB for adaptation · saved package up
-            to 256 KB
+            HTML up to 5 MB · JSON up to 256 KB · SDK ZIP up to {MAX_ZIP_BYTES/1024} KB
             <input
               type="file"
               accept=".html,.htm,text/html,.json,application/json,.zip,application/zip"
@@ -263,7 +276,7 @@ export function Library({
                 ) {
                   load("");
                   tell(
-                    "Choose HTML up to 5 MB, JSON up to 256 KB or SDK ZIP up to 128 KB.",
+                    "Choose HTML up to 5 MB, JSON up to 256 KB or SDK ZIP up to "+MAX_ZIP_BYTES/1024+" KB.",
                   );
                   return;
                 }
@@ -309,9 +322,9 @@ export function Library({
               }}
             />
           )}
-          <button className="bm-primary" onClick={() => load(raw, true)}>
+          {!spec && <button className="bm-primary" disabled={!raw.trim()} onClick={() => load(raw, true)}>
             Validate & preview
-          </button>
+          </button>}
           {!spec && raw.trim().startsWith("<") && (
             <div className="bm-adapt">
               <button onClick={() => adapt()}>Adapt incompatible HTML</button>
@@ -355,6 +368,9 @@ export function Library({
           {layoutInfo && (
             <section className="bm-report" aria-label="Editable features">
               <h3>What customers can edit</h3>
+              {disconnected.length>0 && <p role="alert">
+                No path from Home to {disconnected.join(", ")}. Add page links in the package and import again before sharing.
+              </p>}
               <p>
                 {pageInfos.length} {pageInfos.length===1?"page":"pages"} · {layoutInfo.fields.length} text blocks ·{" "}
                 {layoutInfo.colors.length} detected colour settings
@@ -375,7 +391,7 @@ export function Library({
             </section>
           )}
           {warnings.length > 0 && (
-            <section className="bm-report" aria-label="Conversion report">
+            <section id="bm-conversion" className="bm-report" aria-label="Conversion report">
               <h3>Review conversion changes</h3>
               <ul>
                 {warnings.map((w) => (
@@ -448,7 +464,7 @@ export function Library({
           )}
           {spec && base && (
             <>
-              <h3>Personalize</h3>
+              <h3 id="bm-settings">Personalize</h3>
               <div className="bm-history">{[false,true].map(forward=><button key={String(forward)} type="button" disabled={busy||!(forward?history.canRedo:history.canUndo)} onClick={()=>{
                 const next=history.move(forward);
                 if(next){write(pretty(next));tell("");choosePage("home");}
@@ -720,6 +736,7 @@ export function Library({
                 {!Object.keys(customPrices).length&&<small>Default plans · {plans.filter(p=>p.templateId===base.id).map(p=>p.durationDays+" days ₹"+p.priceInr).join(" · ")||"No active plans"}</small>}
                 <Link href="/dashboard/owner#owner-pricing-heading">Manage saved template prices ↗</Link>
               <p>Save privately, then choose Publish template to make it visible.</p>
+              {warnings.length > 0 && !ack && <p><a href="#bm-conversion">Review conversion changes before saving ↑</a></p>}
               <button
                 className="bm-primary"
                 disabled={busy || (warnings.length > 0 && !ack)}
@@ -732,7 +749,8 @@ export function Library({
           )}
         </section>
         <section>
-          <h2>Customer preview</h2>
+          <h2 id="bm-preview">Customer preview</h2>
+          {spec && <a className="bm-return" href="#bm-settings">Return to settings ↑</a>}
           <button aria-pressed={!mobile} onClick={() => setMobile(false)}>
             Full width
           </button>
@@ -742,7 +760,7 @@ export function Library({
           {spec && base ? (
             <>
               <p>
-                Test submissions stay on this screen and disappear on reload.
+                Test submissions stay here. No enquiry is delivered to a customer inbox.
               </p>
               <div
                 className="bm-window"
@@ -773,6 +791,7 @@ export function Library({
               {(base.inbox || spec.forms) && (
                 <>
                   <h3>Test inbox · {responses.length}</h3>
+                  {responses.length>0 && <button type="button" onClick={()=>setResponses([])}>Clear test responses</button>}
                   {responses.map((r, i) => (
                     <p key={i}>{r}</p>
                   ))}
@@ -810,7 +829,7 @@ export function Library({
         <h2 id="bm-versions">Saved templates</h2>
         <div className="bm-version-toolbar">
           <div role="group" aria-label="Template status">{["All","Private","Published","Trash"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
-          <label>Find a template<input type="search" placeholder="Search saved templates" value={versionSearch} onChange={e=>setVersionSearch(e.target.value)}/></label>
+          <label>Find a template<input type="search" placeholder="Name, slug or creator" value={versionSearch} onChange={e=>setVersionSearch(e.target.value)}/></label>
         </div>
         <p>Open a version to edit it. Hide the published version before publishing a replacement.</p>
         {!versionGroups.size&&<p>No saved templates match.</p>}
@@ -822,7 +841,7 @@ export function Library({
             <div className="bm-version-actions"><button onClick={()=>{
               load(pretty(row.package));
               setAuthor(row.author_name);setRightsConfirmed(row.rights_confirmed);setImageRightsConfirmed(row.rights_confirmed);setCustomPrices(Object.fromEntries(Object.entries(row.price_overrides??{}).map(([k,v])=>[k,String(v)])));
-              remember({raw:pretty(row.package),id:row.id,listed:row.listed});window.scrollTo(0,0);
+              remember({raw:pretty(row.package),id:row.id,listed:row.listed});requestAnimationFrame(()=>document.getElementById("bm-settings")?.scrollIntoView());
             }}>Open</button>
             <button className={row.listed?"":"bm-primary"} disabled={busy||(!row.listed&&!row.rights_confirmed)} onClick={()=>{if(window.confirm((row.listed?"Hide ":"Publish ")+row.package.name+"?"))void send(row.listed?"hide":"list",row.id);}}>{row.listed?"Hide":"Publish template"}</button></div>
             <ManageListing key={JSON.stringify([row.gallery_rank,row.gallery_badge,row.price_overrides])} row={row} busy={busy} send={send}/>

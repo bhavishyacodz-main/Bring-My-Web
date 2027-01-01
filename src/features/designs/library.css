@@ -184,3 +184,30 @@
 .bm-library .bm-tools button{min-width:0;min-height:42px;margin:0;padding:6px;border:0}
 .bm-library .bm-tools button[aria-pressed=true]{background:#4834bd;color:#fff;outline:none}
 .bm-library .bm-tools button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+
+.bm-overview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.bm-library .bm-overview a {
+  background:var(--ui-surface);
+  color:var(--ui-muted);
+  border:1px solid var(--ui-border);
+  border-radius:14px;
+  padding:clamp(10px,2vw,20px);
+  text-decoration:none;
+  font-size:13px;
+}
+.bm-overview strong { display:block; font-size:24px; color:var(--ui-text); line-height:1.25; }
+.bm-library .bm-overview a:hover, .bm-library .bm-overview a:focus-visible { border-color:#8292e3; }
+.bm-library .bm-top { justify-content:flex-start; gap:6px 16px; }
+.bm-library .bm-top a, .bm-library .bm-return { display:inline-flex; min-height:44px; align-items:center; font-size:14px; }
+.bm-library :is(#bm-settings,#bm-preview,#bm-versions,#bm-import,#bm-conversion) { scroll-margin-top:90px; }
+.bm-library .bm-report[aria-label="Editable features"] { border-color:var(--ui-border); background:color-mix(in srgb,#7484e3 7%,var(--ui-surface)); }
+.bm-library .bm-grid > section:first-child > label > input[type=file] { padding:16px 10px; border:1px dashed #8795ce; border-radius:12px; }
+.bm-library .bm-grid > section:first-child > textarea { max-height:150px; min-height:96px; font:13px/1.55 monospace; }
+.bm-library .bm-grid > section:first-child > .bm-primary { width:100%; margin-inline:0; min-height:46px; }
+.bm-library .bm-window { border:1px solid var(--ui-border); }
+.bm-library .bm-grid > section:last-child > button[aria-pressed=true] { background:#334bc3; color:white; }
+@media(max-width:760px){
+  .bm-library :is(button,select):not(.bm-window *) { min-height:44px; }
+  .bm-library :is(input,textarea,select):not(.bm-window *) { min-width:0; max-width:100%; font-size:16px; }
+  .bm-library .bm-version-toolbar > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+}

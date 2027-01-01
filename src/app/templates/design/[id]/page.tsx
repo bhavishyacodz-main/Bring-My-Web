@@ -12,7 +12,7 @@ import {
   canCreateTemplate,
 } from "@/server/templates/customer-template-availability";
 import { designFor, instantPackage } from "@/features/templates/instant/model";
-import { seed } from "@/features/designs/package";
+import { packageLayouts, seed } from "@/features/designs/package";
 import { inspectLayout } from "@/features/designs/layout";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import CreateSiteDialog from "@/features/templates/create-site-dialog";
@@ -43,7 +43,20 @@ export default async function DesignDetail({
   const topic=topicFor(p.base,p.topic,!!p.menu)
   const back=(await searchParams).returnTo;
   const gallery=typeof back==="string"&&back.startsWith("/templates?")?back:"/templates"
-  const info = p.layout ? inspectLayout(p.layout) : null;
+  const pages = packageLayouts(p).map(page => inspectLayout(page.layout));
+  const textCount = pages.reduce((sum,page)=>sum+page.fields.length,0);
+  const photos = pages.reduce((sum,page)=>sum+page.covers+page.photos.length,0);
+  const forms = pages.flatMap(page=>page.formSlots).filter(slot=>slot.tag!=="menu").length;
+  const features = [
+    pages.length && (pages.length===1 ? "1 page" : pages.length+" pages"),
+    textCount && textCount+" editable text "+(textCount===1?"block":"blocks"),
+    photos && photos+" photo "+(photos===1?"slot":"slots"),
+    p.colorPalettes?.length && p.colorPalettes.length+" colour palettes",
+    p.menu && "Menu, prices and WhatsApp cart",
+    forms && (p.base==="digital-invitation" && !p.forms ? "Guest responses" : forms+" enquiry "+(forms===1?"form":"forms")),
+    forms && "Private response inbox",
+    p.profile && "Profile photo, sections and layout",
+  ].filter((feature):feature is string=>typeof feature==="string");
   const formatPrice=(price:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(price);
   const startingPrice=prices.length?Math.min(...prices.map(plan=>plan.priceInr)):null;
   return (
@@ -54,43 +67,29 @@ export default async function DesignDetail({
         {row.gallery_badge&&<strong> · {row.gallery_badge}</strong>}<h1>{p.name}</h1>
         <p>{p.description}</p><div className="bm-detail-meta"><span>By {row.author_name}</span>{startingPrice!==null&&<span>From {formatPrice(startingPrice)}</span>}<span>Free to customize</span><a href="#bm-publishing-title">Compare plans ↓</a></div>
       </header>
+      <div className="bm-preview-heading">
+        <h2>Live preview</h2>
+        <span>Try the layout on different screens. Preview actions won’t send orders or enquiries.</span>
+      </div>
       <TemplatePreviewFrame templateId={base.id} document={seed(p)} />
-      <section>
+      <section className="bm-feature-list">
         <h2>What you can customize</h2>
-        <p>
-          {info
-            ? info.fields.length +
-              " text fields" +
-              (info.covers ? ", a cover photo" : "") +
-              (p.menu
-                ? " and a WhatsApp cart"
-                : info.forms
-                  ? " and a " +
-                    (base.slug === "digital-invitation"
-                      ? "guest list"
-                      : "registration inbox")
-                  : "")
-            : p.menu
-              ? "Menu items, prices, availability, WhatsApp number and ordering options"
-              : p.profile
-                ? "Layout, colours, sections, spacing and profile photo"
-                : p.labels.join(" · ")}
-        </p>
+        <ul>{(features.length ? features : p.labels).map((feature,i)=>
+          <li key={i}>{feature}</li>)}</ul>
       </section>
       <section className="bm-pricing-detail" aria-labelledby="bm-publishing-title">
         <h2 id="bm-publishing-title">Publishing plans</h2>
         <p>Choose how long your website stays online. Customize and preview for free.</p>
-        {prices.length?<div className="bm-plan-grid">{prices.map(plan=><article className="bm-plan-card" key={plan.durationDays}><span>{plan.durationDays>=90?Math.round(plan.durationDays/30)+" months · ":""}{plan.durationDays} days</span><strong>{formatPrice(plan.priceInr)}</strong><small>One-time payment</small><ul><li>{plan.limits.storageMb} MB storage</li><li>Shareable website link</li><li>Republish while active</li></ul></article>)}</div>:<p role="status">Prices are temporarily unavailable.</p>}
+        {prices.length?<div className="bm-plan-grid">{prices.map(plan=><article className="bm-plan-card" key={plan.durationDays}><span>{plan.durationDays} days</span><strong>{formatPrice(plan.priceInr)}</strong><small>One-time payment</small><ul><li>{plan.limits.storageMb} MB storage</li><li>Shareable website link</li><li>Republish while active</li></ul></article>)}</div>:<p role="status">Prices are temporarily unavailable.</p>}
         <p className="bm-plan-note">{base.trial?"Trial eligibility is checked on your account.":"Publishing requires a paid plan."} No automatic renewal.</p>
       </section>
       <section className="bm-detail-info"><h2>Template information</h2>
-        <details open><summary>Included features</summary><ul><li>Responsive preview and visual customization</li>{p.layout&&<li>{1+(p.pages?.length??0)} page(s) · editable text and image slots</li>}{p.menu&&<li>Interactive product menu and WhatsApp order requests</li>}{p.forms&&<li>{p.forms.length} inquiry form(s), private response inbox</li>}</ul></details>
         <details><summary>Usage and publishing</summary><p>Each published website requires its own eligible publishing access. The price covers the selected hosting period; it is not a purchase of downloadable source code or third-party asset rights.</p></details>
         <details><summary>Support and FAQ</summary><p>Preview the template before purchasing. You can change its content, photos and supported design settings in My Sites. Publishing access does not renew automatically. Review the account billing information before payment.</p></details>
       </section>
       <Related topic={topic} path={path}/>
       <footer className="bm-detail-purchase">
-        <div><strong>{startingPrice!==null?"From "+formatPrice(startingPrice):"Customize free"}</strong><small>{existing?"You already have a site in this template family.":"Pay only when ready to publish."}</small></div>
+        <div><strong>{startingPrice!==null?"From "+formatPrice(startingPrice):"Free to customize"}</strong><small>{existing?"You already have a site in this template family.":startingPrice===null?"Check plan availability before publishing.":"Pay only when ready to publish."}</small></div>
         {existing ? (
           <Link
             className="secondary-button"

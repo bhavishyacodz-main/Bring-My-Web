@@ -202,11 +202,11 @@ export function LayoutFields({
             className="bm-text-group"
           >
             <summary>
-              {name} ({items.length})
+              {name} <span className="bm-count">{items.length}</span>
             </summary>
             {items.map(({ field, i }) => (
-              <label key={i}>
-                {field.label ||
+              <label key={i} className="bm-copy-field">
+                <span>{field.label ||
                   (
                     {
                       h1: "Title",
@@ -215,9 +215,8 @@ export function LayoutFields({
                       small: "Caption",
                     } as Record<string, string>
                   )[field.tag] ||
-                  "Text"}{" "}
-                · {i + 1}
-                {field.required ? " (required)" : ""}
+                  "Text"}
+                {field.required && <small>Required</small>}</span>
                 <textarea
                   aria-required={field.required || undefined}
                   data-field-index={i}
@@ -501,6 +500,7 @@ export function CustomPage({
       return src ? (
         <div
           role="img"
+          data-photo-slot={node.slot ?? ""}
           aria-label={node.label || "Cover"}
           key={i}
           id={id}
@@ -510,8 +510,8 @@ export function CustomPage({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" style={{objectFit: (node.style?.objectFit as React.CSSProperties["objectFit"]) || "cover",objectPosition:node.style?.objectPosition}} />
         </div>
-      ) : !live && node.tag === "photo" ? (
-        <div
+      ) : !live ? (
+        <div data-photo-slot={node.slot ?? ""}
           key={i}
           id={id}
           className={"bm-photo bm-photo-empty " + cls}

@@ -132,3 +132,26 @@
 .bm-custom .bm-native form button {justify-self:start; min-height:44px; padding:12px 20px; margin:0; border:0; border-radius:11px; background:var(--accent);color:var(--accent-text,#fff);font:600 15px system-ui;cursor:pointer;}
 .bm-custom .bm-native form :is(input,textarea,select,button):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
 .bm-custom .bm-native form > p[role=status]:empty {display:none;}
+
+/* Shared by the owner editor and the customer content panel. */
+.bm-fields details.bm-text-group {
+  min-width: 0;
+  padding: 0 14px;
+  background: var(--ui-surface, #fff);
+  border-radius: 14px;
+}
+.bm-fields .bm-text-group summary { padding: 15px 0; font-size: 15px; }
+.bm-fields .bm-count {
+  float: right;
+  padding: 2px 9px;
+  border-radius: 20px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font: 600 12px/1.5 system-ui;
+}
+.bm-fields details.bm-text-group label { display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; }
+.bm-fields .bm-copy-field small { margin-left: 8px; color: var(--ui-muted, inherit); font-weight: 400; }
+.bm-fields .bm-copy-field textarea { min-width: 0; min-height: 66px; max-height: 240px; field-sizing: content; }
+.bm-fields .bm-text-group:focus-within { border-color: #8497ef; }
+@media (prefers-reduced-motion: no-preference) {
+  .bm-fields details[open].bm-text-group > label { animation: bm-safe-fade .16s ease-out; }
+}
