@@ -108,6 +108,22 @@ export function LandingPage() {
         <div className="lp-collection-list"><Link href="/templates"><span>01</span><strong>Business & services</strong><b>↗</b></Link><Link href="/templates"><span>02</span><strong>Portfolios & resumes</strong><b>↗</b></Link><Link href="/templates"><span>03</span><strong>Events & invitations</strong><b>↗</b></Link><Link href="/templates"><span>04</span><strong>Stores & catalogues</strong><b>↗</b></Link><Link href="/templates"><span>05</span><strong>Forms & registrations</strong><b>↗</b></Link></div>
       </section>
 
+      <section className="lp-custom-fit" aria-labelledby="lp-custom-fit-title">
+        <div className="lp-custom-fit-copy">
+          <p className="lp-eyebrow">YOUR IDEA DOESN’T HAVE TO FIT A BOX</p>
+          <h2 id="lp-custom-fit-title">Start with a template.<br/><em>Make it unmistakably yours.</em></h2>
+          <p>Bring the details that make your website yours. Shape the content, choose the images, and make the experience fit the people you want to reach.</p>
+          <Link className="lp-button lp-button-primary" href="/templates">Explore all templates <span aria-hidden="true">↗</span></Link>
+        </div>
+        <div className="lp-custom-fit-board" aria-label="Examples of website content you can personalise">
+          <div className="lp-custom-fit-board-top"><span>YOUR WEBSITE, YOUR WAY</span><span>01 — 03</span></div>
+          <article><span>01</span><div><strong>Your story</strong><p>Introduce your work, business, or idea in your own words.</p></div><b aria-hidden="true">↗</b></article>
+          <article><span>02</span><div><strong>Your visual identity</strong><p>Bring in the images, colours, and details that feel like you.</p></div><b aria-hidden="true">↗</b></article>
+          <article><span>03</span><div><strong>Your next step</strong><p>Give visitors a clear way to explore, connect, or enquire.</p></div><b aria-hidden="true">↗</b></article>
+          <div className="lp-custom-fit-foot"><span>BUILT AROUND WHAT MATTERS TO YOU</span><span>BRINGMYWEB®</span></div>
+        </div>
+      </section>
+
       <section className="lp-demo-section" id="demo">
         <div className="lp-section-heading"><p className="lp-eyebrow">SEE HOW IT WORKS</p><h2>From first visit to a new enquiry.</h2><p>Try the sample form. Your entries stay in this interactive preview only.</p></div>
         <div className="lp-demo-card">
