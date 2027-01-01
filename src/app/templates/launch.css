@@ -183,3 +183,13 @@
   .bm-detail .bm-plan-card { animation:bm-plan-enter .32s ease-out; }
   @keyframes bm-plan-enter { from { transform:translateY(6px); opacity:.6; } }
 }
+
+/* Direct template preview routes own their appearance control in the header. */
+.bm-detail-nav { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; }
+.bm-detail-nav .workspace-appearance-control { flex:0 0 auto; }
+.bm-detail-nav .workspace-appearance-control select { min-height:44px; }
+@media(max-width:540px) {
+  .bm-detail .bm-plan-grid { grid-template-columns:minmax(0,1fr); }
+  .bm-detail > footer.bm-detail-purchase { display:grid; grid-template-columns:minmax(0,1fr); }
+  .bm-detail-purchase :is(button,a).primary-button, .bm-detail-purchase :is(button,a).secondary-button { width:100%; white-space:normal; }
+}

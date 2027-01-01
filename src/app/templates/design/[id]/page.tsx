@@ -16,6 +16,7 @@ import { packageLayouts, seed } from "@/features/designs/package";
 import { inspectLayout } from "@/features/designs/layout";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import CreateSiteDialog from "@/features/templates/create-site-dialog";
+import { ThemeControl } from "@/features/theme/theme-control";
 import "../../launch.css";
 export const dynamic = "force-dynamic";
 export default async function DesignDetail({
@@ -61,7 +62,7 @@ export default async function DesignDetail({
   const startingPrice=prices.length?Math.min(...prices.map(plan=>plan.priceInr)):null;
   return (
     <main className="bm-detail">
-      <Link className="bm-detail-back" href={gallery}>← All templates</Link>
+      <div className="bm-detail-nav"><Link className="bm-detail-back" href={gallery}>← All templates</Link><ThemeControl /></div>
       <header>
         <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link>
         {row.gallery_badge&&<strong> · {row.gallery_badge}</strong>}<h1>{p.name}</h1>

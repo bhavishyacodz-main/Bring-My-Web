@@ -831,22 +831,25 @@ export function Library({
           <div role="group" aria-label="Template status">{["All","Private","Published","Trash"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
           <label>Find a template<input type="search" placeholder="Name, slug or creator" value={versionSearch} onChange={e=>setVersionSearch(e.target.value)}/></label>
         </div>
-        <p>Open a version to edit it. Hide the published version before publishing a replacement.</p>
+        <p>Open a version to edit it. Hide it to remove it from the gallery, or delete it to move it to Trash. Existing customer websites are not affected.</p>
         {!versionGroups.size&&<p>No saved templates match.</p>}
         {[...versionGroups.entries()].map(([slug,versions])=>{
           const active=versions.find(r=>r.listed)??versions[0];
           const older=versions.filter(r=>r.id!==active.id);
-          const renderVersion=(row:typeof active)=>row.archived?<div className="bm-version-row" key={row.id}><div>{row.package.name}<small>{formatIndiaTimestamp(row.created_at)}</small></div><button disabled={busy} onClick={()=>send("restore",row.id)}>Restore privately</button></div>:<div className="bm-version-row" key={row.id}>
+          const renderVersion=(row:typeof active)=>row.archived?<div className="bm-version-row" key={row.id}><div>{row.package.name}<small>{formatIndiaTimestamp(row.created_at)}</small></div><div className="bm-version-actions"><button type="button" disabled={busy} onClick={()=>send("restore",row.id)}>Restore privately</button></div></div>:<div className="bm-version-row" key={row.id}>
             <div><strong>{row.package.name}</strong> <span className="bm-version-state">{row.listed?"In gallery":"Private"}</span><small>{formatIndiaTimestamp(row.created_at)}{!row.rights_confirmed&&!row.listed?" · Rights confirmation needed":""}</small></div>
             <div className="bm-version-actions"><button onClick={()=>{
               load(pretty(row.package));
               setAuthor(row.author_name);setRightsConfirmed(row.rights_confirmed);setImageRightsConfirmed(row.rights_confirmed);setCustomPrices(Object.fromEntries(Object.entries(row.price_overrides??{}).map(([k,v])=>[k,String(v)])));
               remember({raw:pretty(row.package),id:row.id,listed:row.listed});requestAnimationFrame(()=>document.getElementById("bm-settings")?.scrollIntoView());
-            }}>Open</button>
-            <button className={row.listed?"":"bm-primary"} disabled={busy||(!row.listed&&!row.rights_confirmed)} onClick={()=>{if(window.confirm((row.listed?"Hide ":"Publish ")+row.package.name+"?"))void send(row.listed?"hide":"list",row.id);}}>{row.listed?"Hide":"Publish template"}</button></div>
+            }} disabled={busy} type="button">Open</button>
+            <button type="button" className={row.listed?"":"bm-primary"} disabled={busy||(!row.listed&&!row.rights_confirmed)} onClick={()=>{if(window.confirm((row.listed?"Hide ":"Publish ")+row.package.name+"?"))void send(row.listed?"hide":"list",row.id);}}>{row.listed?"Hide":"Publish template"}</button>
+            <button type="button" className="bm-delete-version" disabled={busy} onClick={()=>{
+              if(window.confirm("Move "+row.package.name+" to Trash? It will be removed from the gallery. Existing customer websites and their plans are unchanged. You can restore this version later."))void send("archive",row.id);
+            }}>Delete</button></div>
             <ManageListing key={JSON.stringify([row.gallery_rank,row.gallery_badge,row.price_overrides])} row={row} busy={busy} send={send}/>
           </div>;
-          return <article key={slug} className="bm-version-group">{renderVersion(active)}{older.length>0&&<details><summary>{older.length} other saved {older.length===1?"version":"versions"}</summary>{older.map(renderVersion)}</details>}</article>;
+          return <article key={slug} className="bm-version-group">{renderVersion(active)}{older.length>0&&<details className="bm-older-versions"><summary>{older.length} other saved {older.length===1?"version":"versions"}</summary>{older.map(renderVersion)}</details>}</article>;
         })}
       </section>
     </div>

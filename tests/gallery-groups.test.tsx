@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import Gallery from "@/app/templates/page";
 import Detail from "@/app/templates/design/[id]/page";
+import { Library } from "@/features/designs/library";
+import type { Listing } from "@/server/templates/studio";
 import { starters } from "@/features/designs/starters";
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
@@ -72,4 +74,20 @@ it("keeps search and category on the detail round trip", async () => {
   expect(detail).toContain(
     'href="/templates?q=photography&amp;category=services"',
   );
+  expect(detail).toMatch(/class="bm-detail-nav"[^>]*>[\s\S]*aria-label="Appearance"/);
+  expect(detail.match(/aria-label="Appearance"/g)).toHaveLength(1);
+});
+
+
+it("exposes Delete beside Hide and Publish for saved studio versions", () => {
+  const base: Listing = {
+    id:"12345678-1234-1234-1234-123456789010", listed:true, archived:false,
+    created_at:"2027-01-01T00:00:00Z", package:starters[0], author_name:"Test author",
+    rights_confirmed:true, price_overrides:{}, custom_durations:false, gallery_rank:null, gallery_badge:null,
+  };
+  const html = renderToStaticMarkup(<Library rows={[base,{...base,id:"12345678-1234-1234-1234-123456789011",listed:false}]} plans={[]} />);
+  expect(html.match(/class="bm-delete-version"[^>]*>Delete<\/button>/g)).toHaveLength(2);
+  expect(html).toContain(">Hide</button>");
+  expect(html).toContain(">Publish template</button>");
+  expect(html).toContain("Existing customer websites are not affected.");
 });

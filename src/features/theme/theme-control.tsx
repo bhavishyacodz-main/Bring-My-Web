@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import "./theme-control.css";
 
 export function ThemeToggleButton({ className = "bmw-global-theme-toggle" }: { className?: string }) {
   const [theme, setTheme] = useState<"light" | "dark" | null>(null);

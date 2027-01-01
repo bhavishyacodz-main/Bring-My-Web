@@ -8,6 +8,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import CreateSiteDialog from "@/features/templates/create-site-dialog";
+import { ThemeControl } from "@/features/theme/theme-control";
 import { canCreateTemplate, listAvailableTemplateVersions } from "@/server/templates/customer-template-availability";
 import { getCustomerTemplate } from "@/server/templates/customer-catalogue";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
@@ -91,7 +92,7 @@ export default async function CustomerTemplatePreviewPage({
       <div className="workspace-main">
 
         <main className="customer-template-detail-shell">
-      <Link className="template-preview-back" href={signedIn ? returnTo : "/"}>← {signedIn ? "Template Gallery" : "BringMyWeb"}</Link>
+      <div className="bm-detail-nav"><Link className="template-preview-back" href={signedIn ? returnTo : "/"}>← {signedIn ? "Template Gallery" : "BringMyWeb"}</Link>{!signedIn && <ThemeControl />}</div>
       <header className="customer-template-detail-heading">
 
         <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link><h1>{template.manifest.name}</h1>

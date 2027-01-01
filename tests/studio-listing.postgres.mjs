@@ -47,7 +47,17 @@ try{
  await role("service_role");
  await manage("archive");
  assert.equal((await one("select archived from public.studio_designs where id=$1",[a.id])).archived,true);
+ // Archived templates remain available to existing customers and their paid sites.
+ await role("authenticated",owner);
+ const retained=await one("select * from public.get_my_studio_site_prices()");
+ assert.equal(retained.site_id,site.id);assert.equal(retained.price_overrides["365"],199);
+ await role("anon");
+ assert.equal((await one("select site_id from public.get_public_site_snapshot($1)",[site.id])).site_id,site.id);
+ await role("authenticated",other);
+ await assert.rejects(one("select * from public.create_studio_site_draft_idempotent($1,'Archived','archived-customer','tpl_birthday_surprise_v1','1.1.0',2,$2)",[a.id,randomUUID()]),/unavailable/i);
+ await role("service_role");
  await manage("restore");
+ assert.equal((await one("select archived,listed from public.studio_designs where id=$1",[a.id])).listed,false);
  await role("anon");
  await assert.rejects(db.query("select * from public.get_my_studio_site_prices()"),/permission denied/);
  await role("service_role");
