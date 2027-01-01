@@ -19,7 +19,7 @@ const faqs = [
   ["Do you sign a confidentiality agreement?", "Yes, yours or ours. Most of our customers have one."],
 ];
 const logoUrl = "https://cdn.prod.website-files.com/6b2309ff737bc481ab39573c/6b230c3eed35b24a9c2abb1f_sinter-logo-ink.svg";
-const navLinks = [{ label: "Products", href: "#products" }, { label: "Capabilities", href: "#capabilities" }, { label: "Industries", href: "#process" }, { label: "Materials", href: "#materials" }];
+const navLinks = [{ label: "Products", href: "#products" }, { label: "Capabilities", href: "#capabilities" }, { label: "Industries", href: "/about" }, { label: "Materials", href: "#materials" }];
 const pageGroups = [
   { title: "Homes", links: [["Home 1", "#top"], ["Home 2", "#products"], ["Home 3", "#capabilities"]] },
   { title: "Products", links: [["Products 1", "#products"], ["Products 2", "#products"], ["Products 3", "#products"], ["Product page", "#products"], ["Materials", "#materials"]] },
