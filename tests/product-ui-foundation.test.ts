@@ -27,7 +27,7 @@ describe("scoped BMW product UI foundation", () => {
   it("provides semantic light and dark tokens using the existing theme attribute", () => {
     for (const token of [
       "--bmw-ui-canvas", "--bmw-ui-surface", "--bmw-ui-ink", "--bmw-ui-muted",
-      "--bmw-ui-line", "--bmw-ui-accent", "--bmw-ui-focus", "--bmw-ui-success",
+      "--bmw-ui-line", "--bmw-ui-accent", "--bmw-ui-accent-ink", "--bmw-ui-focus", "--bmw-ui-shadow", "--bmw-ui-success",
       "--bmw-ui-warning", "--bmw-ui-danger",
     ]) expect(css).toContain(token);
     expect(css).toContain(':root[data-theme="dark"] .bmw-ui');
