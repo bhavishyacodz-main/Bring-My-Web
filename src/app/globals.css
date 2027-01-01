@@ -3671,3 +3671,36 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 13p
   .sinter-nav-more a{padding:10px 4px}
   .sinter-pages-overview{align-items:flex-start;flex-direction:column;gap:6px;padding-bottom:12px!important}
 }
+
+
+/* Sinter visual pass: tighten the hero composition and keep media proportions stable. */
+.sinter-hero{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);column-gap:clamp(34px,5vw,76px);padding-top:clamp(64px,7vw,104px)}
+.sinter-hero-copy{max-width:510px}
+.sinter-hero h1{max-width:560px;text-wrap:balance}
+.sinter-hero-visual{height:clamp(430px,42vw,590px);isolation:isolate}
+.sinter-hero-visual>img{object-position:center center}
+.sinter-stats{margin-top:clamp(32px,4vw,54px)}
+.sinter-range{padding-top:clamp(92px,9vw,140px);padding-bottom:clamp(88px,9vw,136px)}
+.sinter-product-image{aspect-ratio:1.28/1;height:auto}
+.sinter-product-image img{object-position:center;display:block}
+.sinter-custom-image img{object-position:center}
+.sinter-quote-form :is(input,textarea){border-radius:0}
+.sinter-site :is(a,button){-webkit-tap-highlight-color:transparent}
+@media(max-width:1050px) and (min-width:768px){
+  .sinter-hero{column-gap:32px}
+  .sinter-hero-visual{height:440px}
+  .sinter-hero h1{font-size:clamp(50px,5.7vw,68px)}
+  .sinter-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .sinter-stat{padding-right:9px}
+  .sinter-stat:not(:first-child){padding-left:12px}
+  .sinter-stat strong{font-size:clamp(21px,2.3vw,27px)}
+}
+@media(max-width:767px){
+  .sinter-hero{padding-top:clamp(46px,10vw,68px)}
+  .sinter-hero-visual{height:clamp(280px,76vw,420px)}
+  .sinter-range{padding-top:76px;padding-bottom:78px}
+  .sinter-product-image{aspect-ratio:1.08/1}
+}
+@media(max-width:420px){
+  .sinter-product-image{aspect-ratio:1.12/1;height:auto}
+}
