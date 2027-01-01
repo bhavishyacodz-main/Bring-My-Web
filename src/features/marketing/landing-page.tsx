@@ -38,7 +38,7 @@ export function LandingPage() {
     if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     root.classList.add("lp-motion-ready");
-    const targets = root.querySelectorAll(
+    const targets = root.querySelectorAll<HTMLElement>(
       ".lp-hero-copy > *, .lp-hero-art, .lp-collection-intro, .lp-collection-list a, .lp-custom-fit-copy > *, .lp-custom-fit-board, .lp-section-heading > *, .lp-demo-panel, .lp-transfer, .lp-steps > *, .lp-process-heading > *, .lp-process-steps article, .lp-feature, .lp-faq > div > *, .lp-faq-list details, .lp-bottom-cta > div > *, .lp-footer > *"
     );
     targets.forEach((element, index) => {
