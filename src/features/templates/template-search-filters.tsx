@@ -37,6 +37,11 @@ export function TemplateSearchFilters({
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const searchRef = useRef(query);
   const typingRef = useRef(false);
+  const debounceRef = useRef<number | null>(null);
+  function cancelPendingSearch() {
+    if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
+    debounceRef.current = null;
+  }
   const matchingSuggestions = suggestions
     .filter((item) => item.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
     .slice(0, 6);
@@ -59,6 +64,7 @@ export function TemplateSearchFilters({
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      debounceRef.current = null;
       const params = new URLSearchParams(current);
       const normalized = search.trim();
       if (normalized) params.set("q", normalized);
@@ -72,10 +78,15 @@ export function TemplateSearchFilters({
         typingRef.current = false;
       }
     }, 350);
-    return () => window.clearTimeout(timer);
+    debounceRef.current = timer;
+    return () => {
+      window.clearTimeout(timer);
+      if (debounceRef.current === timer) debounceRef.current = null;
+    };
   }, [search, current, pathname, router]);
 
   function updateCategory(nextCategory: string) {
+    cancelPendingSearch();
     const params = new URLSearchParams(current);
     if (nextCategory) params.set("category", nextCategory);
     else params.delete("category");
@@ -89,6 +100,7 @@ export function TemplateSearchFilters({
   }
 
   function updateFeature(nextFeature: string) {
+    cancelPendingSearch();
     const params = new URLSearchParams(current);
     if (nextFeature) params.set("feature", nextFeature);
     else params.delete("feature");
@@ -101,6 +113,7 @@ export function TemplateSearchFilters({
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    cancelPendingSearch();
     setSuggestionsOpen(false);
     const params = new URLSearchParams(current);
     const normalized = search.trim();
