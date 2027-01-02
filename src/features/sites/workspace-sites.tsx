@@ -292,9 +292,9 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                           <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/sites/${site.id}/edit`} aria-label={"Edit " + site.name}><Pencil size={15} aria-hidden/> Edit website</Link>
                         </> : site.status === "expired" ? <>
                           <Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}&returnTo=%2Fdashboard`}>{site.templateId === "tpl_gym_membership_manager_v1" ? "Renew Gym Manager access" : "Renew publishing"} <span aria-hidden="true">→</span></Link>
-                          <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/sites/${site.id}/edit`}><Pencil size={15} aria-hidden/> Edit website</Link>
+                          <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/sites/${site.id}/edit`} aria-label={"Edit " + site.name}><Pencil size={15} aria-hidden/> Edit website</Link>
                         </> : <>
-                          <Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/edit`}><Pencil size={15} aria-hidden/> Edit website</Link>
+                          <Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/edit`} aria-label={"Edit " + site.name}><Pencil size={15} aria-hidden/> Edit website</Link>
                           <Link className="sites-secondary-button sites-secondary-button--small wm-preview" aria-label={"Preview draft for "+site.name} title="Preview draft" href={`/dashboard/sites/${site.id}/preview`}><Eye size={17} aria-hidden/></Link>
                         </>}
                         {site.templateId !== "tpl_gym_membership_manager_v1" && templateSupportsEnquiries(site.templateId) ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/enquiries?site=${encodeURIComponent(site.id)}`}><Inbox size={16} aria-hidden/> Open enquiries{typeof site.unreadEnquiryCount === "number" && site.unreadEnquiryCount > 0 ? " (" + site.unreadEnquiryCount + ")" : ""}</Link> : null}
