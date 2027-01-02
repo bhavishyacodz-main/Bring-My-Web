@@ -211,3 +211,5 @@ Before enabling these changes on a hosted environment, apply the migration
 migrations. Verify real authentication, media replacement, customer checkout,
 affiliate attribution and publication in that environment. Confirm actual
 merchant terms, privacy disclosures and cookie requirements before live launch.
+
+See [Editable text SDK](editable-fields.md) for linked fields, owner mapping and the sandbox read API.

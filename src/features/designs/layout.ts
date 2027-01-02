@@ -1,3 +1,4 @@
+import { resolveFields, validateMapping } from "./field-map";
 import { isSafeCustomerUrl } from "../templates/customer-url";
 import {
   MAX_LAYOUT_NODES,
@@ -6,6 +7,9 @@ import {
 } from "./limits";
 import { validateAnimation, type Animation } from "./sdk-motion";
 export type Block = {
+  fieldId?: string;
+  bind?: string;
+  maxLength?: number;
   tag: string;
   style?: Record<string, string>;
   label?: string;
@@ -31,6 +35,7 @@ export type Block = {
 };
 import { validateStory } from "./story-model";
 export const layoutAttributes = [
+  "fieldId", "bind", "maxLength",
   "tag",
   "style",
   "text",
@@ -89,7 +94,7 @@ export function inspectLayout(root: Block) {
   let count = 0,
     forms = 0,
     covers = 0;
-  const fields: Block[] = [];
+  const editable: Block[] = [];
   let coverImage: string | undefined;
   const photos: Block[] = [],
     links: Block[] = [];
@@ -401,6 +406,7 @@ export function inspectLayout(root: Block) {
       )
         { forms++; formSlots.push(node); }
     }
+    validateMapping(node);
     if (node.text !== undefined) {
       if (
         typeof node.text !== "string" ||
@@ -408,13 +414,14 @@ export function inspectLayout(root: Block) {
         node.children?.length
       )
         throw Error("Use plain text up to 1600 characters or child elements.");
-      if (node.editable !== false) fields.push(node);
+      if (node.editable !== false) editable.push(node);
     }
     node.children?.forEach((child) =>
       walk(child, depth + 1, insideLink || node.tag === "a",node.tag),
     );
   }
   walk(root, 0);
+  const { fields, targets } = resolveFields(editable);
   if (
     forms > 4 ||
     covers > 1 ||
@@ -429,7 +436,7 @@ export function inspectLayout(root: Block) {
   for (const link of links)
     if (link.href?.startsWith("#") && !anchors.has(anchorTarget(link.href)))
       throw Error("Link target does not exist: " + link.href);
-  return { fields, covers, coverImage, forms, formSlots, colors, photos, links };
+  return { fields, targets, covers, coverImage, forms, formSlots, colors, photos, links };
 }
 export function includesTag(node: Block, tag: string): boolean {
   return (
@@ -449,3 +456,11 @@ export function missingLayoutField(root: Block) {
     : "";
 }
 
+
+export function setFieldText(root: Block, index: number, value: string) {
+  const { fields, targets } = inspectLayout(root);
+  const field = fields[index];
+  if (!field || typeof value !== "string" || value.length > (field.maxLength ?? 1600))
+    throw Error("Check the selected field and its character limit.");
+  for (const target of targets.get(field)!) target.text = value;
+}

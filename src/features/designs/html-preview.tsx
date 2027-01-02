@@ -1,3 +1,4 @@
+import { analyzeHTML } from "./analyze-html";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   previewDocument,
@@ -20,6 +21,9 @@ export function HtmlPreview({
   const [width, setWidth] = useState(0);
   const [events, setEvents] = useState<{ text: string; line: number }[]>([]);
   const [documentText, setDocumentText] = useState("");
+  const [analysis, setAnalysis] = useState<{source:string; result:ReturnType<typeof analyzeHTML>}>();
+  const [error, setError] = useState("");
+  const result = analysis?.source === source ? analysis.result : undefined;
   const problem = previewProblem(source);
 
   useLayoutEffect(() => {
@@ -76,6 +80,20 @@ export function HtmlPreview({
             External libraries, online services, form submissions and downloads
             are restricted. Never enter credentials or private data.
           </p>
+          <button type="button" onClick={() => {
+            setError("");
+            try { setAnalysis({ source, result: analyzeHTML(source) }); }
+            catch (problem) { setError((problem as Error).message); }
+          }}>Analyze editable content</button>
+          {error && <p role="alert">{error}</p>}
+          {result && <details open>
+            <summary>Content candidates · review before converting</summary>
+            <p>These are source hints. Check converted controls and interactions separately.</p>
+            <p>{result.detected.map(([name, count]) => name + " (" + count + ")").join(" · ")}</p>
+            {result.issues.slice(0,20).map((issue,i) => <p key={i}>{issue}</p>)}
+            {result.issues.length > 20 && <p>{result.issues.length - 20} more issues</p>}
+            {!result.issues.length && <p>{result.fields.length} explicit text fields. Use Map editable text after conversion to review other text.</p>}
+          </details>}
           <button type="button" className="bm-primary" onClick={start}>
             Run HTML preview
           </button>

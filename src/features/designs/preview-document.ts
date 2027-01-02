@@ -72,6 +72,19 @@ export function readPreviewEvent(data: unknown) {
 const observer = `(()=>{let remaining=20;const emit=(kind,line=0,rule="")=>{
  if(remaining-->0)parent.postMessage("bmw-preview:"+kind+":"+line+":"+rule,"*");
 };
+const values=new Map();
+Object.defineProperty(window,"BMWFields",{value:Object.freeze({get:id=>values.get(id)})});
+addEventListener("DOMContentLoaded",()=>{
+ for(const el of document.querySelectorAll("[data-bmw-field]")){
+ const id=el.getAttribute("data-bmw-field");
+ if(!el.children.length&&!el.matches("script,style,template,noscript,iframe,title,textarea")&&/^[a-z][a-z0-9_-]{0,63}$/.test(id)&&!values.has(id))values.set(id,el.textContent);
+ }
+ for(const el of document.querySelectorAll("[data-bmw-bind]")){
+ const id=el.getAttribute("data-bmw-bind");
+ if(values.has(id)&&!el.children.length&&!el.textContent.trim()&&el.matches("h1,h2,h3,h4,h5,h6,p,span,em,strong,b,button,label,li,small,blockquote,div"))el.textContent=values.get(id);
+ }
+ window.dispatchEvent(new Event("bmw:fields-ready"));
+},{once:true});
 addEventListener("error",e=>emit(e.target===window?"error":"resource",e.lineno||0),true);
 addEventListener("unhandledrejection",()=>emit("promise"));
 addEventListener("securitypolicyviolation",e=>emit("policy",e.lineNumber||0,e.effectiveDirective));

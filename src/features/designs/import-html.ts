@@ -1,3 +1,4 @@
+import { prepareBindings, applyAnnotations, mappingAttributes } from "./field-map";
 import {MAX_PACKAGE_BYTES,MAX_LAYOUT_DEPTH} from "./limits";
 import menuStarter from "./menu.json";
 import { inspectLayout, includesTag, type Block } from "./layout";
@@ -10,6 +11,7 @@ export function fromHTML(source: string) {
   const temp = document.createElement("template");
   temp.innerHTML = source;
   const root = temp.content;
+  prepareBindings(root);
   const name =
     root.querySelector("title")?.textContent?.trim() ||
     root.querySelector("h1")?.textContent?.trim() ||
@@ -76,6 +78,7 @@ export function fromHTML(source: string) {
           "class",
           "id",
           "style",
+          ...mappingAttributes,
           "data-label",
           "data-bmw",
           "data-motion",
@@ -115,10 +118,12 @@ export function fromHTML(source: string) {
       children[0].tag === "span" &&
       children[0].text !== undefined &&
       !children[0].style &&
+      !children[0].fieldId && !children[0].bind && !children[0].group &&
       !children[0].label
     )
       block.text = children[0].text;
     else if (children.length) block.children = children;
+    applyAnnotations(node, block);
     return [block];
   }
   const layout: Block = {

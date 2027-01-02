@@ -26,6 +26,7 @@ import { buildPrompt, initialBrief } from "./template-brief";
 import { BriefControls } from "./brief-controls";
 import { sourceLine } from "./preview-document";
 import { HtmlPreview } from "./html-preview";
+import { FieldMapper } from "./field-mapper";
 import { Diagnosis } from "./diagnosis";
 import { inspectSource } from "./import-check";
 import { cleanSource, importReport, shellSource } from "./import-report";
@@ -641,6 +642,7 @@ export function Library({
               {spec.layout ? (
                 <>
                   <PagePicker spec={spec} page={page} select={choosePage} change={modify}/>
+                  <FieldMapper key={"mapping-"+page} spec={spec} page={page} change={modify} />
                   <LayoutFields key={page} spec={spec} page={page} change={modify} />
                   {!spec.forms && packageLayouts(spec).some(p=>includesTag(p.layout, "registration")) && (
                     <details>

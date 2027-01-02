@@ -1,4 +1,5 @@
 "use client";
+import { fieldIndex } from "./field-map";
 import {
   useRef,
   useState,
@@ -286,7 +287,7 @@ export function Story({
             function text(i: number) {
               const f = items[i];
               return (
-                <span data-text-index={fields.indexOf(f)} style={f.style}>
+                <span data-text-index={fieldIndex(fields, f)} style={f.style}>
                   {f.text}
                 </span>
               );

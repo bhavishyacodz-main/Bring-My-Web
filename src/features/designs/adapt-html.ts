@@ -1,3 +1,4 @@
+import { prepareBindings, applyAnnotations } from "./field-map";
 import { inspectLayout, safeHref, tags, styles, safeDefaultImage, type Block } from "./layout";
 import { packageForLayout } from "./import-html";
 
@@ -54,6 +55,7 @@ export function importSections(source: string) {
 // Inert conversion. Never attach an imported stylesheet or markup to the live document.
 export function adaptHTML(source: string, sectionIndex?: number) {
   const root = inertRoot(source);
+  prepareBindings(root);
   const selected =
     sectionIndex === undefined ? undefined : sectionNodes(root)[sectionIndex];
   if (sectionIndex !== undefined && !selected)
@@ -316,7 +318,7 @@ export function adaptHTML(source: string, sectionIndex?: number) {
       read(n, depth + 1),
     );
     if (
-      !children.length &&
+      !children.length && !node.hasAttribute("data-bmw-field") && !node.hasAttribute("data-bmw-bind") &&
       !["br", "hr"].includes(mapped) &&
       !Object.keys(style).length
     )
@@ -336,11 +338,13 @@ export function adaptHTML(source: string, sectionIndex?: number) {
       !children[0].style &&
       !children[0].responsive &&
       !children[0].motion &&
+      !children[0].fieldId && !children[0].bind && !children[0].group &&
       !children[0].label &&
       !children[0].anchor
     )
       block.text = children[0].text;
     else if (children.length) block.children = children;
+    applyAnnotations(node, block);
     return [attachAnchor(node,block)];
   }
   const layout: Block = {

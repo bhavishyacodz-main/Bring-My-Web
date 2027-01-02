@@ -112,7 +112,7 @@ export function SectionEditor({
                 data-field-index={i}
                 aria-required={field.required || undefined}
                 aria-invalid={missing || undefined}
-                maxLength={1600}
+                maxLength={field.maxLength ?? 1600}
                 rows={
                   field.tag === "p" && (field.text?.length ?? 0) > 72 ? 4 : 2
                 }
@@ -121,7 +121,7 @@ export function SectionEditor({
               />
             </label>
             <div className="ix-entry-actions">
-              <small>{field.text?.length ?? 0} / 1600</small>
+              <small>{field.text?.length ?? 0} / {field.maxLength ?? 1600}</small>
               {restorable && (
                 <button
                   type="button"

@@ -1,4 +1,5 @@
 "use client";
+import { fieldIndex } from "./field-map";
 import {
   useId,
   useState,
@@ -8,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { fieldName, fieldSections } from "./edit-guide";
-import { inspectLayout, safeHref, anchorTarget, type Block } from "./layout";
+import { setFieldText, inspectLayout, safeHref, anchorTarget, type Block } from "./layout";
 import { animationCSS } from "./sdk-motion";
 import {
   packageLayouts,
@@ -212,11 +213,11 @@ export function LayoutFields({
                   aria-invalid={field.required && !field.text?.trim() || undefined}
                   data-field-index={i}
                   rows={field.tag === "p" ? 3 : 2}
-                  maxLength={1600}
+                  maxLength={field.maxLength ?? 1600}
                   value={field.text}
                   onChange={(e) => {
                     const next = structuredClone(layout!);
-                    inspectLayout(next).fields[i].text = e.target.value;
+                    setFieldText(next, i, e.target.value);
                     change(replacePageLayout(spec, page, next));
                   }}
                 />
@@ -463,7 +464,7 @@ export function CustomPage({
         </div>
       );
     if(node.tag==="tabs")return <div key={i} id={id} className={cls} style={node.style}><TabsWidget label={node.label??"Sections"} tabs={(node.children??[]).map((tab,j)=>({name:tab.label??"Tab "+(j+1),body:render(tab,j)}))}/></div>;
-    if(node.tag==="counter")return <div key={i} id={id} className={cls} style={node.style} data-text-index={node.editable!==false?fields.indexOf(node):undefined}><CounterWidget key={node.text} text={node.text??""}/></div>;
+    if(node.tag==="counter")return <div key={i} id={id} className={cls} style={node.style} data-text-index={node.editable!==false?fieldIndex(fields, node):undefined}><CounterWidget key={node.text} text={node.text??""}/></div>;
     if(node.tag==="icon"){
       const iconSet={check:Check,"arrow-right":ArrowRight,star:Star,"map-pin":MapPin,phone:Phone,mail:Mail,heart:Heart,"shopping-bag":ShoppingBag,clock:Clock};
       const Icon=iconSet[node.icon as keyof typeof iconSet];return <span key={i} id={id} className={cls} style={node.style} aria-hidden="true">{Icon&&<Icon size="1.2em"/>}</span>;
@@ -564,7 +565,7 @@ export function CustomPage({
         style: node.style,
         "data-text-index":
           node.text !== undefined && node.editable !== false
-            ? fields.indexOf(node)
+            ? fieldIndex(fields, node)
             : undefined,
       },
       node.text ?? node.children?.map(render),

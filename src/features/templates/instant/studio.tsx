@@ -15,6 +15,7 @@ import { inspectLayout } from "../../designs/layout";
 import { studioMedia, withStudioPhoto, studioMenuMedia, withMenuPhoto, retainMenuPhotos } from "../../designs/media";
 import { Controls } from "../../designs/controls";
 import "./panel.css";
+import { setFieldText } from "../../designs/layout";
 import { BirthdayFields } from "./birthday-fields";
 
 type Props = {
@@ -487,7 +488,7 @@ export function InstantStudio({
                             preview={previewField}
                             edit={(index,text)=>{
                               const next=structuredClone(activeLayout);
-                              inspectLayout(next).fields[index].text=text;
+                              setFieldText(next, index, text);
                               changeLayout(replacePageLayout(spec,selectedPage,next));
                             }}
                           />
