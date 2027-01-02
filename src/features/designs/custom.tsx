@@ -26,6 +26,7 @@ import { Check, ArrowRight, Star, MapPin, Phone, Mail, Heart, ShoppingBag, Clock
 import { GalleryWidget, TabsWidget,CounterWidget } from "./widgets";
 import "./custom.css";
 import { Story } from "./story";
+import { CinematicDeck } from "./cinematic-deck";
 
 export function LayoutFields({
   spec,
@@ -567,7 +568,8 @@ export function CustomPage({
       node.text ?? node.children?.map(render),
     );
   }
-  const content = layout.tag === "story" ? <Story key={JSON.stringify([spec.slug,page,layout.children?.map(s=>[s.label,s.children?.length])])} stages={layout.children!} fields={fields}/> : render(layout, 0);
+  const deckSlides = layout.tag === "deck" ? layout.children!.map(render) : [];
+  const content = layout.tag === "story" ? <Story key={JSON.stringify([spec.slug,page,layout.children?.map(s=>[s.label,s.children?.length])])} stages={layout.children!} fields={fields}/> : layout.tag === "deck" ? <CinematicDeck key={JSON.stringify([spec.slug,page])} count={layout.children!.length} slides={()=>deckSlides}/> : render(layout, 0);
   return (
     <div
       ref={root}

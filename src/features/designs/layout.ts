@@ -31,7 +31,7 @@ export type Block = {
 };
 import { validateStory } from "./story-model";
 export const tags =
-  "story div header footer main article section aside h1 h2 h3 h4 p small strong b em span ul ol li blockquote details summary br hr a cover photo registration rsvp menu nav drawer gallery table caption thead tbody tfoot tr th td tabs tab counter icon".split(
+  "deck story div header footer main article section aside h1 h2 h3 h4 p small strong b em span ul ol li blockquote details summary br hr a cover photo registration rsvp menu nav drawer gallery table caption thead tbody tfoot tr th td tabs tab counter icon".split(
     " ",
   );
 export const styles =
@@ -113,6 +113,9 @@ export function inspectLayout(root: Block) {
       )
     )
       throw Error("Unsupported layout element or attribute: " + node.tag);
+    if(node.tag==="deck"){
+      if(depth!==0 || !Array.isArray(node.children) || node.children.length<1 || node.children.length>6 || node.children.some(c=>c?.tag!=="section") || Object.keys(node).some(k=>!["tag","children"].includes(k))) throw Error("A cinematic deck must be a page root with 1–6 section children.");
+    }
     if(node.tag==="story"){ if(depth!==0) throw Error("Story must be the page root."); validateStory(node); }
     if(node.children!==undefined&&!Array.isArray(node.children))throw Error("Children must be a list.");
     if(node.children?.some(c=>!c||typeof c!=="object"||Array.isArray(c)))throw Error("Invalid child element.");

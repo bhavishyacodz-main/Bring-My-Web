@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { Block } from "./layout";
 import "./story.css";
+import { CinematicDeck } from "./cinematic-deck";
 
 function point(e: PointerEvent<HTMLCanvasElement>) {
   const c = e.currentTarget,
@@ -176,8 +177,7 @@ export function Story({
   stages: Block[];
   fields: Block[];
 }) {
-  const [page, setPage] = useState(0),
-    [open, setOpen] = useState(false),
+  const [open, setOpen] = useState(false),
     [revealed, setRevealed] = useState(false),
     [sound, setSound] = useState(true),
     [accepted, accept] = useState(false),
@@ -185,8 +185,7 @@ export function Story({
     [later, setLater] = useState(false);
   const [popped, pop] = useState<number[]>([]),
     [claims, claim] = useState<number[]>([]);
-  const audio = useRef<AudioContext | null>(null),
-    touch = useRef<[number, number] | null>(null);
+  const audio = useRef<AudioContext | null>(null);
   useEffect(
     () => () => {
       void audio.current?.close().catch(() => {});
@@ -212,9 +211,6 @@ export function Story({
       /* Audio is optional. */
     }
   }
-  const stage = stages[page],
-    kind = stage.label,
-    items = stage.children!;
   const get = (label: string) =>
     stages.find((s) => s.label === label)?.children ?? [];
   const to = get("cover")[1]?.text || "My Favorite Person",
@@ -232,31 +228,17 @@ export function Story({
     setBurst((v) => v + 1);
     tone(780);
   }
-  function go(i: number) {
-    if (i >= 0 && i < stages.length && i !== page) {
-      tone(300);
-      setPage(i);
-    }
-  }
   function reveal() {
     if (!revealed) {
       setRevealed(true);
       celebrate();
     }
   }
-  function bubble(i: number) {
+  function bubble(i: number, count: number) {
     if (popped.includes(i)) return;
     pop((old) => (old.includes(i) ? old : [...old, i]));
     tone(380 + i * 65);
-    if (popped.length === items.length - 2) celebrate();
-  }
-  function text(i: number) {
-    const f = items[i];
-    return (
-      <span data-text-index={fields.indexOf(f)} style={f.style}>
-        {f.text}
-      </span>
-    );
+    if (popped.length === count - 1) celebrate();
   }
   const bear = (
     <span
@@ -277,40 +259,7 @@ export function Story({
     </span>
   );
   return (
-    <div
-      className="bm-story"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-          e.preventDefault();
-          go(page + (e.key === "ArrowRight" ? 1 : -1));
-        }
-      }}
-      onTouchStart={(e) => {
-        const t = e.touches[0];
-        touch.current =
-          e.touches.length === 1 &&
-          !(e.target as Element).closest("canvas,button,.pop-grid")
-            ? [t.clientX, t.clientY]
-            : null;
-      }}
-      onTouchEnd={(e) => {
-        const t = e.changedTouches[0],
-          p = touch.current;
-        touch.current = null;
-        if (!p) return;
-        const dx = p[0] - t.clientX,
-          dy = p[1] - t.clientY;
-        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3)
-          go(page + Math.sign(dx));
-        else if (
-          Math.abs(dy) > 60 &&
-          Math.abs(dy) > Math.abs(dx) * 1.3 &&
-          e.currentTarget.offsetHeight <= window.innerHeight
-        )
-          go(page + Math.sign(dy));
-      }}
-    >
+    <div className="bm-story">
       <header>
         {bear}
         <div aria-live="polite">
@@ -327,164 +276,177 @@ export function Story({
           Sound {sound ? "on" : "off"}
         </button>
       </header>
-      <section key={page}>
-        {kind === "cover" && (
-          <>
-            <div className="hero-bear">{bear}</div>
-            <em>For {text(1)}</em>
-          </>
-        )}
-        <h1>{text(0)}</h1>
-        {kind === "cover" && (
-          <>
-            <p>{text(2)}</p>
-            {stages.length > 1 && (
-              <button type="button" className="hot" onClick={() => go(1)}>
-                Begin →
-              </button>
-            )}
-          </>
-        )}
-        {kind === "letter" && (
-          <>
-            <button
-              type="button"
-              className={"envelope " + (open ? "opened" : "")}
-              aria-expanded={open}
-              onClick={() => {
-                setOpen(!open);
-                tone(200);
-              }}
-            >
-              <b>♥</b>
-              {open ? "Close letter" : "Break the wax seal"}
-            </button>
-            {open && (
-              <article>
-                <em>Dearest {to},</em>
-                <p>{text(1)}</p>
-                <em>— {text(2)}</em>
-              </article>
-            )}
-          </>
-        )}
-        {kind === "scratch" && (
-          <>
-            <div className="foil">
-              <article aria-hidden={!revealed}>{text(1)}</article>
-              <Scratch done={revealed} reveal={reveal} />
-            </div>
-            {!revealed && (
-              <button type="button" onClick={reveal}>
-                Tap to reveal
-              </button>
-            )}
-          </>
-        )}
-        {kind === "bubbles" && (
-          <>
-            <p>Tap or glide across the bubbles</p>
-            <div
-              className="pop-grid"
-              onPointerMove={(e) => {
-                if (!e.buttons) return;
-                const el = document
-                  .elementFromPoint(e.clientX, e.clientY)
-                  ?.closest<HTMLElement>("[data-pop]");
-                if (el && e.currentTarget.contains(el))
-                  bubble(Number(el.dataset.pop));
-              }}
-            >
-              {items.slice(1).map((_, i) => (
-                <button
-                  type="button"
-                  key={i}
-                  data-pop={i}
-                  disabled={popped.includes(i)}
-                  onPointerDown={() => bubble(i)}
-                  onClick={() => bubble(i)}
-                >
-                  {popped.includes(i) ? "✦" : text(i + 1)}
-                </button>
-              ))}
-            </div>
-            <span aria-live="polite">
-              {popped.length} / {items.length - 1} popped
-            </span>
-            <button type="button" onClick={() => pop([])}>
-              Refill bubbles
-            </button>
-          </>
-        )}
-        {kind === "coupons" && (
-          <>
-            <p>Tap to claim or undo. Claims reset on reload.</p>
-            <div className="offers">
-              {items.slice(1).map((_, i) => (
-                <button
-                  type="button"
-                  key={i}
-                  aria-pressed={claims.includes(i)}
-                  onClick={() => {
-                    claim(
-                      claims.includes(i)
-                        ? claims.filter((v) => v !== i)
-                        : [...claims, i],
-                    );
-                    tone(180);
-                  }}
-                >
-                  {text(i + 1)}
-                  {claims.includes(i) && <strong>✓ Claimed</strong>}
-                </button>
-              ))}
-            </div>
-            <span aria-live="polite">{claims.length} claimed</span>
-          </>
-        )}
-        {kind === "certificate" &&
-          (!accepted ? (
-            <>
-              <p>
-                {later ? "Take all the time you need." : "So… are we good?"}
-              </p>
-              <button
-                type="button"
-                className="hot"
-                onClick={() => {
-                  accept(true);
-                  celebrate();
-                }}
-              >
-                I forgive you ♥
-              </button>
-              <button type="button" onClick={() => setLater(true)}>
-                I need more time
-              </button>
-            </>
-          ) : (
-            <Signature
-              title={items[1].text!}
-              to={to}
-              from={from}
-              offers={claims.map((i) => get("coupons")[i + 1].text!)}
-              celebrate={celebrate}
-            />
-          ))}
-      </section>
-      {stages.length > 1 && (
-        <footer>
-          <button type="button" disabled={!page} onClick={() => go(page - 1)}>
-            ← Back
-          </button>
-          <span>
-            {page + 1} / {stages.length}
-          </span>
-          <button type="button" onClick={() => go((page + 1) % stages.length)}>
-            {page === stages.length - 1 ? "Start" : "Next →"}
-          </button>
-        </footer>
-      )}
+      <CinematicDeck
+        count={stages.length}
+        onPageChange={() => tone(300)}
+        slides={(go) =>
+          stages.map((stage, index) => {
+            const kind = stage.label,
+              items = stage.children!;
+            function text(i: number) {
+              const f = items[i];
+              return (
+                <span data-text-index={fields.indexOf(f)} style={f.style}>
+                  {f.text}
+                </span>
+              );
+            }
+            return (
+              <section key={index}>
+                {kind === "cover" && (
+                  <>
+                    <div className="hero-bear">{bear}</div>
+                    <em>For {text(1)}</em>
+                  </>
+                )}
+                <h1>{text(0)}</h1>
+                {kind === "cover" && (
+                  <>
+                    <p>{text(2)}</p>
+                    {stages.length > 1 && (
+                      <button
+                        type="button"
+                        className="hot"
+                        onClick={() => go(1)}
+                      >
+                        Begin →
+                      </button>
+                    )}
+                  </>
+                )}
+                {kind === "letter" && (
+                  <>
+                    <button
+                      type="button"
+                      className={"envelope " + (open ? "opened" : "")}
+                      aria-expanded={open}
+                      onClick={() => {
+                        setOpen(!open);
+                        tone(200);
+                      }}
+                    >
+                      <b>♥</b>
+                      {open ? "Close letter" : "Break the wax seal"}
+                    </button>
+                    {open && (
+                      <article>
+                        <em>Dearest {to},</em>
+                        <p>{text(1)}</p>
+                        <em>— {text(2)}</em>
+                      </article>
+                    )}
+                  </>
+                )}
+                {kind === "scratch" && (
+                  <>
+                    <div className="foil">
+                      <article aria-hidden={!revealed}>{text(1)}</article>
+                      <Scratch done={revealed} reveal={reveal} />
+                    </div>
+                    {!revealed && (
+                      <button type="button" onClick={reveal}>
+                        Tap to reveal
+                      </button>
+                    )}
+                  </>
+                )}
+                {kind === "bubbles" && (
+                  <>
+                    <p>Tap or glide across the bubbles</p>
+                    <div
+                      className="pop-grid"
+                      onPointerMove={(e) => {
+                        if (!e.buttons) return;
+                        const el = document
+                          .elementFromPoint(e.clientX, e.clientY)
+                          ?.closest<HTMLElement>("[data-pop]");
+                        if (el && e.currentTarget.contains(el))
+                          bubble(Number(el.dataset.pop), items.length - 1);
+                      }}
+                    >
+                      {items.slice(1).map((_, i) => (
+                        <button
+                          type="button"
+                          key={i}
+                          data-pop={i}
+                          disabled={popped.includes(i)}
+                          onPointerDown={() => bubble(i, items.length - 1)}
+                          onClick={() => bubble(i, items.length - 1)}
+                        >
+                          {popped.includes(i) ? "✦" : text(i + 1)}
+                        </button>
+                      ))}
+                    </div>
+                    <span aria-live="polite">
+                      {popped.length} / {items.length - 1} popped
+                    </span>
+                    <button type="button" onClick={() => pop([])}>
+                      Refill bubbles
+                    </button>
+                  </>
+                )}
+                {kind === "coupons" && (
+                  <>
+                    <p>Tap to claim or undo. Claims reset on reload.</p>
+                    <div className="offers">
+                      {items.slice(1).map((_, i) => (
+                        <button
+                          type="button"
+                          key={i}
+                          aria-pressed={claims.includes(i)}
+                          onClick={() => {
+                            claim(
+                              claims.includes(i)
+                                ? claims.filter((v) => v !== i)
+                                : [...claims, i],
+                            );
+                            tone(180);
+                          }}
+                        >
+                          {text(i + 1)}
+                          {claims.includes(i) && <strong>✓ Claimed</strong>}
+                        </button>
+                      ))}
+                    </div>
+                    <span aria-live="polite">{claims.length} claimed</span>
+                  </>
+                )}
+                {kind === "certificate" &&
+                  (!accepted ? (
+                    <>
+                      <p>
+                        {later
+                          ? "Take all the time you need."
+                          : "So… are we good?"}
+                      </p>
+                      <button
+                        type="button"
+                        className="hot"
+                        onClick={() => {
+                          accept(true);
+                          celebrate();
+                        }}
+                      >
+                        I forgive you ♥
+                      </button>
+                      <button type="button" onClick={() => setLater(true)}>
+                        I need more time
+                      </button>
+                    </>
+                  ) : (
+                    <Signature
+                      title={items[1].text!}
+                      to={to}
+                      from={from}
+                      offers={claims.map((i) => get("coupons")[i + 1].text!)}
+                      celebrate={celebrate}
+                    />
+                  ))}
+              </section>
+            );
+          })
+        }
+      />
       {burst > 0 && (
         <div className="party" key={burst} aria-hidden="true">
           {Array.from({ length: 38 }, (_, i) => (

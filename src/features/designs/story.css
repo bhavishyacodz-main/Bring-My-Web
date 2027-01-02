@@ -263,3 +263,38 @@
     transition: none !important;
   }
 }
+/* Header and controls stay in place while the deck moves beneath them. */
+.bm-custom .bm-story {
+  height: 100svh;
+  min-height: 0;
+  gap: 8px;
+  padding: 8px 12px 0;
+}
+.bm-custom .bm-story > header {
+  flex: none;
+}
+.bm-custom .bm-story > .bm-cinema {
+  height: auto;
+  background: transparent;
+}
+.bm-custom .bm-story .bm-cinema-scene > section {
+  animation: none;
+}
+.bm-custom .bm-story .bm-cinema-nav {
+  max-width: 490px;
+  width: 100%;
+  margin-inline: auto;
+  border-radius: 18px 18px 0 0;
+}
+/* Each visual role travels at a slightly different speed during the same scroll. */
+@media (prefers-reduced-motion: no-preference) {
+  .bm-custom .bm-story .bm-cinema-scene > section > h1 {
+    translate: 0 calc(var(--bm-cinema-progress, 0) * -22px);
+  }
+  .bm-custom .bm-story .bm-cinema-scene > section > :is(p, em) {
+    translate: 0 calc(var(--bm-cinema-progress, 0) * -12px);
+  }
+  .bm-custom .bm-story .bm-cinema-scene > section > .hero-bear {
+    translate: 0 calc(var(--bm-cinema-progress, 0) * -35px);
+  }
+}

@@ -1,0 +1,141 @@
+.bm-custom .bm-cinema {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  gap: 0;
+  color: var(--text);
+  background: var(--background);
+}
+.bm-custom .bm-cinema-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y pinch-zoom;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.bm-custom .bm-cinema-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.bm-custom .bm-cinema-scene {
+  width: 100%;
+  padding: 20px 12px;
+  position: relative;
+  transform: translate3d(0, var(--bm-cinema-shift, 0px), 0)
+    scale(var(--bm-cinema-scale, 1));
+  opacity: var(--bm-cinema-opacity, 1);
+}
+.bm-custom .bm-cinema-glow {
+  position: absolute;
+  inset: -20% -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse at 12% 25%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 48%
+    ),
+    radial-gradient(
+      ellipse at 88% 75%,
+      color-mix(in srgb, var(--accent) 9%, transparent),
+      transparent 45%
+    );
+  transform: translate3d(0, var(--bm-cinema-layer, 0px), 0);
+}
+.bm-custom .bm-cinema-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  padding: 8px 10px max(8px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.bm-custom .bm-cinema-nav button {
+  font:
+    600 13px/1.2 system-ui,
+    sans-serif;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  min-height: 44px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.bm-custom .bm-cinema-nav button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bm-custom .bm-cinema-steps {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 2px;
+  font:
+    600 12px/1.2 system-ui,
+    sans-serif;
+}
+.bm-custom .bm-cinema-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.bm-custom .bm-cinema-dots button {
+  min-height: 24px;
+  width: 20px;
+  min-width: 20px;
+  padding: 0;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+.bm-custom .bm-cinema-dots button span {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--border);
+  transition:
+    width 0.3s,
+    background 0.3s;
+}
+.bm-custom .bm-cinema-dots button[aria-current="step"] span {
+  width: 15px;
+  background: var(--accent);
+}
+.bm-custom .bm-cinema-viewport:focus-visible,
+.bm-custom .bm-cinema-nav button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bm-custom .bm-cinema-scene,
+  .bm-custom .bm-cinema-glow {
+    transform: none;
+    opacity: 1;
+  }
+  .bm-custom .bm-cinema-dots button span {
+    transition: none;
+  }
+}
