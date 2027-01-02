@@ -1,67 +1,244 @@
-.workspace-navigation { position: sticky; top: 0; align-self: start; min-width: 0; height: 100vh; }
-.workspace-navigation-dialog { position: static; inset: auto; z-index: 21; display: block; width: 240px; height: 100vh; max-height: 100vh; margin: 0; border: 0; border-right: 1px solid var(--ws-border, #e5e7eb); padding: 0; overflow: visible; background: var(--ws-surface, #fff); color: var(--ws-text, #201f26); }
-.workspace-navigation-dialog::backdrop { background: rgb(17 19 28 / 48%); }
-.workspace-rail { display: flex; width: 100%; height: 100%; min-height: 0; flex-direction: column; border: 0; padding: 24px 14px 16px; background: var(--ws-surface, #fff); color: var(--ws-text, #201f26); }
-.workspace-rail-heading { display: flex; min-width: 0; align-items: center; justify-content: space-between; padding: 0 8px 28px; }
-.workspace-rail-heading .brand-lockup { min-width: 0; gap: 10px; color: inherit; font-size: 1rem; font-weight: 750; text-decoration: none; }
-.workspace-rail-heading .brand-mark { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 11px; background: #eeeaff; color: #5741d9; font-weight: 800; }
-.workspace-menu-close { display: none; }
-.workspace-rail-links { display: grid; min-height: 0; gap: 5px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 0 12px; }
-.workspace-rail-links .rail-link { display: flex; min-width: 0; min-height: 48px; align-items: center; gap: 13px; border: 1px solid transparent; border-radius: 12px; padding: 0 12px; color: var(--ws-muted, #64748b); font-size: .92rem; font-weight: 600; text-decoration: none; }
-.workspace-rail-links .rail-link svg { flex: 0 0 20px; }
-.workspace-rail-links .rail-link-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.workspace-rail-links .rail-link:hover { background: var(--ws-surface-raised, #f7f6fb); color: var(--ws-text, #201f26); }
-.workspace-rail-links .rail-link-active { border-color: color-mix(in srgb, #5741d9 22%, var(--ws-border, #e5e7eb)); background: color-mix(in srgb, #5741d9 9%, var(--ws-surface, #fff)); color: #5741d9; }
-.workspace-rail-links .rail-link-active svg { color: #5741d9; }
-.workspace-rail-footer { display: grid; flex: 0 0 auto; gap: 12px; margin-top: auto; padding-top: 12px; }
-.workspace-appearance-row { border-top: 1px solid var(--ws-border, #e5e7eb); padding: 13px 2px 0; }
-.workspace-appearance-control { gap: 8px; }
-.workspace-appearance-control > span { color: var(--ws-muted, #64748b); font-size: .82rem; }
-.workspace-appearance-control select { min-height: 44px; max-width: 118px; border-radius: 10px; }
-.workspace-account-footer { display: flex; min-width: 0; align-items: center; gap: 9px; border-top: 1px solid var(--ws-border, #e5e7eb); padding: 13px 2px 0; }
-.workspace-account-label { min-width: 0; flex: 1 1 auto; overflow: hidden; color: var(--ws-muted, #64748b); font-size: .76rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.workspace-account-footer .workspace-sign-out { min-height: 44px; flex: 0 0 auto; border: 1px solid var(--ws-border, #e5e7eb); border-radius: 10px; padding: 0 11px; background: var(--ws-surface, #fff); color: var(--ws-text, #201f26); font: inherit; font-size: .8rem; font-weight: 650; }
-.workspace-sign-out-error { display: block; max-width: 100%; overflow-wrap: anywhere; color: var(--ui-danger, #b42318); font-size: .75rem; }
-.workspace-menu-button:focus-visible,.workspace-menu-close:focus-visible,.workspace-rail a:focus-visible,.workspace-rail button:focus-visible,.workspace-rail select:focus-visible { outline: 3px solid var(--ui-focus, #5741d9); outline-offset: 3px; }
-.workspace-mobile-header { display: none; }
-@media (max-width: 900px) {
-  .workspace-navigation { position: sticky; top: 0; z-index: 40; height: auto; align-self: auto; }
-  .workspace-navigation-dialog { display: none; }
-  .workspace-navigation-dialog[open] { display: block; }
-  .workspace-navigation-dialog:modal { position: fixed; inset: 0 auto 0 0; width: min(320px, 86vw); height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-right: 1px solid var(--ws-border, #e5e7eb); padding: 0; overflow: visible; }
-  .workspace-navigation-dialog:modal .workspace-rail { height: 100%; padding-top: max(18px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
-  .workspace-navigation-dialog:modal .workspace-menu-close { display: grid; width: 44px; height: 44px; flex: 0 0 auto; place-items: center; border: 1px solid var(--ws-border, #e5e7eb); border-radius: 11px; background: var(--ws-surface, #fff); color: var(--ws-text, #201f26); }
-  .workspace-mobile-header { display: flex; min-height: 60px; align-items: center; gap: 12px; border-bottom: 1px solid var(--ws-border, #e5e7eb); padding: 7px 16px; background: var(--ws-surface, #fff); }
-  .workspace-menu-button { display: grid; width: 44px; height: 44px; flex: 0 0 auto; place-items: center; border: 1px solid var(--ws-border, #e5e7eb); border-radius: 11px; background: var(--ws-surface, #fff); color: var(--ws-text, #201f26); }
-  .workspace-mobile-header > .brand-lockup { display: flex; min-width: 0; align-items: center; gap: 8px; color: var(--ws-text, #201f26); font-size: .9rem; font-weight: 750; text-decoration: none; }
-  .workspace-mobile-header .brand-mark { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: #eeeaff; color: #5741d9; font-weight: 800; }
-  .workspace-mobile-current { min-width: 0; margin-left: auto; overflow: hidden; color: var(--ws-muted, #64748b); font-size: .78rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-  .workspace-main { min-width: 0; }
-  .workspace-shell-light .workspace-main { padding-bottom: 0; }
+/* Shared signed-in navigation. Namespaced independently of the historical rails
+   and product-template renderers so their layout rules cannot affect this panel. */
+.workspace-navigation {
+  --nav-surface: var(--product-surface, #fff);
+  --nav-ink: var(--product-ink, #211c32);
+  --nav-muted: var(--product-muted, #625d70);
+  --nav-border: var(--product-border, #e4e0e9);
+  --nav-hover: var(--product-raised, #f8f7f5);
+  --nav-accent: var(--product-accent, #5940d5);
+  --nav-active: var(--product-accent-soft, #eee9ff);
+  --nav-active-text: var(--product-accent-text, #4d32c7);
+  position: sticky;
+  top: 0;
+  align-self: start;
+  min-width: 0;
+  height: 100vh;
+  height: 100dvh;
+  color: var(--nav-ink);
 }
-@media (max-width: 380px) { .workspace-mobile-header { gap: 8px; padding-inline: 10px; } .workspace-mobile-header > .brand-lockup > span:last-child { display: none; } }
-@media (prefers-reduced-motion: reduce) { .workspace-navigation-dialog { scroll-behavior: auto; } }
+.bmw-nav-desktop {
+  width: 240px;
+  max-width: 100%;
+  height: 100%;
+  border-right: 1px solid var(--nav-border);
+}
+.bmw-nav-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  height: 100%;
+  min-width: 0;
+  padding: 22px 14px 16px;
+  background: var(--nav-surface);
+  color: var(--nav-ink);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.bmw-nav-heading {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 6px;
+}
+.workspace-navigation .bmw-nav-brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  color: var(--nav-ink);
+  font-size: 1.04rem;
+  font-weight: 750;
+  letter-spacing: -.045em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.bmw-nav-mark {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  background: #5940d5;
+  color: white;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.bmw-nav-links { display: grid; flex: 0 0 auto; gap: 4px; min-width: 0; }
+.bmw-nav-section-label {
+  padding: 0 11px 8px;
+  color: var(--nav-muted);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.bmw-nav-section-start { margin-top: 18px; }
+.workspace-navigation .bmw-nav-link {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--nav-muted);
+  font-size: .91rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.bmw-nav-link svg { flex: 0 0 20px; }
+.bmw-nav-link span { min-width: 0; overflow-wrap: anywhere; }
+.workspace-navigation .bmw-nav-link:hover { background: var(--nav-hover); color: var(--nav-ink); }
+.workspace-navigation .bmw-nav-link[aria-current="page"] {
+  background: var(--nav-active);
+  color: var(--nav-active-text);
+  box-shadow: inset 3px 0 0 var(--nav-accent);
+  font-weight: 700;
+}
+.bmw-nav-footer {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: auto;
+  padding: 14px 2px 0;
+  border-top: 1px solid var(--nav-border);
+}
+.workspace-navigation .workspace-appearance-control {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--nav-muted);
+  font-size: .8rem;
+}
+.workspace-navigation .workspace-appearance-control select {
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  max-width: 116px;
+  border: 1px solid var(--nav-border);
+  border-radius: 8px;
+  background: var(--nav-surface);
+  color: var(--nav-ink);
+  font-size: .8rem;
+}
+.bmw-nav-account {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 0 2px;
+  border-top: 1px solid var(--nav-border);
+}
+.bmw-nav-avatar {
+  display: grid;
+  flex: 0 0 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--nav-active);
+  color: var(--nav-active-text);
+  font-size: .83rem;
+  font-weight: 750;
+}
+.bmw-nav-account-label { min-width: 0; overflow-wrap: anywhere; color: var(--nav-ink); font-size: .8rem; font-weight: 650; }
+.workspace-navigation .workspace-sign-out-wrap { width: 100%; }
+:root .workspace-navigation .bmw-nav-footer .workspace-sign-out-wrap .workspace-sign-out {
+  min-height: 44px;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--nav-border);
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: var(--nav-surface);
+  color: var(--nav-muted);
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 650;
+}
+:root .workspace-navigation .bmw-nav-footer .workspace-sign-out-wrap .workspace-sign-out:hover:enabled { background: var(--nav-hover); color: var(--nav-ink); }
+.workspace-navigation .workspace-sign-out-error { max-width: 100%; overflow-wrap: anywhere; }
+.workspace-navigation :is(a, button, select):focus-visible {
+  outline: 2px solid var(--nav-accent);
+  outline-offset: 2px;
+}
+.bmw-nav-mobile-header, .bmw-nav-drawer { display: none; }
+.bmw-nav-icon-button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--nav-border);
+  border-radius: 9px;
+  background: var(--nav-surface);
+  color: var(--nav-ink);
+  cursor: pointer;
+}
+.bmw-nav-icon-button:hover { background: var(--nav-hover); }
 
-/* Older rails used the first span for a 19px icon. Text uses the remaining row. */
-:root[data-theme] .workspace-shell-light .workspace-navigation-dialog .workspace-rail-links {
-  position:static; width:100%; grid-template-columns:minmax(0,1fr); align-content:start;
+@media (max-width: 900px) {
+  .workspace-navigation { z-index: 40; height: auto; align-self: auto; }
+  .bmw-nav-desktop { display: none; }
+  .bmw-nav-mobile-header {
+    display: flex;
+    min-height: 60px;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 16px;
+    border-bottom: 1px solid var(--nav-border);
+    background: var(--nav-surface);
+  }
+  .bmw-nav-mobile-header .bmw-nav-mark { width: 32px; height: 32px; }
+  .bmw-nav-mobile-header .bmw-nav-brand { font-size: .92rem; }
+  .bmw-nav-current {
+    min-width: 0;
+    margin-left: auto;
+    overflow: hidden;
+    color: var(--nav-muted);
+    font-size: .78rem;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bmw-nav-drawer[open] {
+    position: fixed;
+    inset: 0 auto 0 0;
+    display: block;
+    width: min(320px, 92vw);
+    max-width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--nav-border);
+    background: var(--nav-surface);
+    color: var(--nav-ink);
+    overflow: hidden;
+  }
+  .bmw-nav-drawer::backdrop { background: rgb(17 19 28 / 52%); }
+  .bmw-nav-drawer .bmw-nav-panel {
+    padding-top: max(18px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
 }
-:root[data-theme] .workspace-shell-light .workspace-navigation-dialog .rail-link {
-  display:flex; width:100%; align-items:center; justify-content:flex-start; gap:12px;
-  padding:10px 12px; border-radius:10px; font-weight:650;
+@media (max-width: 380px) {
+  .bmw-nav-mobile-header { gap: 8px; padding-inline: 10px; }
+  .bmw-nav-mobile-header .bmw-nav-brand > span:last-child { display: none; }
 }
-:root[data-theme] .workspace-shell-light .workspace-navigation-dialog .rail-link > .rail-link-label {
-  flex:1 1 auto; width:auto; max-width:none; white-space:normal; overflow-wrap:anywhere;
-  text-align:left; line-height:1.35; color:inherit; font-size:15px;
-}
-:root[data-theme] .workspace-shell-light .workspace-navigation-dialog .rail-link-active {
-  background:#5035ca; color:white; box-shadow:0 3px 8px #38248626;
-}
-:root[data-theme] .workspace-shell-light .workspace-navigation-dialog .rail-link-active svg { color:white; }
-.workspace-shell-light .workspace-navigation-dialog .workspace-rail-footer { min-width:0; grid-template-columns:minmax(0,1fr); }
-.workspace-shell-light .workspace-navigation-dialog .workspace-appearance-control select { width:auto; min-width:0; }
-.workspace-shell-light .workspace-navigation-dialog .workspace-account-footer { flex-wrap:wrap; }
-.workspace-navigation-dialog .workspace-sign-out { white-space:nowrap; }
-@media(min-width:901px) {
-  .workspace-shell-light .workspace-navigation .workspace-navigation-dialog { height:100dvh; max-height:100dvh; }
+@media (prefers-reduced-motion: no-preference) {
+  .bmw-nav-link, .bmw-nav-icon-button, .workspace-navigation .workspace-sign-out {
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  .bmw-nav-drawer[open] { animation: bmw-nav-enter 180ms ease-out; }
+  @keyframes bmw-nav-enter { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 }

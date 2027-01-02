@@ -62,11 +62,18 @@ describe("customer navigation context", () => {
     expect(billing).toContain("url.searchParams.set(\"site\", site.id)");
   });
 
-  it("uses one shared mobile workspace navigation bar", () => {
-    const css = source("src/app/globals.css");
-    expect(css).toContain(".workspace-shell-light .workspace-rail-links,");
-    expect(css).toContain("position:fixed;z-index:1000;right:0;bottom:0;left:0");
-    expect(css).toContain("grid-template-columns:repeat(5,minmax(0,1fr))");
+  it("uses one scoped responsive sidebar and a native mobile drawer", () => {
+    const navigation = source("src/features/sites/workspace-navigation.tsx");
+    const css = source("src/features/sites/workspace-navigation.css");
+    expect(navigation).toContain('isMobile ? <dialog');
+    expect(navigation).toContain('className="bmw-nav-desktop"');
+    expect(navigation).toContain('dialog.showModal()');
+    expect(navigation).toContain('aria-expanded={menuOpen}');
+    expect(navigation).toContain('openedFor === (pathname ?? "")');
+    expect(css).toContain(".bmw-nav-drawer[open]");
+    expect(css).toContain("overflow-y: auto");
+    expect(css).toContain("prefers-reduced-motion: no-preference");
+    expect(css).not.toContain(".workspace-rail-links");
   });
 
   it("gives direct product navigation a separate customization-home history entry", () => {

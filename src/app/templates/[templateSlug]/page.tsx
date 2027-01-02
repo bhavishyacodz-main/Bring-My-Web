@@ -72,6 +72,7 @@ export default async function CustomerTemplatePreviewPage({
   let signedIn = false;
   let siteLookupFailed = false;
   let accountScope = "";
+  let accountLabel = "Your account";
   let existingSites: Awaited<ReturnType<typeof listSitesForUser>> = [];
   try {
     const supabase = await createClient();
@@ -79,6 +80,7 @@ export default async function CustomerTemplatePreviewPage({
     if (auth.user) {
       signedIn = true;
       accountScope = auth.user.id;
+      accountLabel = auth.user.email ?? accountLabel;
       existingSites = (await listSitesForUser(auth.user.id))
         .filter((site) => matchesGalleryDesign(site, template.manifest.id));
     }
@@ -110,7 +112,7 @@ export default async function CustomerTemplatePreviewPage({
         ) : <p role="status" className="customer-catalogue-note">We couldn’t confirm that this version is available for editing. <Link href={returnTo}>Retry in the gallery</Link></p>;
   return (
     <div className={"workspace-shell workspace-shell-light customer-workspace-shell" + (signedIn ? "" : " preview-guest")}>
-      {signedIn && <WorkspaceNavigation active="templates" />}
+      {signedIn && <WorkspaceNavigation active="templates" accountLabel={accountLabel} />}
       <div className="workspace-main">
 
         <main className="customer-template-detail-shell">

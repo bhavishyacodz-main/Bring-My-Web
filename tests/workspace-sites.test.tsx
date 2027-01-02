@@ -145,6 +145,23 @@ describe("workspace sites dashboard", () => {
 });
 
 describe("shared workspace navigation", () => {
+  it.each([
+    ["sites", "My Sites", "/dashboard"],
+    ["templates", "Templates", "/templates"],
+    ["billing", "Billing & Plans", "/dashboard/billing"],
+    ["affiliate", "Affiliate", "/dashboard/affiliate"],
+    ["settings", "Account", "/dashboard/settings"],
+  ] as const)("shows exactly one active destination for %s", (active, label, href) => {
+    const html = renderToStaticMarkup(<WorkspaceNavigation active={active} accountLabel="long.account@example.test" />);
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    const currentLink = html.match(/<a[^>]*aria-current="page"[^>]*>[\s\S]*?<\/a>/)?.[0];
+    expect(currentLink).toContain('href="' + href + '"');
+    expect(currentLink).toContain(label.replace("&", "&amp;"));
+    expect(html.match(/>Sign out<\/button>/g)).toHaveLength(1);
+    expect(html).toContain("long.account@example.test");
+    expect(html).not.toContain("workspace-rail-links");
+  });
+
   it("links My Sites and Template Gallery from the same left navigation", () => {
     const sitesHtml = renderToStaticMarkup(<WorkspaceNavigation active="sites" />);
     const templatesHtml = renderToStaticMarkup(<WorkspaceNavigation active="templates" />);

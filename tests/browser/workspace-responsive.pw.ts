@@ -122,3 +122,46 @@ test("workspace appearance control offers System, Light and Dark", async ({ page
   await appearance.selectOption("system");
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toMatch(/^(light|dark)$/);
 });
+
+test("shared workspace sidebar is accessible across mobile, short and desktop viewports", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+  const opener = page.getByRole("button", { name: "Open navigation menu" });
+  const drawer = page.getByRole("dialog", { name: "Workspace navigation" });
+  const mainNavigation = drawer.getByRole("navigation", { name: "Main", exact: true });
+  await opener.click();
+  await expect(drawer).toBeVisible();
+  await expect(opener).toHaveAttribute("aria-expanded", "true");
+  await expect(mainNavigation.getByRole("link")).toHaveCount(5);
+  await expect(mainNavigation.getByRole("link", { name: "My Sites" })).toHaveAttribute("aria-current", "page");
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("hidden");
+
+  const signOut = drawer.getByRole("button", { name: "Sign out", exact: true });
+  await signOut.scrollIntoViewIfNeeded();
+  await expect(signOut).toBeInViewport();
+  const appearance = drawer.getByRole("combobox", { name: "Appearance" });
+  await appearance.selectOption("dark");
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
+  await appearance.selectOption("light");
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
+
+  await page.keyboard.press("Escape");
+  await expect(drawer).not.toBeVisible();
+  await expect(opener).toHaveAttribute("aria-expanded", "false");
+  await expect(opener).toBeFocused();
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
+
+  await opener.click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(drawer).not.toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main", exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
+  await expect(page.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(1);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await opener.click();
+  await expect(drawer).toBeVisible();
+  await mainNavigation.getByRole("link", { name: "Templates" }).click();
+  await expect(page).toHaveURL(/\/templates(?:[?#]|$)/);
+  await expect(drawer).not.toBeVisible();
+});
