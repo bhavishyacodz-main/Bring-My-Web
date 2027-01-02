@@ -210,3 +210,33 @@
   .customer-template-detail-shell .customer-template-preview-toolbar > button { width:100%; }
   .customer-template-detail-shell .customer-template-preview-toolbar button { min-height:44px; padding:6px 3px; font-size:13px; }
 }
+
+
+/* Detail pages: lead with the interactive preview on phones and keep the
+   primary creation action clear of the device safe area. */
+@media (max-width: 760px) {
+  .bm-detail { display:flex; flex-direction:column; padding-bottom:calc(112px + env(safe-area-inset-bottom)); }
+  .bm-detail-nav { order:0; }
+  .bm-detail > header { order:2; }
+  .bm-detail > .bm-preview-heading { order:1; margin-top:12px; }
+  .bm-detail > .customer-template-preview:not(.bm-expanded) { order:1; }
+  .bm-detail > .bm-feature-list { order:3; }
+  .bm-detail > .bm-pricing-detail { order:4; }
+  .bm-detail > .bm-detail-info { order:5; }
+  .bm-detail > .bm-related { order:6; }
+  .bm-detail > .bm-detail-purchase { position:fixed; left:0; right:0; bottom:0; z-index:30; margin:0; border-radius:14px 14px 0 0; background:var(--ui-surface); padding:10px 14px max(10px,env(safe-area-inset-bottom)); box-shadow:0 -8px 28px #00000012; }
+  .customer-template-detail-shell { display:flex; flex-direction:column; padding-bottom:calc(118px + env(safe-area-inset-bottom)); }
+  .customer-template-detail-shell > .customer-template-preview { order:1; }
+  .customer-template-detail-shell > .customer-template-detail-heading { order:2; }
+  .customer-template-detail-shell > .customer-template-create { order:3; }
+  .customer-template-detail-shell > .bm-related { order:4; }
+  .customer-template-detail-heading .catalogue-edit-actions { position:fixed; z-index:30; left:0; right:0; bottom:0; margin:0; padding:10px 14px max(10px,env(safe-area-inset-bottom)); border-top:1px solid var(--ui-border); background:var(--ui-surface); box-shadow:0 -8px 28px #00000012; }
+  .customer-template-detail-heading .catalogue-edit-actions > :is(a,button) { width:100%; min-height:48px; justify-content:center; }
+}
+@media (min-width: 761px) {
+  .customer-template-detail-shell { display:grid; grid-template-columns:minmax(0,1fr) minmax(250px,320px); gap:18px 28px; align-items:start; }
+  .customer-template-detail-shell > .customer-template-detail-heading { grid-column:1/-1; }
+  .customer-template-detail-shell > .customer-template-preview { grid-column:1; grid-row:2 / span 2; min-width:0; }
+  .customer-template-detail-shell > .customer-template-create { grid-column:2; grid-row:2; margin-top:0; }
+  .customer-template-detail-shell > .bm-related { grid-column:1/-1; }
+}
