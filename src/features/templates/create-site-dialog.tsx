@@ -19,6 +19,7 @@ export default function CreateSiteDialog({
   const titleId = useId();
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -29,16 +30,20 @@ export default function CreateSiteDialog({
 
   return (
     <>
-      <button className="primary-button" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Edit {templateName} for free</button>
+      <button ref={triggerRef} className="primary-button" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Edit {templateName} for free</button>
       <dialog
         ref={dialogRef}
         className="customer-create-dialog"
         aria-labelledby={titleId}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+          window.requestAnimationFrame(() => triggerRef.current?.focus());
+        }}
       >
         <div className="customer-create-dialog-heading">
           <div>
-            <p className="template-dev-meta">{templateName} · Free draft</p>
+            <p className="template-dev-meta">Selected template</p>
+            <p className="customer-create-template-name">{templateName}</p>
             <h2 id={titleId}>Name your site</h2>
           </div>
           <button className="secondary-button" type="button" onClick={() => setOpen(false)} aria-label="Close create website dialog">×</button>
