@@ -104,6 +104,9 @@ export function TemplateSearchFilters({
     const params = new URLSearchParams(current);
     if (nextFeature) params.set("feature", nextFeature);
     else params.delete("feature");
+    const normalized = search.trim();
+    if (normalized) params.set("q", normalized);
+    else params.delete("q");
     const next = params.toString();
     if (next !== current) {
       setUpdating(true);
