@@ -2,11 +2,12 @@
 import {useHistory} from "@/features/designs/use-history";
 import { useRef, useEffect, useState, type ReactNode } from "react";
 import type { SiteDocument, JsonValue } from "../template-types";
-import { snapshot, palettes, packageLayouts, missingPackageField, pageLayout, type Package } from "../../designs/package";
+import { snapshot, replacePageLayout, palettes, packageLayouts, missingPackageField, pageLayout, type Package } from "../../designs/package";
 import { keys, type Design } from "./model";
 import { StudioFormControls } from "../../designs/form-controls";
 import { InstantPage } from "./page";
-import { ContentCheck } from "../../designs/content-check";
+import { SectionEditor } from "../../designs/section-editor";
+import { ContentCheck, TextReview } from "../../designs/content-check";
 import { FieldFinder } from "../../designs/field-finder";
 import { firstIncomplete, fieldName } from "../../designs/edit-guide";
 import { LayoutFields, PagePicker } from "../../designs/custom";
@@ -50,10 +51,22 @@ export function InstantStudio({
   const [uploadError,setUploadError] = useState("");
   const [panel, pick] = useState("Content");
   const [selectedPage,choosePage]=useState("home");
+  const [opening] = useState(()=>{
+    const spec=snapshot(initial,d.slug);
+    return spec ? packageLayouts(spec).map(page=>({
+      slug:page.slug,title:page.title,fields:inspectLayout(page.layout).fields
+    })) : [];
+  });
+  const [positions,setPositions]=useState<Record<string,number>>({});
+  const returnField=useRef<{page:string;index:number}|null>(null);
+  function rememberField(page:string,index:number){
+    setPositions(old=>({...old,[page]:index}));
+  }
   const [step, setStep] = useState(1);
   const [previewHint,hint]=useState("");
   const preview = useRef<HTMLDivElement>(null);
   function previewField(index:number){
+    returnField.current={page:selectedPage,index};
     hint("");
     setMobilePreview(true);
     requestAnimationFrame(()=>{
@@ -81,6 +94,8 @@ export function InstantStudio({
   const rail = useRef<HTMLElement>(null);
   const [narrow, resize] = useState(false);
   function selectPanel(name: string, index?: string) {
+    returnField.current=null;
+    hint("");
     setStep(name === "Content" ? 1 : 2);
     pick(name);
     setMobilePreview(false);
@@ -115,6 +130,7 @@ export function InstantStudio({
     cv = d.slug === "interactive-resume";
   const spec = snapshot(doc, d.slug);
   const activeLayout=spec? pageLayout(spec,selectedPage):undefined;
+  const original=opening.find(page=>page.slug===selectedPage)?.fields;
   const pages=spec?packageLayouts(spec):[];
   const layoutInfo = spec?.layout ? inspectLayout(activeLayout??spec.layout) : undefined;
   const allInfo=pages.map(p=>inspectLayout(p.layout));
@@ -124,6 +140,7 @@ export function InstantStudio({
   const incomplete = searchPages.map(page => ({ ...page, index: firstIncomplete(page.fields) }))
     .find(page => page.index >= 0);
   function jumpToField(slug: string, index: number) {
+    rememberField(slug,index);
     choosePage(slug);
     selectPanel("Content", String(index));
   }
@@ -244,6 +261,7 @@ export function InstantStudio({
       className={
         "ix-editor" +
         (" ix-workroom" +
+          (spec?.layout ? " ix-guided" : "") +
           (birthday ? " bday-studio" : "") +
           (mobilePreview ? " ix-show-page bday-mobile-preview" : ""))
       }
@@ -254,18 +272,18 @@ export function InstantStudio({
             <button type="button" disabled={dirty || busy} onClick={exit}>
               ← My sites
             </button>
-            <span role="status">
+            <span role="status" className="ix-save-label" data-state={error||uploadError?"error":busy||dirty?"pending":"saved"}>
               {error || uploadError
-                ? "Needs attention"
+                ? "Check changes"
                 : uploading ? "Uploading…"
                 : dirty || busy
                   ? "Saving…"
-                  : "✓ Saved"}
+                  : "Saved"}
             </span>
             <button
               type="button"
               className="ix-mobile"
-              onClick={() => {hint("");setMobilePreview(true)}}
+              onClick={() => {returnField.current=null;hint("");setMobilePreview(true)}}
             >
               Preview →
             </button>
@@ -303,9 +321,9 @@ export function InstantStudio({
             </nav>
           )}
         </div>
-        {uploadError && <p role="alert">Photo upload failed. {uploadError} <button type="button" onClick={()=>setUploadError("")}>Dismiss</button></p>}
+        {uploadError && <p className="ix-error" role="alert">Photo upload failed. {uploadError} <button type="button" onClick={()=>setUploadError("")}>Dismiss</button></p>}
         {error && (
-          <p role="alert">
+          <p className="ix-error" role="alert">
             {error} <button onClick={() => report("")}>{dirty ? "Retry save" : "Dismiss"}</button>
           </p>
         )}
@@ -315,6 +333,7 @@ export function InstantStudio({
             <p>
               Check your text and photos before publishing. Anyone with the link can view the published site.
             </p>
+            {spec?.layout && <TextReview pages={searchPages} opening={opening} jump={jumpToField}/>}
             {!d.trial && <p>Paid publishing only · No auto-renewal</p>}
             {issue && <div className="ix-correction">
               <p role="alert">{issue}</p>
@@ -352,7 +371,7 @@ export function InstantStudio({
                 {spec?.layout && panel === "Content" && (
                   <div className="ix-guide">
                     <ContentCheck pages={searchPages} jump={jumpToField}/>
-                    <p>Tap text or photos in the preview to edit. Changes save automatically.</p>
+
                     {searchPages.some(page => page.fields.length > 6) || searchPages.length > 1
                       ? <FieldFinder pages={searchPages} jump={jumpToField} /> : null}
                     <div className="ix-shortcuts">
@@ -459,7 +478,20 @@ export function InstantStudio({
                         page={selectedPage}
                         key={selectedPage}
                         change={changeLayout}
-                        previewField={previewField}
+                        contentEditor={panel==="Content" && activeLayout && layoutInfo ? (
+                          <SectionEditor
+                            fields={layoutInfo.fields}
+                            original={original}
+                            selected={positions[selectedPage]??0}
+                            select={index=>rememberField(selectedPage,index)}
+                            preview={previewField}
+                            edit={(index,text)=>{
+                              const next=structuredClone(activeLayout);
+                              inspectLayout(next).fields[index].text=text;
+                              changeLayout(replacePageLayout(spec,selectedPage,next));
+                            }}
+                          />
+                        ) : undefined}
 
                       />
                     )
@@ -549,11 +581,15 @@ export function InstantStudio({
           <div className="ix-tools">
             <button
               className="ix-mobile"
-              onClick={() => setMobilePreview(false)}
+              onClick={() => {
+                const back=returnField.current;
+                if(back) jumpToField(back.page,back.index);
+                else setMobilePreview(false);
+              }}
             >
               ← Edit
             </button>
-            <strong>Live preview</strong>
+            <strong>{spec?.layout && !review ? "Tap text or photos to edit" : "Live preview"}</strong>
             <div>
               <button aria-pressed={!narrow} onClick={() => resize(false)}>
                 Full width
@@ -610,7 +646,7 @@ export function InstantStudio({
             const index =
               e.target.closest<HTMLElement>("[data-text-index]")?.dataset
                 .textIndex;
-            if (index !== undefined) selectPanel("Content", index);
+            if (index !== undefined) jumpToField(selectedPage, Number(index));
           }}
         >
           <InstantPage

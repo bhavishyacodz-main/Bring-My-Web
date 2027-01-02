@@ -45,3 +45,52 @@ export function ContentCheck({
     </section>
   );
 }
+
+export function changedText(pages: Page[], opening: Page[]) {
+  const originals = new Map(opening.map((p) => [p.slug, p.fields]));
+  return pages.flatMap((page) =>
+    page.fields.flatMap((field, index) => {
+      const old = originals.get(page.slug)?.[index];
+      return old &&
+        old.tag === field.tag &&
+        old.label === field.label &&
+        old.text !== field.text
+        ? [{ page, index, field, before: old.text }]
+        : [];
+    }),
+  );
+}
+
+export function TextReview({
+  pages,
+  opening,
+  jump,
+}: {
+  pages: Page[];
+  opening: Page[];
+  jump: (page: string, index: number) => void;
+}) {
+  const changes = changedText(pages, opening);
+  if (!changes.length) return null;
+  return (
+    <details className="ix-changes">
+      <summary>Text changed this session ({changes.length})</summary>
+      {changes.map(({ page, index, field, before }) => (
+        <button
+          key={page.slug + ":" + index}
+          type="button"
+          onClick={() => jump(page.slug, index)}
+        >
+          <strong>
+            {[page.title, field.group, fieldName(field, index)]
+              .filter(Boolean)
+              .join(" · ")}{" "}
+            →
+          </strong>
+          <span>Before · {before || "Empty"}</span>
+          <span>Now · {field.text || "Empty"}</span>
+        </button>
+      ))}
+    </details>
+  );
+}

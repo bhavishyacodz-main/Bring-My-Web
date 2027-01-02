@@ -319,21 +319,78 @@
   display:grid; gap:10px; padding:14px; border-radius:16px;
   background:var(--faint); border:1px solid var(--line); font-size:14px;
 }
-.ix-workroom .ix-readiness > div, .ix-workroom .ix-field-tools {
+.ix-workroom .ix-readiness > div{
   display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;
 }
 .ix-workroom .ix-readiness progress {
   width:100%; height:8px; accent-color:var(--product-action,#6651be);
 }
 .ix-workroom > aside .ix-readiness button { background:var(--paper-panel); text-align:left; }
-.ix-workroom > aside .bm-field-row { margin:0 0 14px; }
-.ix-workroom > aside .bm-field-row label { margin-bottom:2px; }
-.ix-workroom > aside .ix-field-tools button {
-  font:600 13px system-ui; min-height:44px; cursor:pointer; background:none; border:0;
-  text-decoration:underline; text-underline-offset:4px;
-}
-.ix-workroom > aside .ix-field-tools small { font-variant-numeric:tabular-nums; color:var(--muted-ink); }
-.ix-workroom > aside .bm-field-row textarea { scroll-margin-block:12px; resize:vertical; }
 .ix-workroom > aside .bm-text-group summary { min-height:44px; }
 .ix-workroom .ix-preview-note { display:flex; align-items:center; gap:8px; padding:10px 14px; color:var(--ink); background:var(--paper-panel); font-size:14px; }
 .ix-workroom .ix-preview-note button { border:1px solid var(--line); border-radius:10px; background:var(--faint); color:inherit; min-height:44px; cursor:pointer; }
+
+/* Customer controls stay in the rail, outside imported layouts. */
+.ix-guided > aside {
+  --editor-accent:color-mix(in srgb, #8261ef 76%, var(--ink));
+  --editor-wash:color-mix(in srgb, var(--editor-accent) 9%, var(--paper-panel));
+}
+.ix-workroom.ix-guided > aside .ix-steps {
+  background:var(--faint); padding:4px; border-radius:14px; gap:2px;
+}
+.ix-guided > aside .ix-steps button {
+  display:flex; justify-content:center; align-items:center; border:0; min-height:44px;
+}
+.ix-guided > aside .ix-steps button[aria-current=step] {
+  background:var(--paper-panel); box-shadow:0 1px 5px #0002;
+}
+.ix-save-label { display:inline-flex; align-items:center; gap:6px; }
+.ix-save-label::before {content:""; width:8px; height:8px; flex:none; border-radius:50%; background:#229a70;}
+.ix-save-label[data-state=pending]::before {background:#dd9322}
+.ix-save-label[data-state=error]::before {background:#db5648}
+.ix-guided > aside .ix-readiness {
+  background:none; border:0; padding:0; gap:5px; font-size:13px;
+}
+.ix-guided > aside .ix-readiness progress { accent-color:var(--editor-accent); }
+.ix-guided > aside .ix-guide {gap:8px; margin:14px 0;}
+.ix-guided > aside .ix-section {min-width:0; padding-bottom:15px;}
+.ix-section-label, .ix-section nav, .ix-entry-actions, .ix-entry label > span {
+ display:flex; justify-content:space-between; align-items:center; gap:6px;
+}
+.ix-section-label {font-size:13px; margin-bottom:7px; color:var(--muted-ink);}
+.ix-guided > aside .ix-section nav {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;}
+.ix-guided > aside .ix-section button {
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+ font:600 13px system-ui;cursor:pointer;background:var(--faint);border:0;border-radius:11px;
+}
+.ix-guided > aside .ix-section button:disabled {opacity:.38;cursor:default;}
+.ix-guided > aside .ix-section nav select {min-width:0;font-weight:650;font-size:16px;margin:0;height:44px;padding:6px 9px;}
+.ix-guided > aside .ix-entry {
+ margin-top:12px;padding:13px 12px 3px;border:1px solid var(--line);
+ background:var(--paper-panel);border-radius:16px;
+}
+.ix-guided > aside .ix-entry:focus-within { border-color:var(--editor-accent);box-shadow:0 0 0 3px var(--editor-wash); }
+.ix-guided > aside .ix-entry label {display:grid;grid-template-columns:minmax(0,1fr); gap:8px; margin:0;font-size:14px;}
+.ix-guided > aside .ix-entry textarea {resize:vertical;margin:0;font-size:16px;min-height:68px;max-height:240px;field-sizing:content;background:var(--faint);border:1px solid transparent;}
+.ix-guided > aside .ix-entry textarea:focus {outline:2px solid var(--editor-accent);background:var(--paper-panel);}
+.ix-guided > aside .ix-entry textarea[aria-invalid=true] {border-color:#d65c45;}
+.ix-guided > aside .ix-entry small {font:500 12px system-ui; color:var(--muted-ink);flex:none;}
+.ix-guided > aside .ix-entry-actions {flex-wrap:wrap;gap:2px;}
+.ix-guided > aside .ix-entry-actions small {margin-right:auto;font-variant-numeric:tabular-nums;}
+.ix-guided > aside .ix-entry-actions button {background:transparent;padding:0 5px;}
+.ix-guided > aside .ix-section .ix-follow {width:100%;padding:10px;margin-top:14px;background:var(--editor-wash);}
+.ix-guided > aside .ix-section button:enabled:hover {background:var(--editor-wash);}
+.ix-guided > aside .ix-section button svg {flex:none;}
+.ix-guided > aside .ix-top > div:first-child {flex-wrap:wrap;}
+.ix-guided > aside .ix-changes {margin:6px 0 16px;border-block:1px solid var(--line);}
+.ix-guided > aside .ix-changes summary {cursor:pointer;font:600 14px/1.5 system-ui;padding:14px 0;}
+.ix-guided > aside .ix-changes button {
+  display:grid; width:100%; gap:7px; border:0; padding:14px; background:var(--faint);
+  font:400 14px/1.45 system-ui; text-align:left; border-radius:12px; margin-bottom:10px;
+  cursor:pointer; white-space:pre-wrap; overflow-wrap:anywhere;
+}
+.ix-guided > aside .ix-changes button span:first-of-type {color:var(--muted-ink);}
+.ix-guided > aside .ix-error { padding:10px; border:1px solid #db5648; border-radius:12px; }
+.ix-guided > aside .ix-error button {padding:8px; background:var(--faint);min-height:44px;border:1px solid var(--line);border-radius:10px;cursor:pointer;}
+.ix-workroom.ix-guided > aside .ix-section .ix-entry textarea {background:var(--faint);}
+.ix-workroom.ix-guided > aside .ix-section .ix-entry textarea:focus {background:var(--paper-panel);}

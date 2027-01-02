@@ -32,12 +32,12 @@ export function LayoutFields({
   spec,
   change,
   panel = "all",
-  previewField,
+  contentEditor,
   page = "home",
 }: {
   spec: Package;
   change: (p: Package) => void;
-  previewField?: (index:number)=>void;
+  contentEditor?: ReactNode;
   panel?: "all" | "content" | "design";
   page?: string;
 }) {
@@ -194,7 +194,7 @@ export function LayoutFields({
         )}
       {panel === "all" && <h3>Page content</h3>}
       {panel !== "design" &&
-        groups.map(({name, items}, g) => (
+        (contentEditor ?? groups.map(({name, items}, g) => (
           <details
             key={items[0].i}
             open={g === 0 || undefined}
@@ -204,7 +204,7 @@ export function LayoutFields({
               {name} <span className="bm-count">{items.length}</span>
             </summary>
             {items.map(({ field, i }) => (
-              <div key={i} className="bm-field-row"><label className="bm-copy-field">
+              <label key={i} className="bm-copy-field">
                 <span>{fieldName(field, i)}
                 {field.required && <small>{field.text?.trim() ? "Required" : "Required · Add text"}</small>}</span>
                 <textarea
@@ -221,14 +221,9 @@ export function LayoutFields({
                   }}
                 />
               </label>
-              {previewField && <div className="ix-field-tools">
-                <small>{field.text?.length ?? 0} / 1600</small>
-                <button type="button" onClick={()=>previewField(i)} aria-label={"Preview section for "+fieldName(field,i)}>View in preview →</button>
-              </div>}
-              </div>
             ))}
           </details>
-        ))}
+        )))}
     </div>
   );
 }
