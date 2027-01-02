@@ -44,7 +44,7 @@ export default async function TemplatesPage({
   const feature = ["responses", "catalogue", "profile"].includes(params.feature ?? "") ? params.feature : undefined;
   const draftName = typeof params.draftName === "string" ? params.draftName.trim().slice(0, 80) || undefined : undefined;
   const requestedDraftTemplate = typeof params.draftTemplate === "string" ? params.draftTemplate : "";
-  const draftTemplate = publishedPackages.some((item) => item.manifest.id === requestedDraftTemplate)
+  const draftTemplate = publishedPackages.some((item) => item.manifest.id === requestedDraftTemplate) || /^studio_[a-f0-9-]{36}$/.test(requestedDraftTemplate)
     ? requestedDraftTemplate
     : "";
   const galleryState = new URLSearchParams();
