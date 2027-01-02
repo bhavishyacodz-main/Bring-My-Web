@@ -60,16 +60,19 @@ export default function TemplatePreviewFrame({
     if(!expanded)return;
     const body=window.document.body;
     const previous=body.style.overflow;
+    const previouslyFocused = window.document.activeElement instanceof HTMLElement ? window.document.activeElement : null;
     const escape=(e:KeyboardEvent)=>{if(e.key==="Escape")expand(false)};
     body.style.overflow="hidden";
+    expandedFrame.current?.focus();
     window.addEventListener("keydown",escape);
-    return ()=>{body.style.overflow=previous;window.removeEventListener("keydown",escape)};
+    return ()=>{body.style.overflow=previous;window.removeEventListener("keydown",escape);previouslyFocused?.focus()};
   },[expanded]);
   const [mode, setMode] = useState<TemplatePreviewViewport | "auto">("auto");
   const [available, setAvailable] = useState(0);
   const [retryKey, setRetryKey] = useState(0);
   const [visible, setVisible] = useState(!compact);
   const viewport = useRef<HTMLDivElement>(null);
+  const expandedFrame = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const target = viewport.current;
@@ -105,6 +108,8 @@ export default function TemplatePreviewFrame({
   const zoom = width && available ? Math.min(1, available / width) : 1;
   return (
     <section
+      ref={expandedFrame}
+      tabIndex={expanded ? -1 : undefined}
       className={
         compact
           ? "customer-template-preview customer-template-preview--compact"
