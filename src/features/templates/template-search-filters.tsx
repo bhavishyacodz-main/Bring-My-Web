@@ -8,6 +8,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 export function TemplateSearchFilters({
   query,
   category,
+  feature,
+  features,
   draftName,
   draftTemplate,
   categories, counts,
@@ -15,6 +17,8 @@ export function TemplateSearchFilters({
 }: {
   query: string;
   category?: string;
+  feature?: string;
+  features: readonly { value: string; label: string }[];
   draftName?: string;
   draftTemplate?: string;
   counts?:Record<string,number>;
@@ -82,6 +86,17 @@ export function TemplateSearchFilters({
     if (next === current) { setUpdating(false); return; }
     setUpdating(true);
     router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
+  }
+
+  function updateFeature(nextFeature: string) {
+    const params = new URLSearchParams(current);
+    if (nextFeature) params.set("feature", nextFeature);
+    else params.delete("feature");
+    const next = params.toString();
+    if (next !== current) {
+      setUpdating(true);
+      router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
+    }
   }
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
@@ -171,6 +186,13 @@ export function TemplateSearchFilters({
           ) : null}
         </div>
       </div>
+      {features.length ? <label className="customer-catalogue-feature-filter">
+        <span>Feature</span>
+        <select name="feature" value={feature ?? ""} onChange={(event) => updateFeature(event.target.value)}>
+          <option value="">Any feature</option>
+          {features.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+        </select>
+      </label> : null}
       <label>
         <span>Category</span>
         <select name="category" value={category ?? ""} onChange={(event) => updateCategory(event.target.value)}>
@@ -183,7 +205,7 @@ export function TemplateSearchFilters({
       <button className="primary-button" type="submit">Search</button>
       <span className="customer-catalogue-search-status" role="status" aria-live="polite">{updating ? "Updating results…" : " "}</span>
       <span className="customer-catalogue-search-hint">Search updates as you type</span>
-      {(query || category || search.trim()) ? <Link className="secondary-button" href={clearHref} onClick={() => {
+      {(query || category || feature || search.trim()) ? <Link className="secondary-button" href={clearHref} onClick={() => {
         typingRef.current = false;
         searchRef.current = "";
         setSearch("");
