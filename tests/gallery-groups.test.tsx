@@ -39,9 +39,9 @@ vi.mock("@/server/templates/studio", () => ({
       .filter((t) => !id || id === t.id),
 }));
 vi.mock("@/features/designs/related", () => ({ Related: () => null }));
-async function browse(category: string, q = "") {
+async function browse(category: string, q = "", feature?: string) {
   return renderToStaticMarkup(
-    await Gallery({ searchParams: Promise.resolve({ category, q }) }),
+    await Gallery({ searchParams: Promise.resolve({ category, q, feature }) }),
   );
 }
 it("filters uploaded and built-in designs by group", async () => {
@@ -60,6 +60,11 @@ it("filters uploaded and built-in designs by group", async () => {
   expect(shops).toContain("ClassLink</h2>");
   expect(shops).toContain("Photography Enquiry</h2>");
   expect(shops).not.toContain("Anniversary Letter</h2>");
+});
+it("filters by real response metadata without advertising unsupported features", async () => {
+  const responseTemplates = await browse("personal", "", "responses");
+  expect(responseTemplates).toContain("Digital Invitation</h2>");
+  expect(responseTemplates).not.toContain("Birthday Surprise</h2>");
 });
 it("keeps search and category on the detail round trip", async () => {
   const gallery = await browse("services", "photography");
