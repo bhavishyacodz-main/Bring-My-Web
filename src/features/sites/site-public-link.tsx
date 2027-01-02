@@ -9,13 +9,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 type Availability = "idle" | "checking" | "live" | "offline" | "unavailable";
 
 export function SitePublicLink({
-  siteId, siteName, publicSlug, publicOrigin, publishedVersion,
+  siteId, siteName, publicSlug, publicOrigin, publishedVersion, showVisitLink = true,
 }: {
   siteId: string;
   siteName: string;
   publicSlug?: string;
   publicOrigin: string;
   publishedVersion?: number | null;
+  showVisitLink?: boolean;
 }) {
   const [feedback, setFeedback] = useState("");
   const [checkResult, setCheckResult] = useState<{ path: string; version: number | null | undefined; availability: Availability; verifiedAt: string | null } | null>(null);
@@ -126,7 +127,7 @@ export function SitePublicLink({
   return (
     <section ref={sectionRef} className="workspace-site-public-link" aria-label="Public website link">
       <span className="workspace-site-live-note" role="status" data-site-id={siteId}>{availabilityLabel}</span>
-      {canonicalUrl && currentAvailability !== "live" ? <button className="sites-secondary-button" type="button" onClick={() => { setShouldCheck(true); setCheckResult(null); setRetryKey(value => value + 1); }} disabled={currentAvailability === "checking"}>{currentAvailability === "idle" ? "Check availability" : currentAvailability === "checking" ? "Checking…" : "Retry check"}</button> : currentAvailability === "live" ? <a className="sites-secondary-button" href={canonicalUrl ?? undefined} target="_blank" rel="noopener noreferrer">View website</a> : null}
+      {canonicalUrl && currentAvailability !== "live" ? <button className="sites-secondary-button" type="button" onClick={() => { setShouldCheck(true); setCheckResult(null); setRetryKey(value => value + 1); }} disabled={currentAvailability === "checking"}>{currentAvailability === "idle" ? "Check availability" : currentAvailability === "checking" ? "Checking…" : "Retry check"}</button> : currentAvailability === "live" && showVisitLink ? <a className="sites-secondary-button" href={canonicalUrl ?? undefined} target="_blank" rel="noopener noreferrer">View website</a> : null}
       {canonicalUrl ? <code className="workspace-site-public-url" aria-label="Full public website address">{canonicalUrl}</code> : null}
       {currentAvailability !== "live" && canonicalUrl ? <span className="workspace-site-live-note">The website link is not confirmed live yet.</span> : null}
       {!canonicalUrl ? <span>Website address unavailable</span> : null}
