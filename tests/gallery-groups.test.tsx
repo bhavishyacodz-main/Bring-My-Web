@@ -46,6 +46,10 @@ async function browse(category: string, q = "") {
 }
 it("filters uploaded and built-in designs by group", async () => {
   const page = await browse("personal");
+  expect(page).toContain("What will you");
+  expect(page).toContain("Search templates");
+  expect(page).toContain("Feature");
+  expect(page).toContain("Any feature");
   expect(page).toContain("Anniversary Letter</h2>");
   expect(page).toContain("Birthday Surprise</h2>");
   expect(page).not.toContain("Event Feedback</h2>");
