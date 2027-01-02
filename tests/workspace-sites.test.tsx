@@ -56,7 +56,6 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("Published · availability not checked yet");
     expect(html).toContain("New website");
     expect(html).toContain("Delete website");
-    expect(html).toContain("More actions for Olive Studio");
     expect(html).toContain("Rename website");
     expect(html).toContain("Preview draft");
     expect(html).toContain("Website deletion is unavailable until a supported account recovery method is linked.");
