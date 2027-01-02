@@ -34,13 +34,14 @@ export const metadata: Metadata = {
 export default async function TemplatesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; draftName?: string; draftTemplate?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; feature?: string; draftName?: string; draftTemplate?: string }>;
 }) {
   const params = await searchParams;
   const publishedPackages = launchTemplates();
   const requested = params.category;
   const category = typeof requested==="string"&&(Object.hasOwn(groups,requested)||isTopic(requested))?requested:undefined;
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
+  const feature = ["responses", "catalogue", "profile"].includes(params.feature ?? "") ? params.feature : undefined;
   const draftName = typeof params.draftName === "string" ? params.draftName.trim().slice(0, 80) || undefined : undefined;
   const requestedDraftTemplate = typeof params.draftTemplate === "string" ? params.draftTemplate : "";
   const draftTemplate = publishedPackages.some((item) => item.manifest.id === requestedDraftTemplate)
@@ -49,6 +50,7 @@ export default async function TemplatesPage({
   const galleryState = new URLSearchParams();
   if (query) galleryState.set("q", query);
   if (category) galleryState.set("category", category);
+  if (feature) galleryState.set("feature", feature);
   if (draftName) galleryState.set("draftName", draftName);
   if (draftTemplate) galleryState.set("draftTemplate", draftTemplate);
   const galleryQuery = galleryState.toString();
@@ -67,6 +69,11 @@ export default async function TemplatesPage({
   const listings=await designs().catch(()=>null);
   const all=listCustomerTemplates()
   const available=[...all.map(t=>topicFor(t.slug)),...(listings??[]).map(({package:p})=>topicFor(p.base,p.topic,!!p.menu))];
+  const featureOptions = [
+    ...(all.some(t => Boolean(designFor(t.slug)?.inbox)) || (listings ?? []).some(t => Boolean(t.package.forms)) ? [{ value: "responses", label: "Collect responses" }] : []),
+    ...(all.some(t => designFor(t.slug)?.slug === "product-catalogue") || (listings ?? []).some(t => Boolean(t.package.menu)) ? [{ value: "catalogue", label: "Product catalogue" }] : []),
+    ...(all.some(t => ["interactive-resume", "marriage-biodata"].includes(designFor(t.slug)?.slug ?? "")) || (listings ?? []).some(t => Boolean(t.package.profile)) ? [{ value: "profile", label: "Profile & portfolio" }] : []),
+  ];
   const categories=Object.keys(topics).filter(t=>available.some(a=>a===t)||category===t);
   const imported=(listings??[]).filter(({package:p})=>{
     const t=topicFor(p.base,p.topic,!!p.menu)
@@ -74,7 +81,7 @@ export default async function TemplatesPage({
   });
   const templates=all.filter(p=>{
     const t=topicFor(p.slug)
-    return matchesTopic(t,category)&&searchDesign(t,query,[p.name,p.description,p.slug,...p.tags,...p.useCases])
+    return matchesTopic(t,category)&&(!feature||(feature==="responses"?Boolean(designFor(p.slug)?.inbox):feature==="catalogue"?designFor(p.slug)?.slug==="product-catalogue":["interactive-resume","marriage-biodata"].includes(designFor(p.slug)?.slug??"")))&&searchDesign(t,query,[p.name,p.description,p.slug,...p.tags,...p.useCases])
   });
   const detailHref=(id:string)=>"/templates/design/"+id+"?"+new URLSearchParams({returnTo:galleryReturnTo,...(draftName?{draftName}:{}),...(draftTemplate?{draftTemplate}:{})});
   return (
@@ -91,6 +98,8 @@ export default async function TemplatesPage({
       {available.length > 0 || query || category ? <TemplateSearchFilters
         query={query}
         category={category}
+        feature={feature}
+        features={featureOptions}
         draftName={draftName}
         draftTemplate={draftTemplate}
         categories={categories} counts={Object.fromEntries(["",...Object.keys(groups)].map(k=>[k,available.filter(t=>matchesTopic(t,k)).length]))}
