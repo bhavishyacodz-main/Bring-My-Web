@@ -453,3 +453,14 @@
 @media (prefers-reduced-motion: reduce) {
   .login-page *, .login-page *::before, .login-page *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+:root[data-theme] .login-page.bmw-ui .auth-panel { box-shadow:0 16px 50px #16092d12; padding:clamp(20px,4vw,38px); }
+:root[data-theme] .login-page.bmw-ui .auth-panel .login-google-button {
+  background:#27203f; color:white; border:1px solid #463966; border-radius:12px;
+  min-height:54px; box-shadow:0 3px 0 #100921; font:650 16px/1.35 system-ui,sans-serif;
+}
+:root[data-theme=dark] .login-page.bmw-ui .auth-panel .login-google-button { color:#201a35; background:#f8f6ff; }
+.login-page.bmw-ui .login-google-button .login-google-mark { background:white; border-radius:8px; min-width:28px; min-height:28px; display:grid; place-items:center; }
+:root[data-theme] .login-page.bmw-ui .auth-panel .login-google-button:hover:enabled { background:#5035ca; color:white; }
+.login-page.bmw-ui .login-email-details > summary { min-height:46px; padding-block:12px; font-weight:650; cursor:pointer; }
+.login-page.bmw-ui .auth-layout .back-link,.login-page.bmw-ui .login-legal a { display:inline-flex; align-items:center; min-height:44px; font-weight:650; }

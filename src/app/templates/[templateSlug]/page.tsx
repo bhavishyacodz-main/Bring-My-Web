@@ -124,7 +124,7 @@ export default async function CustomerTemplatePreviewPage({
         ) : <p role="status" className="customer-catalogue-note">We couldn’t confirm that this version is available for editing. <Link href={returnTo}>Retry in the gallery</Link></p>}
         </div>
       </header>
-      <TemplatePreviewFrame templateId={template.manifest.id} document={template.defaultDocument} />
+      <TemplatePreviewFrame templateId={template.manifest.id} document={template.defaultDocument} startExpanded={!query.draftTemplate} />
       <section className="customer-template-create" aria-labelledby="create-site-title">
         <h2 id="create-site-title">Publishing your website</h2>
         <p>Start with a private, editable website draft. {template.manifest.id === "tpl_gym_membership_manager_v1" ? "Gym Manager access starts at " : "Publishing is optional and starts at "}{startingPlan ? "₹" + startingPlan.priceInr.toLocaleString("en-IN") + " for " + startingPlanDuration : plansUnavailable ? "unavailable while publishing plans are being checked" : "not currently available"}.</p>

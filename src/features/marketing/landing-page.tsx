@@ -101,7 +101,7 @@ export function LandingPage() {
               aria-label={"Switch to " + (theme === "light" ? "dark" : "light") + " mode"} aria-pressed={theme === "dark"}>
               <span aria-hidden="true">{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}</span><span>{theme === "light" ? "Dark" : "Light"}</span>
             </button>
-            <Link className="lp2-signin" href="/login">Sign in</Link>
+            <Link className="lp2-signin" href="/login">Sign in <ArrowUpRight size={16} aria-hidden="true" /></Link>
             <button className="lp2-menu-toggle" type="button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-controls="lp2-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
               <span /><span /><span />
@@ -129,7 +129,7 @@ export function LandingPage() {
               <div className="lp3-browser-bar"><span aria-hidden="true">● ● ●</span><strong>{featuredDesign?.name ?? selectedPreview.tab}</strong><span>Preview</span></div>
               <div className="lp3-render" key={selectedPreview.id}>
                 {featuredDesign ? <TemplatePreviewFrame templateId={featuredDesign.id} document={documentFor(featuredDesign, true)} compact /> : <div className="lp3-fallback">{selectedPreview.title}</div>}
-                <Link className="lp3-design-link" href={"/templates?category=" + selectedPreview.category} aria-label={"Find designs for " + selectedPreview.tab}>Explore design <ArrowUpRight size={16} aria-hidden="true"/></Link>
+                <Link className="lp3-design-link" href={"/templates?category=" + selectedPreview.category}>Explore {selectedPreview.tab.toLowerCase()} designs <ArrowUpRight size={16} aria-hidden="true"/></Link>
               </div>
             </div>
           </div>
@@ -143,7 +143,6 @@ export function LandingPage() {
                 </button>
               ))}
             </div>
-            <Link className="lp2-preview-link" href={"/templates?category=" + selectedPreview.category}>Explore this kind <span aria-hidden="true">→</span></Link>
           </div>
         </div>
       </section>

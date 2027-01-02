@@ -75,7 +75,7 @@ export default async function DesignDetail({
         <h2>Live preview</h2>
         <span>Try the layout on different screens. Preview actions won’t send orders or enquiries.</span>
       </div>
-      <TemplatePreviewFrame templateId={base.id} document={seed(p)} />
+      <TemplatePreviewFrame templateId={base.id} document={seed(p)} startExpanded={!detailParams.draftTemplate} />
       <section className="bm-feature-list">
         <h2>What you can customize</h2>
         <ul>{features.map((feature,i)=>

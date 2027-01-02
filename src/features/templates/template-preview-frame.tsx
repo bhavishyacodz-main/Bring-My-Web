@@ -50,12 +50,14 @@ export default function TemplatePreviewFrame({
   templateId,
   document,
   compact = false,
+  startExpanded = false,
 }: {
   templateId: string;
   document: SiteDocument;
   compact?: boolean;
+  startExpanded?: boolean;
 }) {
-  const [expanded,expand]=useState(false);
+  const [expanded, expand] = useState(startExpanded && !compact);
   useEffect(()=>{
     if(!expanded)return;
     const body=window.document.body;
@@ -63,9 +65,25 @@ export default function TemplatePreviewFrame({
     const previouslyFocused = window.document.activeElement instanceof HTMLElement ? window.document.activeElement : null;
     const escape=(e:KeyboardEvent)=>{if(e.key==="Escape")expand(false)};
     body.style.overflow="hidden";
-    expandedFrame.current?.focus();
+    const frame = expandedFrame.current;
+    const suspended: HTMLElement[] = [];
+    for (let node = frame; node && node !== body; node = node.parentElement) {
+      for (const sibling of Array.from(node.parentElement?.children ?? [])) {
+        if (sibling !== node && sibling instanceof HTMLElement && !sibling.inert &&
+            !sibling.matches("script, style, link, next-route-announcer")) {
+          sibling.inert = true;
+          suspended.push(sibling);
+        }
+      }
+    }
+    frame?.querySelector("button")?.focus({ preventScroll: true });
     window.addEventListener("keydown",escape);
-    return ()=>{body.style.overflow=previous;window.removeEventListener("keydown",escape);previouslyFocused?.focus()};
+    return () => {
+      suspended.forEach((element) => { element.inert = false; });
+      body.style.overflow = previous;
+      window.removeEventListener("keydown", escape);
+      if (previouslyFocused && previouslyFocused !== body) previouslyFocused.focus({ preventScroll: true });
+    };
   },[expanded]);
   const [mode, setMode] = useState<TemplatePreviewViewport | "auto">("auto");
   const [available, setAvailable] = useState(0);
@@ -121,7 +139,8 @@ export default function TemplatePreviewFrame({
     >
       {!compact && (
         <div className="customer-template-preview-toolbar">
-          <button type="button" aria-pressed={expanded} onClick={()=>expand(v=>!v)}>{expanded?"Close preview ×":"Expand preview ↗"}</button>
+          <button type="button" aria-pressed={expanded} onClick={()=>expand(v=>!v)}>{expanded ? "← View details" : "Full screen ↗"}</button>
+          {expanded && <strong className="bm-preview-name">{document.site.title}</strong>}
           <div role="group" aria-label="Preview device">
             {(["auto", "desktop", "tablet", "mobile"] as const).map((item) => (
               <button
