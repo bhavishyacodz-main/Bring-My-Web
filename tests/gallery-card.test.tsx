@@ -19,7 +19,8 @@ describe("template marketplace", () => {
     expect(html.indexOf("</a>")).toBeLessThan(html.indexOf('aria-label="Preview Picnic"'));
     expect(html).toContain('href="/templates/picnic?q=menu"');
     expect(html).toContain('aria-label="Copy template link for Picnic"');
-    expect(html).toContain('aria-label="Quick edit Picnic"');
+    expect(html).not.toContain("<details");
+    expect(html).toContain('<div class="market-actions"><button>Edit free</button></div>');
     expect(html).toContain("From ₹29");
     expect(html).toContain("3 days");
   });

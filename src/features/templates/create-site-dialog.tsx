@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import CreateSiteForm from "./create-site-form";
 
 export default function CreateSiteDialog({
@@ -9,12 +9,34 @@ export default function CreateSiteDialog({
   accountScope,
   nextPath,
   initialName,
+  children,
 }: {
   templateId: string;
   templateName: string;
   accountScope: string;
   nextPath: string;
   initialName?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <SiteActionDialog templateName={templateName} action="Edit for free" heading="Name your site">
+      <CreateSiteForm
+        templateId={templateId}
+        templateName={templateName}
+        accountScope={accountScope}
+        nextPath={nextPath}
+        initialName={initialName}
+      />
+      {children}
+    </SiteActionDialog>
+  );
+}
+
+export function SiteActionDialog({ templateName, action, heading, children }: {
+  templateName: string;
+  action: string;
+  heading: string;
+  children: ReactNode;
 }) {
   const titleId = useId();
   const [open, setOpen] = useState(false);
@@ -30,7 +52,7 @@ export default function CreateSiteDialog({
 
   return (
     <>
-      <button ref={triggerRef} className="primary-button" type="button" aria-haspopup="dialog" aria-label={"Edit for free — " + templateName} onClick={() => setOpen(true)}>Edit for free</button>
+      <button ref={triggerRef} className="primary-button" type="button" aria-haspopup="dialog" aria-label={action + " — " + templateName} onClick={() => setOpen(true)}>{action}</button>
       <dialog
         ref={dialogRef}
         className="customer-create-dialog"
@@ -44,17 +66,11 @@ export default function CreateSiteDialog({
           <div>
             <p className="template-dev-meta">Selected template</p>
             <p className="customer-create-template-name">{templateName}</p>
-            <h2 id={titleId}>Name your site</h2>
+            <h2 id={titleId}>{heading}</h2>
           </div>
-          <button className="secondary-button" type="button" onClick={() => setOpen(false)} aria-label="Close create website dialog">×</button>
+          <button className="secondary-button" type="button" onClick={() => setOpen(false)} aria-label="Close dialog">×</button>
         </div>
-        <CreateSiteForm
-          templateId={templateId}
-          templateName={templateName}
-          accountScope={accountScope}
-          nextPath={nextPath}
-          initialName={initialName}
-        />
+        {children}
       </dialog>
     </>
   );

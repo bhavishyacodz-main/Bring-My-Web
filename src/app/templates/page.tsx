@@ -16,7 +16,7 @@ import { GalleryCard } from "./gallery-card";
 import {groups,topics,isTopic,topicFor,searchDesign,matchesTopic} from "@/features/designs/categories";
 import { formatPlanDuration } from "@/features/billing/format-plan-duration";
 import { getTemplateTrialStatus } from "@/features/templates/template-trial-status";
-import CreateSiteDialog from "@/features/templates/create-site-dialog";
+import CreateSiteDialog, { SiteActionDialog } from "@/features/templates/create-site-dialog";
 
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
@@ -105,6 +105,11 @@ export default async function TemplatesPage({
         suggestions={[...new Set([...all.map(t=>t.name),...(listings??[]).map(t=>t.package.name),...all.flatMap(t=>t.useCases)])].slice(0, 16)}
       /> : null}
 
+      {sites === null && (
+        <p role="alert" className="customer-catalogue-note">
+          We couldn&apos;t check your existing websites. Refresh website status before creating another draft.
+        </p>
+      )}
       {templateVersions === null ? (
         <section className="customer-catalogue-empty" role="alert">
           <p>We couldn&apos;t check which templates are ready to use. You can still preview designs.</p>
@@ -126,7 +131,7 @@ export default async function TemplatesPage({
       </div>
       {templates.length || imported.length ? (
         <ul className="market-grid">
-          {imported.map(({id,package:p,price_overrides,author_name,custom_durations,gallery_badge})=>{
+          {imported.map(({id,package:p,price_overrides,custom_durations})=>{
             const base=designFor(p.base)!;
             const pkg=publishedPackages.find(t=>t.manifest.id===base.id);
             const prior=!base.multiple&&sites?.find(site=>site.templateId===base.id);
@@ -136,12 +141,18 @@ export default async function TemplatesPage({
               topic={topicFor(p.base,p.topic,!!p.menu)} price={first?.priceInr}
               duration={first && formatPlanDuration(first.durationDays)}
               traits={[p.menu ? "WhatsApp cart" : "", p.forms?.length ? "Forms" : "", p.profile ? "Profile" : ""]}
-              cover={<TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/>}
-              resume={draftTemplate==="studio_"+id}>
-              <p>{p.description}</p>
-              {author_name && <small>By {author_name}</small>}
-              {gallery_badge && <strong>{gallery_badge}</strong>}
-              {sites===null?<Link href={galleryReturnTo}>Refresh website status</Link>:prior?<><p>This design shares the one-site limit with {base.name}. Your existing site is unchanged.</p><Link className="secondary-button" href={"/dashboard/sites/"+prior.id+"/edit"}>Open existing site</Link></>:pkg&&canCreateTemplate(pkg.manifest,templateVersions)?<CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id} nextPath={galleryReturnTo}/>:<p>Editing temporarily unavailable</p>}
+              cover={<TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/>}>
+              {sites === null ? (
+                <Link href={galleryReturnTo}>Refresh website status</Link>
+              ) : prior ? (
+                <SiteActionDialog templateName={p.name} action="My site" heading="Existing website">
+                  <p>This design shares the one-site limit with {base.name}. Your existing site is unchanged.</p>
+                  <Link className="secondary-button" href={"/dashboard/sites/"+prior.id+"/edit"}>Open existing site</Link>
+                </SiteActionDialog>
+              ) : pkg && canCreateTemplate(pkg.manifest, templateVersions) ? (
+                <CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id}
+                  nextPath={galleryReturnTo} initialName={draftTemplate === "studio_"+id ? draftName : undefined} />
+              ) : <span role="status">Editing unavailable</span>}
             </GalleryCard>
           })}
           {templates.map((template) => {
@@ -171,6 +182,13 @@ export default async function TemplatesPage({
             const paidActive = existingSites.some((site) => site.publishingEntitlementSource === "payment");
             const complimentaryActive = existingSites.some((site) => site.publishingEntitlementSource?.startsWith("complimentary") === true);
             const trialStateLabel = designFor(template.id)?.trial === false ? "Free private preview · Paid publishing only" : paidActive ? "Paid plan active" : complimentaryActive ? "Free publishing access active" : trialStatus === "active" ? "Free trial active" : trialStatus === "expired" ? "24-hour trial expired" : trialStatus === "used" ? (templateTrials.length > 0 || firstPublication?.entitlement_source === "trial" ? "Trial already used" : "Trial unavailable after first publication") : trialStatus === "eligible" ? "24-hour trial may be available on first publication" : "Trial availability temporarily unavailable";
+            const publishingInfo = (
+              <div className="market-publishing-info">
+                <p className="customer-template-trial-state" aria-live="polite">{existingSites.length ? existingSites.length + (existingSites.length === 1 ? " website already created" : " websites already created") + " · " : ""}{trialStateLabel}</p>
+                {designFor(template.id)?.trial !== false && sites !== null && trialStatus === "unavailable" ? <p className="customer-catalogue-note"><Link href={galleryReturnTo}>Refresh trial eligibility</Link></p> : null}
+                <p className="customer-catalogue-note">One-time purchase · no automatic renewal.</p>
+              </div>
+            );
             const first = plans.filter(plan => plan.templateId === template.id).sort((a,b) => a.priceInr-b.priceInr)[0];
             const detail = "/templates/"+template.slug+"?"+new URLSearchParams({
               returnTo: galleryReturnTo,
@@ -180,15 +198,12 @@ export default async function TemplatesPage({
             return (
               <GalleryCard key={template.id} name={template.name} href={detail} sharePath={"/templates/"+template.slug}
                 price={first?.priceInr} duration={first && formatPlanDuration(first.durationDays)}
-                topic={topicFor(template.slug)} traits={[designFor(template.id)?.inbox ? "Response inbox" : "", existingSites.length ? "In My Sites" : ""]}
-                cover={<TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />}
-                resume={draftTemplate===template.id}>
-                  <p>{template.description}</p>
-                  <small>{template.useCases[0]}</small>
-                  <div className="catalogue-edit-actions">
-                  {sites === null ? (
-                    <div role="alert" className="customer-catalogue-note"><p>We couldn&apos;t check your existing websites. Refresh before creating another website.</p><Link className="secondary-button" href={galleryReturnTo}>Refresh website status</Link></div>
-                  ) : existingSites.length && !designFor(template.id)?.multiple ? (
+                topic={topicFor(template.slug)} traits={[designFor(template.id)?.inbox ? "Response inbox" : template.useCases[0] ?? "", existingSites.length ? "In My Sites" : ""]}
+                cover={<TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />}>
+                {sites === null ? (
+                  <Link href={galleryReturnTo}>Refresh website status</Link>
+                ) : existingSites.length && !designFor(template.id)?.multiple ? (
+                  <SiteActionDialog templateName={template.name} action={existingSites.length === 1 ? "My site" : "My sites"} heading="Your websites">
                     <div className="customer-template-existing-sites" aria-label="Existing websites using this template" style={{ display: "grid", gap: 10, marginTop: 12 }}>
                       {existingSites.map((site) => <div className="customer-template-existing-site" key={site.id}>
                         <div className="customer-template-existing-site-copy" style={{ display: "grid", gap: 4 }}><strong>{site.name}</strong><span>{getTemplateGallerySiteLifecycleLabel(site)}</span></div>
@@ -200,14 +215,14 @@ export default async function TemplatesPage({
                         </div>
                       </div>)}
                     </div>
-                  ) : canCreateTemplate(templatePackage.manifest, templateVersions) ? (
-                    <CreateSiteDialog templateId={template.id} templateName={template.name} accountScope={user.id} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
-                  ) : <div role="status" className="customer-catalogue-note"><p>We couldn&apos;t confirm that this version is available for editing. <Link href={galleryReturnTo}>Check again</Link></p></div>}
-
-                  </div>
-                  <p className="customer-template-trial-state" aria-live="polite">{existingSites.length ? existingSites.length + (existingSites.length === 1 ? " website already created" : " websites already created") + " · " : ""}{trialStateLabel}</p>
-                  {designFor(template.id)?.trial !== false && sites !== null && trialStatus === "unavailable" ? <p className="customer-catalogue-note"><Link href={galleryReturnTo}>Refresh trial eligibility</Link></p> : null}
-                  <p className="customer-catalogue-note">One-time purchase · no automatic renewal.</p>
+                    {publishingInfo}
+                  </SiteActionDialog>
+                ) : canCreateTemplate(templatePackage.manifest, templateVersions) ? (
+                  <CreateSiteDialog templateId={template.id} templateName={template.name} accountScope={user.id}
+                    nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined}>
+                    {publishingInfo}
+                  </CreateSiteDialog>
+                ) : <Link href={galleryReturnTo}>Retry availability</Link>}
               </GalleryCard>
             );
           })}

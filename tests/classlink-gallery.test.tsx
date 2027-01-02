@@ -59,7 +59,8 @@ describe("ClassLink gallery actions", () => {
     const html = await renderGallery();
     expect(html).not.toContain("SkillBridge —");
     expect(html).toContain('aria-label="Preview ClassLink"');
-    expect(html).toMatch(/<summary aria-label="Quick edit ClassLink"[^>]*>[\s\S]*?<button[^>]*aria-haspopup="dialog"[^>]*aria-label="Edit for free — ClassLink"/);
+    expect(html).not.toContain("Quick edit");
+    expect(html).toMatch(/<div class="market-actions"><button[^>]*aria-haspopup="dialog"[^>]*aria-label="Edit for free — ClassLink"/);
     expect(html).toMatch(/<dialog[^>]*>[\s\S]*?<button[^>]*type="submit"[^>]*>Create draft<\/button>/);
   });
 
@@ -77,6 +78,7 @@ describe("ClassLink gallery actions", () => {
     ]);
     const html = await renderGallery();
     expect(html).not.toContain("SkillBridge —");
+    expect(html).toContain('aria-label="My site — ClassLink"');
     expect(html).toContain('href="/dashboard/sites/demo/edit"');
     expect(html).toContain('href="/dashboard/enquiries?site=demo"');
     expect(html).not.toContain("Edit for free — ClassLink");
