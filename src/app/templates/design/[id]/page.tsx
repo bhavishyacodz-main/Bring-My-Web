@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 export default async function DesignDetail({
   params,searchParams,
 }: {
-  searchParams:Promise<{returnTo?:string}>;
+  searchParams:Promise<{returnTo?:string;draftName?:string;draftTemplate?:string}>;
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
@@ -42,7 +42,8 @@ export default async function DesignDetail({
     !base.multiple && sites.find((site) => site.templateId === base.id);
   const prices = effectiveListingPlans(plans.filter((plan) => plan.templateId === base.id),row.price_overrides,row.custom_durations);
   const topic=topicFor(p.base,p.topic,!!p.menu)
-  const back=(await searchParams).returnTo;
+  const detailParams=await searchParams;
+  const back=detailParams.returnTo;
   const gallery=typeof back==="string"&&back.startsWith("/templates?")?back:"/templates"
   const pages = packageLayouts(p).map(page => inspectLayout(page.layout));
   const textCount = pages.reduce((sum,page)=>sum+page.fields.length,0);
@@ -103,7 +104,8 @@ export default async function DesignDetail({
             templateId={"studio_" + id}
             templateName={p.name}
             accountScope={user.id}
-            nextPath={path}
+            nextPath={gallery}
+            initialName={detailParams.draftTemplate === "studio_" + id && typeof detailParams.draftName === "string" ? detailParams.draftName.slice(0, 80) : undefined}
           />
         ) : (
           <p>Creation temporarily unavailable</p>
