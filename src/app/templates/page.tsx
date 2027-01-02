@@ -92,7 +92,7 @@ export default async function TemplatesPage({
       <header className="customer-catalogue-heading">
 
         <small className="bm-eyebrow">Template Gallery</small>
-        <h1>{isTopic(category)?topics[category][1]:category?groups[category as keyof typeof groups]:<>What will you <em>create?</em></>}</h1>
+        <h1>What will you <em>create?</em></h1>
         <p>Start with a free draft. Your edits stay private until you publish.</p>
       </header>
       {available.length > 0 || query || category ? <TemplateSearchFilters
