@@ -111,6 +111,8 @@ export default function TemplatePreviewFrame({
           : expanded?"customer-template-preview bm-expanded":"customer-template-preview"
       }
       aria-label={compact ? "Template cover" : "Interactive website preview"}
+      role={expanded ? "dialog" : undefined}
+      aria-modal={expanded ? true : undefined}
     >
       {!compact && (
         <div className="customer-template-preview-toolbar">
