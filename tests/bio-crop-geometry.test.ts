@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { bioFrameRatio, cropGeometry, MAX_CROP_SOURCE_DIMENSION, photoFramePlan } from "@/site-studio/packages/bio-studio/crop-geometry.js";
 
 describe("BioStudio crop geometry", () => {
+  it("keeps crop output constrained to the real target aspect ratio", () => {
+    const portrait = photoFramePlan(1200, 1800, 3 / 4, 1, .5, .5, 0, "fill", 1600);
+    const landscape = photoFramePlan(1800, 1200, 16 / 9, 1, .5, .5, 0, "fill", 1600);
+    expect(portrait.outputWidth / portrait.outputHeight).toBeCloseTo(3 / 4, 3);
+    expect(landscape.outputWidth / landscape.outputHeight).toBeCloseTo(16 / 9, 3);
+  });
   it("bounds source dimensions before canvas geometry is calculated", () => {
     expect(() => cropGeometry(MAX_CROP_SOURCE_DIMENSION + 1, 1, 1)).toThrow(/oversized/i);
     expect(() => cropGeometry(10000, 5000, 1)).toThrow(/oversized/i);
