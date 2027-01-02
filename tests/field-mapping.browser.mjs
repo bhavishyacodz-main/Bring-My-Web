@@ -23,7 +23,7 @@ const bundle = await build({
       import {inspectLayout,setFieldText} from '@/features/designs/layout';
       import {seed,snapshot} from '@/features/designs/package';
       import {fieldManifest} from '@/features/designs/manifest';
-      const html='<section data-bmw-group="Cover"><h1 data-bmw-field="person" data-bmw-required data-bmw-maxlength="32">Meera</h1><p>Hello <span data-bmw-bind="person">Meera</span></p><p>Meera</p></section>';
+      const html='<section data-bmw-group="Cover"><h1 data-bmw-field="person" data-bmw-required data-bmw-maxlength="32">Meera</h1><p>Hello <span data-bmw-bind="person">Meera</span></p><p>Meera</p><img data-bmw-field="logo" alt="Long label for the company logo on the home page"><img data-bmw-field="footer" alt="Footer"></section>';
       window.mapping={fromHTML,adaptHTML,fieldManifest,analyzeHTML,previewDocument};
       function App(){
         const [spec,change]=useState(()=>fromHTML(html));
@@ -59,6 +59,12 @@ try {
   const manifest=JSON.parse(await page.locator("output").innerText());
   assert.equal(manifest.fields[0].defaultValue,"मीरा 🌿");
   assert.equal(manifest.fields[0].targets.length,3);
+  const footer=page.locator(".bm-mapping fieldset select").last();
+  page.once("dialog",dialog=>dialog.accept());
+  await footer.selectOption("logo");
+  assert.equal(JSON.parse(await page.locator("output").innerText()).images[0].targets.length,2);
+  await footer.selectOption("");
+  assert.equal(JSON.parse(await page.locator("output").innerText()).images.length,2);
   for(const width of [320,360,375,390,414,768,1024,1440]){
     await page.setViewportSize({width,height:800});
     for(const mode of ["dark","light"]){
@@ -81,6 +87,23 @@ try {
     return scan.detected.map(([key])=>key);
   });
   for(const key of ["Navigation","Image","Phone","Possible logo"])assert(designs.includes(key));
+  await page.evaluate(()=>{
+    const {analyzeHTML,fromHTML,adaptHTML,fieldManifest}=window.mapping;
+    const raw='<h1>My studio</h1><img data-bmw-bind="logo" alt="Footer"><img data-bmw-field="logo" data-bmw-type="image" alt="Logo" src="https://example.com/logo.png">';
+    for(const spec of [fromHTML(raw),adaptHTML(raw).spec]){
+      const images=fieldManifest(spec.layout).images;
+      if(images.length!==1 || images[0].targets.length!==2 || images[0].id!=="logo")throw Error("Image mapping");
+    }
+    if(analyzeHTML(raw).issues.length)throw Error("Unexpected mapping issue");
+    for(const bad of [raw.replace("logo","absent"),raw.replace("https:","file:"),raw.replace("alt=",'src="https://example.com/other.png" alt='),raw+'<p data-bmw-field="logo">Test</p>']){
+      if(!analyzeHTML(bad).issues.length)throw Error("Expected image warning");
+      for(const convert of [fromHTML,adaptHTML]){
+        let rejected=false;
+        try{convert(bad)}catch{rejected=true}
+        if(!rejected)throw Error("Invalid image accepted");
+      }
+    }
+  });
   const report=await page.evaluate(()=>{
     const raw='<h1 data-bmw-field="who">Riya</h1><p data-bmw-bind="who">Riya</p><script>window.ran=true;addEventListener("bmw:fields-ready",()=>document.body.dataset.person=BMWFields.get("who"))</script>';
     const result=window.mapping.analyzeHTML(raw);

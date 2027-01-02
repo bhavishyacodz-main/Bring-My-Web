@@ -1,8 +1,9 @@
+import { studioMedia, withStudioPhoto } from "@/features/designs/media";
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CustomPage } from "@/features/designs/custom";
 import { inspectLayout, setFieldText, type Block } from "@/features/designs/layout";
-import { configureField, fieldManifest, personalize } from "@/features/designs/manifest";
+import { configurePhoto, configureField, fieldManifest, personalize } from "@/features/designs/manifest";
 import { peaceStory } from "@/features/designs/peace-story";
 import { validatedStudioPackage } from "@/features/designs/validate-draft";
 import { seed, snapshot, missingPackageField } from "@/features/designs/package";
@@ -56,4 +57,36 @@ it("links and unlinks Peace Treaty fields through owner settings without alterin
   setFieldText(split,1,"Kabir");
   expect(split.children?.[5].children?.[1].text).toBe("Anya");
   expect(()=>configureField(linked,"root-0-1",{...settings,mode:"locked"})).toThrow();
+});
+
+const gallery: Block = {tag:"section",children:[
+  {tag:"h1",text:"Portfolio"},
+  {tag:"photo",slot:"logo",label:"Logo",defaultImageUrl:"https://example.com/logo.jpg"},
+  {tag:"photo",slot:"footer",label:"Footer"},
+]};
+it("round trips shared photos without sharing uploads across documents",()=>{
+  const linked=configurePhoto(gallery,"root-2","logo",[]);
+  expect(fieldManifest(linked).images[0].targets).toEqual(["root-1","root-2"]);
+  const spec=validatedStudioPackage({...structuredClone(peaceStory),layout:linked});
+  const original=seed(spec);
+  const first=withStudioPhoto(original,"logo","customer-a");
+  const second=withStudioPhoto(original,"logo","customer-b");
+  function render(doc: typeof original){
+    const restored=JSON.parse(JSON.stringify(doc));
+    return renderToStaticMarkup(<CustomPage spec={snapshot(restored,spec.base)!} photos={studioMedia(restored)} form={null} live/>);
+  }
+  expect(render(first).match(/src="customer-a"/g)).toHaveLength(2);
+  expect(render(second).match(/src="customer-b"/g)).toHaveLength(2);
+  expect(render(first)).not.toContain("customer-b");
+  expect(render(original).match(/logo.jpg/g)).toHaveLength(2);
+  expect(render(withStudioPhoto(first,"logo",""))).toEqual(render(original));
+  const separate=configurePhoto(linked,"root-2","",["photo-1"]);
+  expect(separate.children?.[2]).toMatchObject({slot:"photo-2",defaultImageUrl:"https://example.com/logo.jpg"});
+  expect(inspectLayout(gallery).photos).toHaveLength(2);
+});
+it("rejects orphaned, conflicting and misplaced photo copies",()=>{
+  for(const copy of [{photoRef:"missing"},{photoRef:"logo",slot:"duplicate"},
+    {photoRef:"logo",defaultImageUrl:"https://example.com/b.jpg"},{photoRef:"logo",tag:"div"}]){
+    expect(()=>inspectLayout({...gallery,children:[...gallery.children!,{tag:"photo",...copy}]})).toThrow();
+  }
 });

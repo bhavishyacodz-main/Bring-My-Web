@@ -48,6 +48,10 @@ export function analyzeHTML(source: string) {
     if (/font(-family)?\s*:/i.test(css)) add("Font");
     if (/--[\w-]+\s*:/.test(css)) add("Theme variable");
     if (!el.matches("[data-bmw-field],[data-bmw-bind]")) continue;
+    if (el instanceof HTMLImageElement) {
+      add(el.hasAttribute("data-bmw-bind") ? "Linked image" : "Image field");
+      continue;
+    }
     try {
       if (el.children.length || el.matches("script,style,textarea,template,iframe,noscript,title"))
         throw Error("Map a plain text leaf inside this element.");

@@ -1,3 +1,5 @@
+import { safeDefaultImage } from "./image-map";
+export { safeDefaultImage } from "./image-map";
 import { resolveFields, validateMapping } from "./field-map";
 import { isSafeCustomerUrl } from "../templates/customer-url";
 import {
@@ -27,6 +29,7 @@ export type Block = {
   page?: string;
   whatsappMessage?: string;
   slot?: string;
+  photoRef?: string;
   formId?: string;
   icon?: string;
   defaultImageUrl?: string;
@@ -55,6 +58,7 @@ export const layoutAttributes = [
   "page",
   "whatsappMessage",
   "slot",
+  "photoRef",
   "formId",
   "icon",
   "defaultImageUrl",
@@ -72,14 +76,6 @@ const identifier = /^[a-z][a-z0-9-]{0,39}$/;
 export function anchorTarget(href: string) {
   return href.startsWith("#sec_") ? href.slice(5) : href.slice(1);
 }
-export function safeDefaultImage(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    value.length <= 500 &&
-    /^https:\/\//i.test(value) &&
-    isSafeCustomerUrl(value)
-  );
-}
 export function safeHref(value: unknown): value is string {
   if (
     typeof value !== "string" ||
@@ -96,6 +92,7 @@ export function inspectLayout(root: Block) {
     covers = 0;
   const editable: Block[] = [];
   let coverImage: string | undefined;
+  const photoCopies: Block[] = [];
   const photos: Block[] = [],
     links: Block[] = [];
   const formSlots: Block[] = [];
@@ -224,7 +221,12 @@ export function inspectLayout(root: Block) {
         "Default image must be a public HTTPS URL on a photo or cover slot.",
       );
     if (node.formId !== undefined && (node.tag !== "registration" || typeof node.formId !== "string" || !identifier.test(node.formId))) throw Error("Use a named form ID only on registration slots.");
-    if (node.tag === "photo") {
+    if (node.photoRef !== undefined) {
+      if (node.tag !== "photo" || typeof node.photoRef !== "string" ||
+          !identifier.test(node.photoRef) || node.slot !== undefined || node.defaultImageUrl !== undefined)
+        throw Error("A linked photo must reference one named slot and inherit its image.");
+      photoCopies.push(node);
+    } else if (node.tag === "photo") {
       if (
         typeof node.slot !== "string" ||
         !identifier.test(node.slot) ||
@@ -431,12 +433,14 @@ export function inspectLayout(root: Block) {
     throw Error(
       "Use 1–100 editable text blocks, up to four functional slots and one cover.",
     );
+  for (const copy of photoCopies)
+    if (!slots.has(copy.photoRef!)) throw Error("Missing photo slot " + copy.photoRef + ".");
   if (photos.length > 8 || links.length > 30)
     throw Error("Use up to eight additional photos and 30 links.");
   for (const link of links)
     if (link.href?.startsWith("#") && !anchors.has(anchorTarget(link.href)))
       throw Error("Link target does not exist: " + link.href);
-  return { fields, targets, covers, coverImage, forms, formSlots, colors, photos, links };
+  return { fields, targets, covers, coverImage, forms, formSlots, colors, photos, photoCopies, links };
 }
 export function includesTag(node: Block, tag: string): boolean {
   return (

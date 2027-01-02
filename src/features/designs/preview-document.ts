@@ -77,7 +77,7 @@ Object.defineProperty(window,"BMWFields",{value:Object.freeze({get:id=>values.ge
 addEventListener("DOMContentLoaded",()=>{
  for(const el of document.querySelectorAll("[data-bmw-field]")){
  const id=el.getAttribute("data-bmw-field");
- if(!el.children.length&&!el.matches("script,style,template,noscript,iframe,title,textarea")&&/^[a-z][a-z0-9_-]{0,63}$/.test(id)&&!values.has(id))values.set(id,el.textContent);
+ if(!el.children.length&&!el.matches("img,script,style,template,noscript,iframe,title,textarea")&&/^[a-z][a-z0-9_-]{0,63}$/.test(id)&&!values.has(id))values.set(id,el.textContent);
  }
  for(const el of document.querySelectorAll("[data-bmw-bind]")){
  const id=el.getAttribute("data-bmw-bind");

@@ -1,21 +1,55 @@
 import { fieldName } from "./edit-guide";
 import { inspectLayout, setFieldText, type Block } from "./layout";
 
-export function textNodes(layout: Block) {
+function collect(layout: Block, include: (node: Block) => boolean) {
   const entries: { node: Block; path: string }[] = [];
   function visit(node: Block, path: string) {
-    if (node.text !== undefined) entries.push({ node, path });
+    if (include(node)) entries.push({ node, path });
     node.children?.forEach((child, i) => visit(child, path + "-" + i));
   }
   visit(layout, "root");
   return entries;
 }
 
+export const textNodes = (layout: Block) => collect(layout, node => node.text !== undefined);
+export const photoNodes = (layout: Block) => collect(layout, node => node.tag === "photo");
+
+export function configurePhoto(layout: Block, path: string, source: string, used: string[]) {
+  const next = structuredClone(layout);
+  const entries = photoNodes(next);
+  const node = entries.find(entry => entry.path === path)?.node;
+  if (!node) throw Error("Select a photo.");
+  if (source) {
+    if (node.slot && entries.some(entry => entry.node.photoRef === node.slot))
+      throw Error("Separate the copies of this photo first.");
+    if (source === node.slot || !entries.some(entry => entry.node.slot === source))
+      throw Error("Choose a different photo on this page.");
+    node.photoRef = source;
+    delete node.slot;
+    delete node.defaultImageUrl;
+  } else if (node.photoRef) {
+    const original = entries.find(entry => entry.node.slot === node.photoRef)?.node;
+    if (original?.defaultImageUrl) node.defaultImageUrl = original.defaultImageUrl;
+    let i = 1;
+    while (used.includes("photo-" + i) || entries.some(e => e.node.slot === "photo-" + i)) i++;
+    node.slot = "photo-" + i;
+    delete node.photoRef;
+  }
+  inspectLayout(next);
+  return next;
+}
+
 export function fieldManifest(layout: Block) {
-  const { fields, targets } = inspectLayout(layout);
+  const { fields, targets, photos } = inspectLayout(layout);
+  const images = photoNodes(layout);
   const paths = new Map(textNodes(layout).map(({ node, path }) => [node, path]));
   return {
     version: 1,
+    images: photos.map(photo => ({
+      id: photo.slot!, type: "image" as const, label: photo.label ?? photo.slot!,
+      defaultValue: photo.defaultImageUrl ?? null,
+      targets: images.filter(({node}) => (node.slot ?? node.photoRef) === photo.slot).map(entry => entry.path),
+    })),
     fields: fields.map((field, index) => ({
       id: field.fieldId ?? "auto:" + paths.get(field),
       type: "text" as const,

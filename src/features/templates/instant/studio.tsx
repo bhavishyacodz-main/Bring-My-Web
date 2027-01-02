@@ -528,6 +528,7 @@ export function InstantStudio({
                       ...allInfo.flatMap(info=>info.photos)
                     ].map(photo=>{
                       const slot=photo.slot??"";
+                      const copies=slot ? allInfo.reduce((count, info)=>count + info.photoCopies.filter(copy=>copy.photoRef===slot).length,0) : 0;
                       const id=slot ? photoRefs[slot] : p.heroImageAssetId;
                       const src=(id && imageUrl(id)) || photo.defaultImageUrl;
                       const setPhoto=(next:string)=>{
@@ -538,6 +539,7 @@ export function InstantStudio({
                       return <div className="ix-photo-card" key={slot}>
                         <label>
                           {photo.label || slot}
+                          {copies > 0 && <small>Updates {copies + 1} places on this page</small>}
                           {src && (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy"/>

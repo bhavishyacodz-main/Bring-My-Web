@@ -1,3 +1,4 @@
+import { mappedImage } from "./image-map";
 import { prepareBindings, applyAnnotations, mappingAttributes } from "./field-map";
 import {MAX_PACKAGE_BYTES,MAX_LAYOUT_DEPTH} from "./limits";
 import menuStarter from "./menu.json";
@@ -52,6 +53,7 @@ export function fromHTML(source: string) {
       throw Error("Unsupported HTML element.");
     const tag = node.localName;
     if (["title", "meta", "style"].includes(tag)) return [];
+    const mapped = node instanceof HTMLImageElement && node.matches("[data-bmw-field],[data-bmw-bind]");
     const slot = node.getAttribute("data-bmw");
     if (slot && !["cover", "registration", "rsvp", "menu"].includes(slot))
       throw Error("Unknown data-bmw slot.");
@@ -60,7 +62,7 @@ export function fromHTML(source: string) {
         "script",
         "link",
         "iframe",
-        "img",
+        ...(mapped ? [] : ["img"]),
         "form",
         "input",
         "button",
@@ -79,6 +81,7 @@ export function fromHTML(source: string) {
           "id",
           "style",
           ...mappingAttributes,
+          ...(mapped ? ["src", "alt"] : []),
           "data-label",
           "data-bmw",
           "data-motion",
@@ -103,7 +106,7 @@ export function fromHTML(source: string) {
       if (!/^[a-z][a-zA-Z]+$/.test(k)) throw Error("Invalid CSS property.");
       style[k] = decl.slice(i + 1).trim();
     }
-    const block: Block = { tag: slot || tag };
+    const block: Block = mapped ? mappedImage(node) : { tag: slot || tag };
     if (Object.keys(style).length) block.style = style;
     const label = node.getAttribute("data-label");
     if (label) block.label = label;
@@ -123,7 +126,7 @@ export function fromHTML(source: string) {
     )
       block.text = children[0].text;
     else if (children.length) block.children = children;
-    applyAnnotations(node, block);
+    if (!mapped) applyAnnotations(node, block);
     return [block];
   }
   const layout: Block = {

@@ -1,7 +1,7 @@
 "use client";
 import {packageLayouts,replacePageLayout,type Package} from "./package";
 import {safeDefaultImage,type Block} from "./layout";
-function slots(root:Block){const found:Block[]=[];function walk(node:Block){if(node.tag==="cover"||node.tag==="photo")found.push(node);node.children?.forEach(walk);}walk(root);return found;}
+function slots(root:Block){const found:Block[]=[];function walk(node:Block){if(node.tag==="cover"||(node.tag==="photo"&&!node.photoRef))found.push(node);node.children?.forEach(walk);}walk(root);return found;}
 function urlField(label:string,url:string|undefined,change:(value:string|undefined)=>void){
  return <label>{label}<input key={url??""} defaultValue={url??""} maxLength={500} placeholder="Public HTTPS image URL" onBlur={e=>{const value=e.target.value.trim();if(value&&!safeDefaultImage(value)){e.target.setCustomValidity("Use an approved public HTTPS image URL.");e.target.reportValidity();e.target.value=url??"";e.target.setCustomValidity("");return;}if(value!==(url??""))change(value||undefined);}}/></label>;
 }

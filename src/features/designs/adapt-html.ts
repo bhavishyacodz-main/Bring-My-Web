@@ -1,3 +1,4 @@
+import { mappedImage } from "./image-map";
 import { prepareBindings, applyAnnotations } from "./field-map";
 import { inspectLayout, safeHref, tags, styles, safeDefaultImage, type Block } from "./layout";
 import { packageForLayout } from "./import-html";
@@ -239,6 +240,11 @@ export function adaptHTML(source: string, sectionIndex?: number) {
     const slot = node.getAttribute("data-bmw");
     if (slot === "cover" || tag === "img" || tag === "picture") {
       const img = tag === "img" ? node : node.querySelector("img");
+      if (img instanceof HTMLImageElement && img.matches("[data-bmw-field],[data-bmw-bind]")) {
+        if (tag === "picture" || img.hasAttribute("srcset")) warn("Responsive sources omitted for mapped photo");
+        if (img.hasAttribute("src")) warn("External default image retained; confirm reuse rights before saving");
+        return [attachAnchor(node, mappedImage(img))];
+      }
       const url = img?.getAttribute("src");
       const label = (img?.getAttribute("alt") || (seenCover ? "Photo " + (photoCount+1) : "Cover photo")).slice(0,60);
       const defaults = safeDefaultImage(url) ? {defaultImageUrl:url} : {};

@@ -1,4 +1,4 @@
-# BringMyWeb editable text SDK
+# BringMyWeb editable field SDK
 
 ## Author a reusable page
 
@@ -37,6 +37,17 @@ window.addEventListener("bmw:fields-ready", () => {
 ```
 
 This reads the original HTML defaults. It provides no parent write operations, customer credentials, network permission or persistence. Treat scripts as untrusted. Adaptation omits them. For an interactive listing, choose a supported native widget or keep the design private until an approved isolated runtime supports it.
+
+## Reuse one uploaded photo
+
+```html
+<img data-bmw-field="logo" data-bmw-type="image" alt="Company logo">
+<img data-bmw-bind="logo" alt="Footer logo">
+```
+
+Add an optional licensed public HTTPS src to the first image. Leave the copy without src. Use a unique slot name starting with a lowercase letter and containing up to 40 lowercase letters, digits or hyphens. Avoid constructor and prototype. Text and image IDs must be distinct in HTML. Each named photo counts once toward the eight-slot limit. The cover stays separate.
+
+In native JSON use a photo with slot on the definition and photoRef on a copy. No slot or defaultImageUrl belongs on a copy. In the owner mapping panel, select another photo to share its default and upload, or separate a copy to create a new slot with the current default. The exported images array lists named slots and their target paths. Only share photos on the same page. This does not link menu items, videos or backgrounds.
 
 ## Compatibility boundaries
 

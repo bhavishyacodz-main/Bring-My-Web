@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { configureField, fieldManifest, textNodes } from "./manifest";
-import { pageLayout, replacePageLayout, type Package } from "./package";
+import { configurePhoto, photoNodes, configureField, fieldManifest, textNodes } from "./manifest";
+import { packageLayouts, pageLayout, replacePageLayout, type Package } from "./package";
 import { validatedStudioPackage } from "./validate-draft";
 
 export function FieldMapper({ spec, page, change }: {
@@ -19,6 +19,7 @@ export function FieldMapper({ spec, page, change }: {
   const source = options.find(item => node.bind && item.node.fieldId === node.bind);
   const manifest = fieldManifest(layout);
   const copies = manifest.fields.find(field => field.targets.includes(current.path))?.targets.length ?? 0;
+  const images = photoNodes(layout);
   return <details className="bm-text-group bm-mapping">
     <summary>Map editable text · {manifest.fields.length} fields</summary>
     <p>One field can update several places. Only link text that should always match.</p>
@@ -63,6 +64,27 @@ export function FieldMapper({ spec, page, change }: {
       {copies > 1 && <small>Updates {copies} places on this page.</small>}
       <button type="submit">Apply mapping</button>
     </form>
+    {images.length > 1 && <fieldset>
+      <legend>Share photos on this page</legend>
+      <p>Linked locations use the same default and customer upload. The cover stays separate.</p>
+      {images.map(({node: photo, path: location}, i) =>
+        <label key={location}>{i+1}. {photo.label || photo.slot || "Photo"}
+          <select value={photo.photoRef ?? ""} onChange={event => {
+            const source = event.target.value;
+            if (source && !confirm("Use the selected photo here and replace the current default?")) return;
+            try {
+              const used = packageLayouts(spec).flatMap(p => photoNodes(p.layout).map(item => item.node.slot ?? ""));
+              const next = configurePhoto(layout, location, source, used);
+              change(validatedStudioPackage(replacePageLayout(spec, page, next)));
+              report("Photo mapping changed. Save a private version to keep it.");
+            } catch (error) { report(error instanceof Error ? error.message : "Check this photo."); }
+          }}>
+            <option value="">Separate upload</option>
+            {images.map((entry,j) => entry.node.slot && entry.node !== photo &&
+              <option key={entry.path} value={entry.node.slot}>Use {j+1}. {entry.node.label || entry.node.slot}</option>)}
+          </select>
+        </label>)}
+    </fieldset>}
     <p role="status">{feedback}</p>
     <button type="button" onClick={() => {
       const link = document.createElement("a");

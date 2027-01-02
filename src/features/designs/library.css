@@ -318,3 +318,4 @@
 .bm-mapping form:has([value=locked]:checked) .bm-map-settings,
 .bm-mapping form:has([value=editable]:checked) .bm-map-source,
 .bm-mapping form:has([value=locked]:checked) .bm-map-source { display:none; }
+.bm-mapping fieldset { min-inline-size:0; margin:12px 0; display:grid; gap:12px; border:1px solid currentColor; border-radius:10px; }

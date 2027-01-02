@@ -1,3 +1,4 @@
+import { mappedImage } from "./image-map";
 import type { Block } from "./layout";
 
 export const mappingAttributes = [
@@ -84,7 +85,16 @@ export function applyAnnotations(el: HTMLElement, block: Block) {
 // Only fill empty, plain targets in the disconnected import tree. Never rewrite source.
 export function prepareBindings(root: DocumentFragment) {
   const definitions = new Map<string,string>();
+  const images = new Map<string, string>();
   for (const el of root.querySelectorAll("[data-bmw-field],[data-bmw-bind]")) {
+    if (el instanceof HTMLImageElement) {
+      const photo = mappedImage(el);
+      if (photo.slot) {
+        if (images.has(photo.slot)) throw Error("Duplicate photo slot " + photo.slot + ".");
+        images.set(photo.slot, photo.defaultImageUrl ?? "");
+      }
+      continue;
+    }
     if (!(el instanceof HTMLElement) || el.children.length ||
         el.matches("script,style,template,noscript,iframe,title,textarea,object,svg,canvas,embed,video,audio,input,img,br,hr,link,meta"))
       throw Error("Map a text-only element. Keep scripts and media outside text mappings.");
@@ -94,9 +104,17 @@ export function prepareBindings(root: DocumentFragment) {
     if (definitions.has(id)) throw Error("Duplicate field " + id + ". Use data-bmw-bind for a copy.");
     definitions.set(id, el.textContent ?? "");
   }
+  for (const id of images.keys())
+    if (definitions.has(id)) throw Error("Use separate text and image IDs for " + id + ".");
   for (const el of root.querySelectorAll("[data-bmw-bind]")) {
     const id = el.getAttribute("data-bmw-bind")!;
     checkId(id);
+    if (el instanceof HTMLImageElement) {
+      if (!images.has(id)) throw Error("Missing photo slot " + id + ".");
+      if (el.getAttribute("src") && el.getAttribute("src") !== images.get(id))
+        throw Error("Conflicting image for " + id + ". Leave the linked src empty.");
+      continue;
+    }
     if (!definitions.has(id)) throw Error("Missing field definition for " + id + ".");
     if (!el.textContent?.trim()) el.textContent = definitions.get(id)!;
   }

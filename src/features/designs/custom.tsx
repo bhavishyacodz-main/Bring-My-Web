@@ -368,7 +368,13 @@ export function CustomPage({
 }) {
   const scope = "bm-r" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const layout = pageLayout(spec, page)!;
-  const fields = inspectLayout(layout).fields;
+  const { fields, photos: slots } = inspectLayout(layout);
+  function photoSource(node: Block) {
+    const slot = node.photoRef ?? node.slot;
+    if (!slot) return image || node.defaultImageUrl;
+    const original = node.photoRef ? slots.find(item => item.slot === slot) : node;
+    return (Object.hasOwn(photos, slot) && photos[slot]) || original?.defaultImageUrl;
+  }
   const css: string[] = [];
   let serial = 0;
   const kebab = (key: string) =>
@@ -448,11 +454,11 @@ export function CustomPage({
             variant={node.presentation ?? "grid"}
             label={node.label ?? "Photo gallery"}
             photos={(node.children ?? []).flatMap((child, j) => {
-              const src = (child.slot && Object.hasOwn(photos, child.slot) ? photos[child.slot] : undefined) || child.defaultImageUrl;
+              const src = photoSource(child);
               return src || !live
                 ? [
                     {
-                      id: child.slot!,
+                      id: child.slot ?? "copy:" + j,
                       label: child.label ?? "Photo " + (j + 1),
                       src,
                       body: render(child, j),
@@ -488,11 +494,11 @@ export function CustomPage({
         </div>
       );
     if (node.tag === "cover" || node.tag === "photo") {
-      const src = (node.tag === "cover" ? image : Object.hasOwn(photos, node.slot!) ? photos[node.slot!] : undefined) || node.defaultImageUrl;
+      const src = photoSource(node);
       return src ? (
         <div
           role="img"
-          data-photo-slot={node.slot ?? ""}
+          data-photo-slot={node.photoRef ?? node.slot ?? ""}
           aria-label={node.label || "Cover"}
           key={i}
           id={id}
@@ -503,7 +509,7 @@ export function CustomPage({
           <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" style={{objectFit: (node.style?.objectFit as React.CSSProperties["objectFit"]) || "cover",objectPosition:node.style?.objectPosition}} />
         </div>
       ) : !live ? (
-        <div data-photo-slot={node.slot ?? ""}
+        <div data-photo-slot={node.photoRef ?? node.slot ?? ""}
           key={i}
           id={id}
           className={"bm-photo bm-photo-empty " + cls}
