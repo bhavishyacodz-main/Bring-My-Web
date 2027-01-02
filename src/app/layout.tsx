@@ -3,8 +3,9 @@ import Script from "next/script";
 import type { ReactNode } from "react";
 import { ThemeInitializer } from "@/features/theme/theme-initializer";
 import "@/styles/bmw-ui.css";
-import "@/features/marketing/landing-page.css";
 import "./globals.css";
+import "@/features/marketing/landing-page.css";
+import "@/styles/product-experience.css";
 // Preview routes load renderers asynchronously. Keep their scoped SDK styles
 // in the initial stylesheet so direct navigation never shows bare controls.
 import "@/features/templates/instant/instant.css";

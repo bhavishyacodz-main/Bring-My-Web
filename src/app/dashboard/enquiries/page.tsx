@@ -190,7 +190,7 @@ export default async function EnquiriesPage({ searchParams }: {
           <span><Link href="/dashboard">My Sites</Link> / Dashboard</span>
           <span className="workspace-secure"><i /> PRIVATE WORKSPACE</span>
         </header>
-        <div className="workspace-content workspace-content-light bmw-enquiries-page">
+        <div className="workspace-content workspace-content-light bmw-enquiries-page bmw-inbox-page">
           <div className="sites-page-heading">
             <div>
               <p className="sites-eyebrow">{selected?.template_id === educationId ? "ADMISSIONS" : designFor(selected?.template_id ?? "")?.inbox || "ENQUIRIES"}</p>

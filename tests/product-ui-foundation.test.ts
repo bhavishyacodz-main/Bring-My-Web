@@ -49,9 +49,8 @@ describe("scoped BMW product UI foundation", () => {
     expect(css).toContain(".bmw-ui-dialog-surface");
     expect(css).not.toMatch(/(^|\n)\s*(button|input|select|textarea|dialog|:root)\s*\{/);
     expect(css).not.toMatch(/(^|\n)\s*\*\s*\{/);
-  });
-
     expect(css).not.toMatch(/(^|\n)\s*\.bmw-ui-(?:button|icon-button|input|status|alert|skeleton|dialog-surface)/);
+  });
 
   it("keeps controls touch-sized, readable on mobile, and reduced-motion aware", () => {
     expect(css).toContain("min-height: 44px");

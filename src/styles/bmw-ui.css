@@ -57,7 +57,7 @@
 
 .bmw-ui .bmw-ui-button,
 .bmw-ui .bmw-ui-icon-button,
-.bmw-ui .bmw-ui .bmw-ui-input {
+.bmw-ui .bmw-ui-input {
   box-sizing: border-box;
   min-height: 44px;
   border: 1px solid var(--bmw-ui-line);
@@ -124,7 +124,7 @@
   cursor: pointer;
 }
 
-.bmw-ui-input {
+.bmw-ui .bmw-ui-input {
   width: 100%;
   min-width: 0;
   padding: 9px 12px;

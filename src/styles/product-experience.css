@@ -1,0 +1,292 @@
+/* BringMyWeb product surfaces. Keep every selector anchored to platform chrome.
+   Customer documents and SDK output retain their independent appearance. */
+:root {
+  --product-canvas: #f4f3f0;
+  --product-surface: #ffffff;
+  --product-raised: #f8f7f5;
+  --product-ink: #211c32;
+  --product-muted: #625d70;
+  --product-border: #e4e0e9;
+  --product-accent: #5940d5;
+  --product-accent-soft: #eee9ff;
+  --product-accent-text: #4d32c7;
+  --product-shadow: 0 12px 36px rgb(35 24 67 / 7%);
+}
+:root[data-theme=dark] {
+  --product-canvas: #15141c;
+  --product-surface: #211f2a;
+  --product-raised: #2a2735;
+  --product-ink: #f5f2ff;
+  --product-muted: #bfb9cf;
+  --product-border: #3c384a;
+  --product-accent: #ad9eff;
+  --product-accent-soft: #352957;
+  --product-accent-text: #d2c7ff;
+  --product-shadow: 0 12px 36px rgb(0 0 0 / 24%);
+}
+/* Home */
+:root[data-theme] .lp-shell.lp2, .lp-shell.lp2 {
+  --lp2-canvas: var(--product-canvas); --lp2-ink: var(--product-ink);
+  --lp2-surface: var(--product-surface); --lp2-muted: var(--product-muted);
+  --lp2-line: var(--product-border); --lp2-accent: var(--product-accent-text);
+  --lp2-primary: #5940d5; --lp2-surface-soft: var(--product-raised);
+}
+.lp-shell.lp2 .lp2-header { background:var(--lp2-canvas); }
+.lp2 .lp2-nav-wrap { min-height:72px; }
+.lp2 .lp2-brand-mark { border-radius:9px; background:#5940d5; color:white; }
+.lp2 .lp2-signin { border:0; background:#241d3b; color:white; }
+:root[data-theme=dark] .lp2 .lp2-signin { background:#bbaaff; color:#211831; }
+.lp2 .lp2-hero { gap:clamp(30px,5vw,70px); padding:clamp(40px,6vw,86px) 0 clamp(36px,5vw,72px); }
+.lp2 .lp2-hero-copy .lp2-eyebrow { display:inline-flex; color:var(--lp2-accent); text-transform:none; letter-spacing:.015em; font-size:.88rem; border-bottom:1px solid var(--lp2-accent); padding-bottom:5px; margin-bottom:19px; }
+.lp2 .lp2-hero-copy h1 { font-size:clamp(3.2rem,6.1vw,6rem); letter-spacing:-.078em; }
+.lp2 .lp2-hero-copy .lp2-hero-description { margin-top:20px; font-size:1.04rem; line-height:1.65; }
+.lp2 .lp2-hero-actions { margin-top:24px; }
+.lp2 .lp2-hero-note { margin-top:12px; }
+.lp2 .lp2-button { border-radius:999px; padding-inline:20px; }
+.lp2 .lp2-button-primary { background:#5940d5; color:#fff; }
+.lp2 .lp3-stage { position:relative; min-height:0; background:#d9cef8; padding:18px; border-radius:26px; overflow:hidden; isolation:isolate; }
+:root[data-theme=dark] .lp2 .lp3-stage { background:#32264c; }
+.lp3-stage-label { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; font-weight:700; color:#3d2a65; margin:0 2px 12px; }
+:root[data-theme=dark] .lp3-stage-label { color:#e8deff; }
+.lp3-browser { border:1px solid #d5cfe3; background:white; overflow:hidden; border-radius:14px; box-shadow:0 18px 48px #241a5433; }
+.lp3-browser-bar { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:9px; height:37px; padding:0 12px; color:#4c4757; background:#fff; font-size:10px; }
+.lp3-browser-bar>span:first-child { color:#b5adca; font-size:9px; letter-spacing:2px; }
+.lp3-browser-bar strong { text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#32294a; }
+.lp3-render { position:relative; height:clamp(310px,37vw,510px); background:#f8f1f5; overflow:hidden; isolation:isolate; }
+.lp3-render .customer-template-preview--compact { width:100%; height:100%; min-height:0; max-height:none; border:0; margin:0; padding:0; border-radius:0; overflow:hidden; }
+.lp3-render .customer-template-preview-viewport { height:100%; overflow:hidden; padding:0; }
+.lp3-render .customer-template-preview-document--compact { transform-origin:top left; }
+.lp3-render .customer-template-preview-loading { color:#3d2a65; padding:20px; }
+.lp3-render .customer-template-preview-skeleton { background:linear-gradient(120deg,#f9eff6,#e8e0ff); }
+.lp3-fallback { display:grid; height:100%; place-content:center; color:#39274f; font:italic 2.5rem Georgia,serif; }
+.lp2 .lp3-design-link { position:absolute; right:12px; bottom:12px; z-index:3; display:flex; align-items:center; gap:8px; min-height:44px; padding:10px 15px; border-radius:999px; color:#fff; background:#211831; box-shadow:0 6px 20px #21183155; font:600 13px system-ui,sans-serif; }
+.lp2 .lp2-preview-controls { margin-top:12px; }
+.lp2 .lp2-preview-tabs button { border-radius:999px; }
+.lp2 .lp2-use-cases { padding-block:clamp(32px,5vw,66px); }
+.lp3-purpose { display:flex; align-items:center; gap:12px; margin:24px 0 20px; padding:6px 6px 6px 15px; border:1px solid var(--lp2-line); border-radius:20px; background:var(--lp2-surface); color:var(--lp2-muted); }
+.lp3-purpose input { flex:1; min-width:0; min-height:44px; border:0; background:transparent; color:var(--lp2-ink); font-size:16px; box-shadow:none; }
+.lp3-purpose button { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 20px; border:0; border-radius:14px; color:white; background:#5940d5; cursor:pointer; }
+.lp2 .lp2-use-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.lp2 .lp2-use-card { min-height:166px; padding:18px; border-radius:18px; border:1px solid var(--lp2-line); box-shadow:none; gap:10px; }
+.lp2 .lp2-use-card .lp3-purpose-icon { display:grid; place-items:center; width:43px; height:43px; background:rgb(255 255 255 / 65%); border-radius:12px; color:inherit; }
+.lp2 .lp2-use-card strong { font-size:1.12rem; line-height:1.3; }
+.lp2 .lp2-use-card small { font-size:.85rem; line-height:1.45; }
+.lp2 .lp2-steps,.lp2 .lp2-commercial,.lp2 .lp2-faq { padding-block:clamp(32px,5vw,68px); }
+.lp2 .lp2-demo { padding-block:clamp(36px,5vw,75px); }
+.lp2 .lp2-section-heading h2 { letter-spacing:-.055em; }
+.lp2 .lp2-final-cta { border-radius:34px; }
+:root[data-theme] .lp2 .lp2-preview-content h2 { color:inherit; }
+@media(max-width:700px) {
+  .lp2 .lp2-nav-wrap { min-height:64px; }
+  .lp2 .lp2-hero { padding-top:30px; gap:20px; }
+  .lp2 .lp2-hero-copy h1 { font-size:clamp(2.9rem,11vw,4rem); line-height:1.01; }
+  .lp2 .lp2-hero-copy .lp2-hero-description { font-size:.98rem; margin-top:14px; }
+  .lp2 .lp2-hero-actions { margin-top:18px; gap:8px; }
+  .lp2 .lp2-hero-actions .lp2-button-secondary { min-height:44px; background:transparent; }
+  .lp2 .lp3-stage { border-radius:20px; padding:11px; }
+  .lp3-render { height:310px; }
+  .lp3-purpose { gap:8px; flex-wrap:wrap; border-radius:16px; padding:9px; }
+  .lp3-purpose input { width:0; }
+  .lp3-purpose button { width:100%; }
+  .lp2 .lp2-use-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .lp2 .lp2-use-card { min-height:150px; padding:13px; }
+  .lp2 .lp2-use-card strong { font-size:1rem; }
+  .lp2 .lp2-use-card small { font-size:.77rem; }
+  .lp2 .lp2-final-cta { border-radius:20px; }
+}
+/* Sign-in */
+:root[data-theme] .login-page.bmw-ui { background:var(--product-canvas); }
+.login-page .login-brand-panel { background:#2f2157; color:#fff; border-radius:26px; overflow:hidden; }
+:root[data-theme=dark] .login-page .login-brand-panel { background:#38275f; color:#fff; }
+:root[data-theme] .login-page .login-brand-panel h2 { color:#fff; }
+.login-page .login-showcase-card { box-shadow:0 22px 55px #130b2e73; transform:rotate(-4deg); border-radius:18px; }
+.login-page .login-main { position:relative; }
+:root[data-theme] .login-page .auth-panel { border:1px solid var(--product-border); background:var(--product-surface); border-radius:22px; box-shadow:var(--product-shadow); }
+:root[data-theme] .login-page .login-google-button { min-height:54px; border-radius:999px; border-color:#5940d5; }
+.login-page .auth-panel h1 { font-size:clamp(26px,4vw,34px); letter-spacing:-.05em; }
+@media(max-width:850px) {
+  .login-page .login-main { padding:22px 16px 40px; justify-content:center; }
+  .login-page .login-mobile-brand { margin-bottom:20px; }
+}
+/* Authenticated shell */
+:root[data-theme] .workspace-shell-light {
+  --ws-bg:var(--product-canvas); --ws-surface:var(--product-surface); --ws-surface-raised:var(--product-raised);
+  --ws-border:var(--product-border); --ws-text:var(--product-ink); --ws-muted:var(--product-muted);
+  --ws-input:var(--product-surface); --ui-surface:var(--product-surface); --ui-muted:var(--product-muted);
+}
+:root[data-theme] .workspace-shell-light .workspace-navigation-dialog { background:var(--product-surface); color:var(--product-ink); border-right-color:var(--product-border); }
+:root[data-theme] .workspace-shell-light .workspace-navigation-dialog .workspace-rail { background:var(--product-surface); color:var(--product-ink); border-right:0; }
+:root[data-theme] .workspace-shell-light .workspace-rail-heading .brand-mark,
+:root[data-theme] .workspace-shell-light .workspace-mobile-header .brand-mark { background:#5940d5; color:white; }
+:root[data-theme] .workspace-shell-light .workspace-navigation-dialog .rail-link-active { color:var(--product-accent-text); background:var(--product-accent-soft); border-color:transparent; box-shadow:inset 3px 0 0 var(--product-accent); }
+:root[data-theme] .workspace-shell-light .workspace-navigation-dialog .rail-link-active svg { color:inherit; }
+:root[data-theme] .workspace-shell-light .workspace-mobile-header { background:var(--product-surface); border-color:var(--product-border); }
+.workspace-shell-light .workspace-navigation-dialog .rail-link { min-height:48px; }
+.workspace-shell-light .workspace-main { min-width:0; }
+:root[data-theme] .workspace-shell-light .workspace-topbar-light { border-color:var(--product-border); background:var(--product-canvas); box-shadow:none; }
+.workspace-shell-light .workspace-content :is(.sites-page-heading) { gap:16px; margin-bottom:25px; }
+.workspace-shell-light .sites-page-heading h1 { font-size:clamp(28px,4.5vw,43px); letter-spacing:-.05em; line-height:1.08; }
+.workspace-shell-light .sites-page-heading .sites-eyebrow { font-size:11px; letter-spacing:.12em; color:var(--product-accent-text); }
+:root[data-theme] .workspace-shell-light :is(.sites-primary-button,.billing-checkout-button) { background:#5940d5; border-color:#5940d5; color:white; border-radius:999px; }
+:root[data-theme] .workspace-shell-light .sites-secondary-button { background:var(--product-surface); color:var(--product-ink); border-color:var(--product-border); border-radius:999px; }
+/* My Sites */
+:root[data-theme] .wm-library .workspace-site-cards .workspace-site-card { border:1px solid var(--product-border); background:var(--product-surface); border-radius:20px; box-shadow:none; overflow:hidden; }
+.wm-library .workspace-site-card .workspace-site-cover { border-radius:0; }
+.wm-library .workspace-site-card-copy { padding:15px; gap:10px; min-width:0; }
+.wm-library .workspace-site-title-row h2 { font-size:20px; letter-spacing:-.045em; }
+.wm-library .sites-filter-row { overflow:auto; scrollbar-width:thin; flex-wrap:nowrap; }
+:root[data-theme] .wm-library .sites-filter-row button { border-radius:999px; flex-shrink:0; }
+:root[data-theme] .wm-library .sites-filter-row button.active { background:var(--product-accent-soft); color:var(--product-accent-text); border-color:transparent; }
+.wm-library .workspace-site-public-url { overflow-wrap:anywhere; }
+.wm-library .workspace-site-actions { gap:8px; flex-wrap:wrap; }
+.wm-library .workspace-site-actions :is(a,button) { min-height:44px; }
+/* Gallery, creation and preview */
+:root[data-theme] .bm-discovery { --gallery-accent:var(--product-accent-text); }
+.bm-discovery.customer-catalogue-shell { padding-top:28px; }
+.bm-discovery.customer-catalogue-shell .customer-catalogue-heading h1 { font-size:clamp(34px,6cqi,62px); }
+.bm-discovery .customer-catalogue-heading p { font-size:15px; }
+.bm-discovery.customer-catalogue-shell .customer-template-grid .customer-template-card .gallery-showcase { border-radius:18px; border:1px solid var(--product-border); background:var(--product-surface); }
+.bm-discovery .customer-template-card-copy h2 { font-size:18px; }
+.bm-discovery .bm-quick .bm-preview { background:#5940d5; border-radius:999px; color:white; }
+.bm-discovery .bm-quick summary { border-radius:999px; }
+.bm-discovery .bm-share button { min-height:44px; }
+.bm-discovery .customer-catalogue-filters { position:relative; gap:10px; }
+.bm-discovery .customer-catalogue-filters input[type=search] { min-height:50px; font-size:16px; }
+.bm-discovery .customer-template-card-copy .bm-price { font-weight:700; }
+:root[data-theme] .customer-create-dialog { background:var(--product-surface); color:var(--product-ink); border-color:var(--product-border); border-radius:24px; box-shadow:var(--product-shadow); max-height:90dvh; overflow:auto; }
+.customer-create-dialog .create-site-form input { min-height:46px; font-size:16px; }
+:root[data-theme] .customer-template-detail-shell .customer-template-detail-heading h1,
+:root[data-theme] .bm-detail > header h1 { font-size:clamp(28px,5vw,52px); letter-spacing:-.06em; }
+:root[data-theme] .bm-detail .bm-plan-card { border:1px solid var(--product-border); background:var(--product-surface); border-radius:18px; }
+:root[data-theme] .bm-detail .bm-detail-purchase { background:var(--product-surface); border-color:var(--product-border); }
+:root[data-theme] .workspace-draft-preview-bar { color:var(--product-ink); background:var(--product-surface); border-color:var(--product-border); }
+.workspace-draft-preview-actions { flex-wrap:wrap; }
+/* Billing and pricing */
+.bmw-billing-page .billing-purchase-card, .bmw-billing-page .billing-history-section,
+.bmw-billing-page .billing-refund-history { border-radius:24px; padding:clamp(16px,3vw,30px); background:var(--product-surface); border:1px solid var(--product-border); box-shadow:none; }
+.bmw-billing-page .billing-access-overview { background:var(--product-raised); border-radius:16px; border-color:var(--product-border); }
+.bmw-billing-page .billing-journey { margin:18px 0; padding:0; }
+.bmw-billing-page .billing-steps { border-radius:16px; background:var(--product-raised); padding:12px; }
+.bmw-billing-page .billing-duration-grid { gap:10px; }
+.bmw-billing-page .billing-section-copy h2 { font-size:clamp(21px,3vw,28px); letter-spacing:-.04em; }
+.bmw-billing-page .billing-history-section h2 { letter-spacing:-.04em; }
+.bmw-billing-page .billing-refund-history-card { border-radius:16px; border-color:var(--product-border); }
+.bmw-billing-page .billing-confirmation-total,.bmw-billing-page .billing-order-total { padding:16px; border-radius:14px; background:var(--product-accent-soft); color:var(--product-accent-text); }
+:root[data-theme] .public-pricing-page { background:var(--product-canvas); color:var(--product-ink); }
+.public-pricing-page .public-pricing-intro { text-align:center; margin-inline:auto; padding-block:clamp(24px,5vw,64px); }
+.public-pricing-page .public-pricing-intro h1 { font-size:clamp(34px,6vw,66px); letter-spacing:-.06em; }
+:root[data-theme] .public-pricing-page .public-pricing-card { background:var(--product-surface); color:var(--product-ink); border:1px solid var(--product-border); border-radius:24px; box-shadow:none; }
+.public-pricing-page .public-pricing-selected-price { border-radius:14px; background:var(--product-accent-soft); padding:16px; color:var(--product-accent-text); }
+:root[data-theme] .public-pricing-page .sites-primary-button { border-radius:999px; background:#5940d5; color:white; }
+/* Enquiries and account */
+.bmw-inbox-page .bmw-enquiries-stats { gap:10px; }
+:root[data-theme] .bmw-inbox-page .bmw-enquiries-stat { padding:16px; border-radius:18px; border-color:var(--product-border); background:var(--product-surface); }
+:root[data-theme] .bmw-inbox-page .bmw-enquiries-stat[aria-current=page] { border-color:var(--product-accent); background:var(--product-accent-soft); }
+.bmw-inbox-page .bmw-enquiries-stat strong { font-size:clamp(24px,4vw,36px); letter-spacing:-.05em; }
+:root[data-theme] .bmw-inbox-page .bmw-enquiry-card { border-color:var(--product-border); border-radius:18px; background:var(--product-surface); box-shadow:none; padding:18px; overflow-wrap:anywhere; }
+:root[data-theme] .bmw-inbox-page .bmw-enquiry-card--unread { border-inline-start:4px solid var(--product-accent); }
+.bmw-inbox-page .bmw-enquiry-person h2 { font-size:18px; letter-spacing:-.025em; }
+.bmw-inbox-page .bmw-enquiry-preview { line-height:1.65; }
+:root[data-theme] .bmw-account-page .auth-panel { background:var(--product-surface); border-radius:22px; border-color:var(--product-border); box-shadow:none; padding:clamp(16px,3vw,30px); }
+.bmw-account-page .account-email-details { background:var(--product-raised); border-radius:14px; padding:16px; overflow-wrap:anywhere; }
+/* Affiliate and owner consoles */
+:root[data-theme] .af { background:var(--product-canvas); color:var(--product-ink); }
+:root[data-theme] .af .af-card, :root[data-theme] .af .af-review { background:var(--product-surface); border:1px solid var(--product-border); border-radius:22px; box-shadow:none; }
+.af .af-hero { padding:clamp(24px,5vw,64px) 0; }
+.af .af-hero h1 { font-size:clamp(32px,5vw,56px); letter-spacing:-.055em; }
+:root[data-theme] .af .af-btn { background:#5940d5; color:white; border-radius:999px; }
+:root[data-theme] .owner-console { background:var(--product-canvas); color:var(--product-ink); }
+:root[data-theme] .owner-console .op-box, :root[data-theme] .owner-console .owner-console-section { border:1px solid var(--product-border); border-radius:20px; background:var(--product-surface); box-shadow:none; }
+.owner-console .owner-console-header h1 { letter-spacing:-.05em; font-size:clamp(28px,5vw,42px); }
+.owner-console .op-stats { gap:12px; }
+:root[data-theme] .owner-console .op-primary { border-radius:999px; background:#5940d5; color:white; }
+.owner-console .op-inbox { min-width:0; overflow-wrap:anywhere; }
+:root[data-theme] .owner-console .bm-library .bm-version-row { border-color:var(--product-border); background:var(--product-surface); padding:15px; border-radius:14px; }
+:root[data-theme] .owner-console .bm-library .bm-version-group { border-radius:18px; border-color:var(--product-border); background:var(--product-surface); }
+.owner-console .bm-version-actions { flex-wrap:wrap; gap:8px; }
+.owner-console .bm-version-actions button { min-height:44px; }
+:root[data-theme] .owner-console .bm-library .bm-primary { background:#5940d5; color:white; border-radius:999px; }
+.owner-console .bm-library .bm-window { border-radius:16px; overflow:hidden; }
+/* Editing surfaces. Target chrome only, never the website canvas. */
+:root[data-theme] .studio-unified-editor-shell .easy-editing__bar,
+:root[data-theme] .original-editor-workspace .ix-top,
+:root[data-theme] .original-editor-workspace .cls-bar { background:var(--product-surface); color:var(--product-ink); border-color:var(--product-border); box-shadow:0 3px 16px #2118310c; }
+:root[data-theme] .studio-unified-editor-shell .easy-editing__primary-actions .easy-editing__save.is-primary,
+:root[data-theme] .original-editor-workspace .ix-next,
+:root[data-theme] .original-editor-workspace .cls-primary { background:#5940d5; color:white; border-color:#5940d5; border-radius:999px; }
+:root[data-theme] .original-editor-workspace .ix-tools,
+:root[data-theme] .original-editor-workspace .cls-tools,
+:root[data-theme] .original-editor-workspace .cls-sheet { background:var(--product-surface); color:var(--product-ink); border-color:var(--product-border); }
+.original-editor-workspace .ix-steps { gap:6px; }
+.original-editor-workspace .ix-step-actions { gap:8px; }
+:root[data-theme] .original-editor-workspace .bmw-publication-panel,
+:root[data-theme] .original-editor-workspace .ss-exit-dialog { background:var(--product-surface); color:var(--product-ink); border-color:var(--product-border); border-radius:22px; }
+.original-editor-workspace .bmw-publication-heading h2 { letter-spacing:-.04em; }
+:root[data-theme] .original-editor-workspace .bmw-publication-primary { background:#5940d5; color:white; border-radius:999px; }
+:root[data-theme] .bio-crop-sheet { background:var(--product-surface); color:var(--product-ink); border-color:var(--product-border); }
+.bio-crop-sheet .bio-crop-actions { gap:8px; }
+.bio-crop-sheet .bio-primary { border-radius:999px; min-height:44px; }
+/* Industry workspaces */
+:root[data-theme] .gym-shell .gym-panel, :root[data-theme] .gym-shell .gym-dashboard-welcome,
+:root[data-theme] .gym-shell .gym-stat-card, :root[data-theme] .gym-shell .gym-member-card { border-radius:18px; }
+.gym-shell .gym-heading h1 { letter-spacing:-.045em; }
+.gym-shell .gym-stat-card strong { letter-spacing:-.035em; }
+.gym-shell .gym-heading-actions { flex-wrap:wrap; gap:8px; }
+.fleet-studio-shell .ra-panel { border-radius:18px; }
+.fleet-studio-shell .ra-row { gap:10px; flex-wrap:wrap; }
+.fleet-studio-shell .ra-heading { letter-spacing:-.035em; }
+@media(max-width:600px) {
+  .bmw-billing-page .billing-purchase-card,.bmw-billing-page .billing-history-section { padding:15px; border-radius:18px; }
+  .bmw-inbox-page .bmw-enquiries-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .bmw-inbox-page .bmw-enquiry-card { padding:14px; }
+  .owner-console .bm-version-actions { display:flex; width:100%; }
+  .workspace-shell-light .workspace-content .sites-page-heading { gap:12px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .lp2 .lp3-purpose button,.lp2 .lp3-design-link,.workspace-shell-light :is(.sites-primary-button,.sites-secondary-button),.bm-discovery .bm-preview,.owner-console .bm-primary,.af .af-btn {
+    transition:transform 160ms ease,box-shadow 160ms ease,background-color 160ms ease;
+  }
+  .lp2 .lp3-purpose button:active,.lp2 .lp3-design-link:active,.workspace-shell-light :is(.sites-primary-button,.sites-secondary-button):active,.bm-discovery .bm-preview:active,.owner-console .bm-primary:active,.af .af-btn:active { transform:scale(.98); }
+}
+
+/* Dense task navigation and workroom controls. */
+.wm-library .sites-filter-row { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); overflow:visible; gap:8px; }
+:root[data-theme] .wm-library .sites-filter-row button { min-width:0; flex-direction:column; align-items:flex-start; padding:12px; min-height:68px; border-radius:14px; background:var(--product-surface); white-space:normal; text-align:left; }
+.wm-library .sites-filter-row button span { font-size:20px; font-weight:750; line-height:1.1; }
+.wm-library .sites-toolbar { margin-bottom:16px; }
+.wm-library .sites-search { border-radius:16px; }
+@media(max-width:700px) {
+  .wm-library .sites-filter-row { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .wm-library .sites-filter-row button { min-height:58px; padding:9px; }
+}
+.bmw-billing-page .billing-site-choice { border-radius:14px; min-height:58px; }
+:root[data-theme] .bmw-billing-page .billing-site-choice.is-selected { border-color:var(--product-accent); background:var(--product-accent-soft); }
+.bmw-billing-page .billing-heading-actions { flex-wrap:wrap; gap:8px; }
+.bmw-billing-page .billing-duration-heading { margin-block:16px 9px; }
+.bmw-billing-page .billing-duration-grid > button { border-radius:16px; }
+.bmw-billing-page .billing-duration-grid > button[aria-pressed=true] { outline:2px solid var(--product-accent); outline-offset:1px; }
+.bmw-billing-page .billing-refund-dialog { border-radius:22px; max-height:90dvh; overflow:auto; }
+.af .af-stats { gap:10px; }
+.af .af-stats > * { min-width:0; border-radius:16px; overflow-wrap:anywhere; }
+.owner-console .bm-library .bm-overview { gap:10px; }
+:root[data-theme] .owner-console .bm-library .bm-overview > a { background:var(--product-surface); border:1px solid var(--product-border); border-radius:16px; padding:14px; }
+.owner-console .bm-library .bm-top { gap:8px; flex-wrap:wrap; }
+.owner-console .bm-library .bm-top > a { min-height:44px; display:inline-flex; align-items:center; border-radius:999px; padding:8px 14px; background:var(--product-surface); border:1px solid var(--product-border); color:var(--product-ink); }
+.owner-console .bm-library .bm-grid { gap:18px; }
+.original-editor-workspace .ix-editor > aside { background:var(--product-surface); color:var(--product-ink); border-color:var(--product-border); }
+.original-editor-workspace .ix-top h1 { font-size:20px; letter-spacing:-.04em; line-height:1.2; margin-block:12px 8px; }
+.original-editor-workspace .ix-top .ix-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.original-editor-workspace .ix-top .ix-steps button { border-radius:12px; min-height:44px; padding:5px; font-size:12px; }
+.original-editor-workspace .ix-top .ix-steps button[aria-current=step] { background:var(--product-accent-soft); color:var(--product-accent-text); border-color:var(--product-accent); }
+.original-editor-workspace .ix-top .ix-history { display:flex; gap:6px; }
+.original-editor-workspace .ix-top .ix-history button { border-radius:999px; min-height:44px; }
+.studio-unified-editor-shell .easy-editing__bar .easy-editing__status { font-size:12px; }
+.studio-unified-editor-shell .easy-editing__primary-actions { gap:6px; }
+.studio-unified-editor-shell .easy-editing__primary-actions button { min-height:44px; }
+.original-editor-workspace .bmw-publication-panel .workspace-site-link-editor--setup { border-radius:18px; background:var(--product-raised); }
+@media(max-width:520px) {
+  .original-editor-workspace .ix-top h1 { font-size:18px; }
+  .original-editor-workspace .ix-top .ix-history button { min-height:44px; }
+  .original-editor-workspace .bmw-publication-actions { flex-wrap:wrap; gap:8px; }
+  .owner-console .bm-library .bm-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

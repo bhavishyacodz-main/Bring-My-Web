@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { designFor, documentFor } from "@/features/templates/instant/model";
+import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
+import { ArrowUpRight, CalendarDays, ClipboardList, Gift, GraduationCap, Store, MessageSquare, Moon, Sun, Search } from "lucide-react";
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 
 type Enquiry = { id: number; name: string; phone: string; message: string; unread: boolean; time: string };
@@ -80,6 +83,8 @@ export function LandingPage() {
   }
 
   const selectedPreview = previews[activePreview];
+  const featuredDesign = designFor(["birthday-surprise", "digital-invitation", "smart-registration"][activePreview]);
+  const [purpose, setPurpose] = useState("");
 
   return (
     <main className="lp-shell lp2">
@@ -94,7 +99,7 @@ export function LandingPage() {
           <div className="lp2-nav-actions">
             <button className="lp2-theme-toggle" type="button" onClick={changeTheme}
               aria-label={"Switch to " + (theme === "light" ? "dark" : "light") + " mode"} aria-pressed={theme === "dark"}>
-              <span aria-hidden="true">{theme === "light" ? "◐" : "☼"}</span><span>{theme === "light" ? "Dark" : "Light"}</span>
+              <span aria-hidden="true">{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}</span><span>{theme === "light" ? "Dark" : "Light"}</span>
             </button>
             <Link className="lp2-signin" href="/login">Sign in</Link>
             <button className="lp2-menu-toggle" type="button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
@@ -107,9 +112,9 @@ export function LandingPage() {
 
       <section className="lp2-hero" aria-labelledby="lp2-hero-title">
         <div className="lp2-hero-copy">
-          <p className="lp2-eyebrow">A WEBSITE FOR WHAT MATTERS</p>
+          <p className="lp2-eyebrow">Create. Customize. Share.</p>
           <h1 id="lp2-hero-title">Make a website for the <em>moment.</em></h1>
-          <p className="lp2-hero-description">Choose a design, make it yours, and publish a link when you’re ready to share it.</p>
+          <p className="lp2-hero-description">Surprise someone, invite your guests, collect registrations or showcase your business. Start with a design and make it yours.</p>
           <div className="lp2-hero-actions">
             <Link className="lp2-button lp2-button-primary" href="/templates">Choose a template <span aria-hidden="true">↗</span></Link>
             <a className="lp2-button lp2-button-secondary" href="#demo">Try live demo <span aria-hidden="true">↓</span></a>
@@ -118,26 +123,21 @@ export function LandingPage() {
         </div>
 
         <div className="lp2-showcase" aria-label="Website design previews">
-          <div className="lp2-preview-stage">
-            {previews.map((preview, index) => (
-              <article key={preview.id} className={"lp2-preview lp2-preview--" + preview.className + (activePreview === index ? " is-active" : "")}
-                id={"lp2-preview-panel-" + preview.id} role="tabpanel" aria-labelledby={"lp2-preview-tab-" + preview.id} aria-hidden={activePreview !== index}>
-                <div className="lp2-preview-top"><span /><span /><span /><small>BRINGMYWEB · PREVIEW</small></div>
-                <div className="lp2-preview-content">
-                  <span className="lp2-preview-kicker">{preview.label}</span>
-                  <h2>{preview.title}</h2>
-                  <p>{preview.copy}</p>
-                  <span className="lp2-preview-action">{preview.action} <b aria-hidden="true">↗</b></span>
-                </div>
-                <span className="lp2-preview-index">0{index + 1}</span>
-              </article>
-            ))}
+          <div className="lp2-preview-stage lp3-stage">
+            <div className="lp3-stage-label"><span>See what you can make</span><span>Live sample <span aria-hidden="true">↗</span></span></div>
+            <div className="lp3-browser" id="lp2-preview-panel" role="tabpanel" aria-labelledby={"lp2-preview-tab-" + selectedPreview.id}>
+              <div className="lp3-browser-bar"><span aria-hidden="true">● ● ●</span><strong>{featuredDesign?.name ?? selectedPreview.tab}</strong><span>Preview</span></div>
+              <div className="lp3-render" key={selectedPreview.id}>
+                {featuredDesign ? <TemplatePreviewFrame templateId={featuredDesign.id} document={documentFor(featuredDesign, true)} compact /> : <div className="lp3-fallback">{selectedPreview.title}</div>}
+                <Link className="lp3-design-link" href={"/templates?category=" + selectedPreview.category} aria-label={"Find designs for " + selectedPreview.tab}>Explore design <ArrowUpRight size={16} aria-hidden="true"/></Link>
+              </div>
+            </div>
           </div>
           <div className="lp2-preview-controls">
             <div className="lp2-preview-tabs" role="tablist" aria-label="Choose a website preview">
               {previews.map((preview, index) => (
                 <button key={preview.id} type="button" role="tab" id={"lp2-preview-tab-" + preview.id}
-                  aria-selected={activePreview === index} aria-controls={"lp2-preview-panel-" + preview.id}
+                  aria-selected={activePreview === index} aria-controls="lp2-preview-panel"
                   tabIndex={activePreview === index ? 0 : -1} onClick={() => setActivePreview(index)} onKeyDown={(event) => movePreview(event, index)}>
                   {preview.tab}
                 </button>
@@ -150,17 +150,21 @@ export function LandingPage() {
 
       <section className="lp2-use-cases" id="use-cases" aria-labelledby="lp2-use-cases-title">
         <div className="lp2-section-heading">
-          <p className="lp2-eyebrow">START WITH YOUR IDEA</p>
-          <h2 id="lp2-use-cases-title">One link. <em>Many moments.</em></h2>
-          <p>Pick a starting point. You can personalize the details after.</p>
+          
+          <h2 id="lp2-use-cases-title">What are you <em>making?</em></h2>
+          <p>Find a design for your occasion or business.</p>
         </div>
+        <form className="lp3-purpose" action="/templates" method="get" role="search">
+          <Search size={20} aria-hidden="true"/><input aria-label="Find a website by purpose" name="q" value={purpose} onChange={event => setPurpose(event.target.value)} placeholder="Try birthday for girlfriend, QR menu..." maxLength={80}/>
+          <button type="submit">Find templates <ArrowUpRight size={16} aria-hidden="true"/></button>
+        </form>
         <div className="lp2-use-grid">
-          <Link className="lp2-use-card lp2-use-card--warm" href="/templates?category=celebrations"><span>01 / PERSONAL</span><strong>Birthday surprises</strong><small>A page made around someone special.</small><b aria-hidden="true">↗</b></Link>
-          <Link className="lp2-use-card lp2-use-card--paper" href="/templates?category=invitations"><span>02 / GATHER</span><strong>Invitations &amp; RSVP</strong><small>Share the plan and hear who’s coming.</small><b aria-hidden="true">↗</b></Link>
-          <Link className="lp2-use-card lp2-use-card--lilac" href="/templates?category=registration"><span>03 / ORGANIZE</span><strong>Registration pages</strong><small>Collect sign-ups in one place.</small><b aria-hidden="true">↗</b></Link>
-          <Link className="lp2-use-card lp2-use-card--sage" href="/templates?category=education"><span>04 / TEACH</span><strong>Tuition &amp; coaching</strong><small>Show courses, batches and details.</small><b aria-hidden="true">↗</b></Link>
-          <Link className="lp2-use-card lp2-use-card--blue" href="/templates?category=shops"><span>05 / SELL</span><strong>Product catalogues</strong><small>Put your products in a shareable place.</small><b aria-hidden="true">↗</b></Link>
-          <Link className="lp2-use-card lp2-use-card--rose" href="/templates?category=services"><span>06 / CONNECT</span><strong>Services &amp; enquiries</strong><small>Help people understand what you offer.</small><b aria-hidden="true">↗</b></Link>
+          <Link className="lp2-use-card lp2-use-card--warm" href="/templates?category=celebrations"><span className="lp3-purpose-icon"><Gift size={24} strokeWidth={1.7} aria-hidden="true"/></span><strong>Birthday surprises</strong><small>A page made around someone special.</small><b aria-hidden="true">↗</b></Link>
+          <Link className="lp2-use-card lp2-use-card--paper" href="/templates?category=invitations"><span className="lp3-purpose-icon"><CalendarDays size={24} strokeWidth={1.7} aria-hidden="true"/></span><strong>Invitations &amp; RSVP</strong><small>Share the plan and hear who’s coming.</small><b aria-hidden="true">↗</b></Link>
+          <Link className="lp2-use-card lp2-use-card--lilac" href="/templates?category=registration"><span className="lp3-purpose-icon"><ClipboardList size={24} strokeWidth={1.7} aria-hidden="true"/></span><strong>Registration pages</strong><small>Collect sign-ups in one place.</small><b aria-hidden="true">↗</b></Link>
+          <Link className="lp2-use-card lp2-use-card--sage" href="/templates?category=education"><span className="lp3-purpose-icon"><GraduationCap size={24} strokeWidth={1.7} aria-hidden="true"/></span><strong>Tuition &amp; coaching</strong><small>Show courses, batches and details.</small><b aria-hidden="true">↗</b></Link>
+          <Link className="lp2-use-card lp2-use-card--blue" href="/templates?category=shops"><span className="lp3-purpose-icon"><Store size={24} strokeWidth={1.7} aria-hidden="true"/></span><strong>Product catalogues</strong><small>Put your products in a shareable place.</small><b aria-hidden="true">↗</b></Link>
+          <Link className="lp2-use-card lp2-use-card--rose" href="/templates?category=services"><span className="lp3-purpose-icon"><MessageSquare size={24} strokeWidth={1.7} aria-hidden="true"/></span><strong>Services &amp; enquiries</strong><small>Help people understand what you offer.</small><b aria-hidden="true">↗</b></Link>
         </div>
       </section>
 
@@ -176,7 +180,7 @@ export function LandingPage() {
             <section className="lp2-demo-panel" aria-labelledby="lp2-form-title">
               <div className="lp2-panel-kicker">01 / VISITOR VIEW</div>
               <div className="lp2-sample-browser">
-                <div className="lp2-browser-bar"><span>● ● ●</span><small>your-page.bringmyweb.in</small></div>
+                <div className="lp2-browser-bar"><span>● ● ●</span><small>Example website</small></div>
                 <form className="lp2-enquiry-form" onSubmit={sendEnquiry}>
                   <span className="lp2-form-tag">CLASSLINK · SAMPLE SITE</span>
                   <h3 id="lp2-form-title">Ask about a course</h3>
@@ -217,19 +221,19 @@ export function LandingPage() {
 
       <section className="lp2-steps" aria-labelledby="lp2-steps-title">
         <div className="lp2-section-heading">
-          <p className="lp2-eyebrow">A SIMPLE WAY TO BEGIN</p>
+          
           <h2 id="lp2-steps-title">Choose. <em>Personalize. Publish.</em></h2>
         </div>
         <div className="lp2-step-grid">
-          <article><span>01</span><h3>Choose</h3><p>Start with a ready-made design that fits the moment or work you have in mind.</p><small>Outcome: a useful first layout.</small></article>
-          <article><span>02</span><h3>Personalize</h3><p>Change the words, pictures and details in the visual editor. Preview as you go.</p><small>Outcome: a page that feels like yours.</small></article>
-          <article><span>03</span><h3>Publish</h3><p>Review the available publishing options and share your link when you’re ready.</p><small>Outcome: one link people can open.</small></article>
+          <article><span>01</span><h3>Choose</h3><p>Start with a ready-made design that fits the moment or work you have in mind.</p></article>
+          <article><span>02</span><h3>Personalize</h3><p>Change the words, pictures and details in the visual editor. Preview as you go.</p></article>
+          <article><span>03</span><h3>Publish</h3><p>Review the available publishing options and share your link when you’re ready.</p></article>
         </div>
       </section>
 
       <section className="lp2-commercial" id="publishing" aria-labelledby="lp2-commercial-title">
         <div className="lp2-commercial-copy">
-          <p className="lp2-eyebrow">START WITHOUT PRESSURE</p>
+          
           <h2 id="lp2-commercial-title">Make it first. <em>Publish when ready.</em></h2>
           <p>Creating, editing and previewing are free. Publishing access is a separate, one-time purchase for the period shown at checkout.</p>
           <Link className="lp2-button lp2-button-primary" href="/pricing">See publishing plans <span aria-hidden="true">↗</span></Link>
@@ -244,7 +248,7 @@ export function LandingPage() {
       </section>
 
       <section className="lp2-faq" id="faq" aria-labelledby="lp2-faq-title">
-        <div className="lp2-section-heading"><p className="lp2-eyebrow">GOOD TO KNOW</p><h2 id="lp2-faq-title">A few clear answers.</h2></div>
+        <div className="lp2-section-heading"><h2 id="lp2-faq-title">A few clear answers.</h2></div>
         <div className="lp2-faq-list">
           <details><summary>Do I have to pay to create or edit a website?</summary><p>No. Creating, editing and previewing are free. Publishing access is purchased separately, unless your website has eligible trial or complimentary access.</p></details>
           <details><summary>Will my website renew or charge me automatically?</summary><p>No. Publishing plans are one-time purchases for the fixed period shown. They do not renew automatically.</p></details>
@@ -255,7 +259,7 @@ export function LandingPage() {
       </section>
 
       <section className="lp2-final-cta">
-        <p className="lp2-eyebrow">YOUR IDEA CAN START HERE</p>
+        
         <h2>Ready when <em>you are.</em></h2>
         <p>Find a design and make a first version. You can decide when to share it.</p>
         <Link className="lp2-button lp2-button-primary" href="/templates">Choose a template <span aria-hidden="true">↗</span></Link>

@@ -1050,7 +1050,7 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
           <header className="workspace-topbar workspace-topbar-light">
             <span>Workspace <span aria-hidden="true">/</span> Billing &amp; Plans</span>            <span className="workspace-secure"><i /> PRIVATE WORKSPACE</span>
           </header>
-          <div className="workspace-content workspace-content-light billing-content">
+          <div className="workspace-content workspace-content-light billing-content bmw-billing-page">
             <div className="sites-page-heading">
               <div><p className="sites-eyebrow">PUBLISHING & ACCESS</p><h1>Billing &amp; Plans</h1>
                 <p className="sites-subtitle">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose how long your gym website and management dashboard stay available." : "Purchase or renew publishing for each website independently."}</p></div>

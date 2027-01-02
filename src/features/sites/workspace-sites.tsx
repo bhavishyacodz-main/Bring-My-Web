@@ -202,7 +202,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
       <section className="workspace-main">
         <div className="workspace-content workspace-content-light wm-library">
           <div className="sites-page-heading">
-            <div><h1>My Sites</h1><p className="sites-subtitle">{sites.length ? "Your websites, publishing access and enquiries — all in one place." : "Choose a template and create your first website."}</p></div>
+            <div><h1>My Sites</h1><p className="sites-subtitle">{sites.length ? "Manage your websites and share your links." : "Choose a template and create your first website."}</p></div>
             <div className="sites-heading-actions">
               {sites.length > 0 && <button className="sites-secondary-button wm-refresh" title="Refresh websites" type="button" onClick={() => { setHasRefreshed(true); startRefresh(() => router.refresh()); }} disabled={isRefreshing} aria-label="Refresh websites">
                 <RefreshCw aria-hidden size={17} className={isRefreshing ? "wm-turn" : ""}/><span className="sr-only">{isRefreshing ? "Refreshing…" : "Refresh"}</span>

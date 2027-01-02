@@ -27,7 +27,7 @@ export default async function AccountSettingsPage() {
         <header className="workspace-topbar workspace-topbar-light">
           <span>Account</span><Link className="sites-secondary-button" href="/dashboard/affiliate">Affiliate dashboard</Link>
         </header>
-        <div className="workspace-content workspace-content-light">
+        <div className="workspace-content workspace-content-light bmw-account-page">
           <div className="sites-page-heading">
             <div>
               <p className="sites-eyebrow">YOUR ACCOUNT</p>

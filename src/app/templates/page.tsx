@@ -91,9 +91,9 @@ export default async function TemplatesPage({
         <main className="customer-catalogue-shell bm-discovery">
       <header className="customer-catalogue-heading">
 
-        <small className="bm-eyebrow">Template Gallery</small>
+        
         <h1>What will you <em>create?</em></h1>
-        <p>Start with a free draft. Your edits stay private until you publish.</p>
+        <p>Find a design, personalize it for free and publish when you’re ready.</p>
       </header>
       {available.length > 0 || query || category ? <TemplateSearchFilters
         query={query}

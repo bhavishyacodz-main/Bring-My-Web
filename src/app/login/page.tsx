@@ -28,12 +28,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <aside className="login-brand-panel" aria-label="About BringMyWeb">
         <Link href="/" className="login-brand"><span className="login-brand-mark">B</span> BringMyWeb</Link>
         <div className="login-brand-content">
-          <h2>From an idea to a link.</h2>
-          <p>Make a website for the moments that matter. Make it yours, then share it with anyone.</p>
+          <h2>Your idea deserves a website.</h2>
+          <p>Choose a design. Make it yours. Share a link when you’re ready.</p>
           <div className="login-showcase" aria-hidden="true">
             <div className="login-showcase-card">
-              <div className="login-invite-top"><span>THE LITTLE DETAILS</span><CalendarDays size={19} strokeWidth={1.7}/></div>
-              <span className="login-invite-label">YOU ARE INVITED</span>
+              <div className="login-invite-top"><span>Invitation preview</span><CalendarDays size={19} strokeWidth={1.7}/></div>
+              <span className="login-invite-label">A little celebration</span>
               <strong>A day worth<br/><em>remembering.</em></strong>
               <p>A small gathering, good people and a reason to celebrate.</p>
               <div className="login-invite-bottom"><span>SATURDAY · 6:00 PM</span><span>SEE YOU THERE ↗</span></div>
