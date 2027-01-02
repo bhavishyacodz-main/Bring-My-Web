@@ -268,3 +268,14 @@
   .bm-library .bm-brief {grid-template-columns:repeat(3,minmax(0,1fr))}
   .bm-library .bm-brief :is(label:last-of-type,strong) { grid-column:1/-1; }
 }
+.bm-library .bm-diagnosis :is(pre,code) {
+  white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.55 monospace;
+}
+.bm-library .bm-fix pre {
+  margin:5px 0 12px; padding:10px; background:color-mix(in srgb,currentColor 6%,transparent); border-radius:8px;
+}
+.bm-library .bm-fix :is(del,ins) { padding:2px 3px; font-weight:700; }
+.bm-library .bm-fix del { background:#dc565637; }
+.bm-library .bm-fix ins { background:#3eb96e40; }
+.bm-library .bm-fix small {display:block; margin-bottom:8px;}
+.bm-library .bm-diagnosis ul { margin:0; padding-left:20px; }

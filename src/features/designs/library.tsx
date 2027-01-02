@@ -9,7 +9,7 @@ import { topics, groups, topicFor, isTopic } from "./categories";
 import { starters } from "./starters";
 import Link from "next/link";
 import {
-  adaptHTML,
+  adaptHTML, htmlLimitations,
   importSections,
   MAX_SOURCE_BYTES,
   MAX_PACKAGE_BYTES,
@@ -24,6 +24,8 @@ import { StudioFormControls } from "./form-controls";
 import { Controls } from "./controls";
 import { buildPrompt, initialBrief } from "./template-brief";
 import { BriefControls } from "./brief-controls";
+import { Diagnosis } from "./diagnosis";
+import { inspectSource } from "./import-check";
 import { cleanSource, importReport, shellSource } from "./import-report";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -72,6 +74,7 @@ export function Library({
   const router = useRouter();
   const [brief,setBrief]=useState(initialBrief);
   const [failure,setFailure]=useState<ReturnType<typeof importReport>>();
+  const [original,setOriginal]=useState<string>();
   const sourceBox=useRef<HTMLTextAreaElement>(null);
   const promptText =
     mode === "SDK" ? buildPrompt(brief) : mode === "HTML" ? customPrompt : prompt;
@@ -102,7 +105,8 @@ export function Library({
     write(pretty(next));
     tell("");
   }
-  function load(value: string, autoAdapt = false) {
+  function load(value: string, autoAdapt = false, before?:string) {
+    setOriginal(before);
     setFailure(undefined);
     selectTool("Details");
     remember(undefined);
@@ -119,16 +123,26 @@ export function Library({
     tell("");
     try {
       const clean = cleanSource(value);
-      if(shellSource(clean)){
-        setFailure(importReport(value,new Error("Incomplete application")));
-        return;
-      }
+
       if (clean.startsWith("<")) {
+        const limits=htmlLimitations(clean);
+        if(shellSource(clean)||limits.length){
+          setFailure(importReport(value,new Error("This HTML uses features that the static converter cannot preserve."),[],limits));
+          return;
+        }
+        setOriginal(value);
         {const loaded=validatedStudioPackage(fromHTML(clean));reset(loaded);write(pretty(loaded));}
         tell("HTML converted. Check your layout and fields before saving.");
         return;
       }
+      if(clean.length>MAX_SOURCE_BYTES)throw Error("Source is too large. Supply a JSON package under 256 KB.");
       const parsed = JSON.parse(clean);
+      if(!parsed?.personal || !parsed?.settings || parsed.base)assertPackageSize(parsed);
+      const findings=inspectSource(clean);
+      if(findings.length){
+        setFailure(importReport(value,new Error("Check the highlighted fields."),findings));
+        return;
+      }
       if (parsed?.personal && parsed?.settings && !parsed.base) {
         const result = convertResume(parsed);
         reset(result);
@@ -136,11 +150,11 @@ export function Library({
         tell(
           "Résumé converted. Photo, phone and email omitted. Review names, links and all remaining text. Use fictional details for shared templates.",
         );
-      } else {assertPackageSize(parsed);reset(validatedStudioPackage(parsed));}
+      } else {reset(validatedStudioPackage(parsed));}
     } catch (e) {
       const html = value.trim().replace(/^```html\s*/i,"").replace(/\s*```$/, "");
       if (autoAdapt && html.startsWith("<")) {
-        adapt(undefined, html);
+        adapt(undefined, value);
         return;
       }
       if(value.trim()) setFailure(importReport(value,e));
@@ -149,7 +163,8 @@ export function Library({
   function adapt(sectionIndex?: number, source = raw) {
     try {
       setFailure(undefined);
-      const result = adaptHTML(source, sectionIndex);
+      const result = adaptHTML(cleanSource(source), sectionIndex);
+      setOriginal(source);
       setSections([]);
       selectSection("");
       remember(undefined);
@@ -162,7 +177,7 @@ export function Library({
       setFailure(importReport(source,e));
       if (sectionIndex === undefined) {
         try {
-          setSections(importSections(source));
+          setSections(importSections(cleanSource(source)));
         } catch {
           setSections([]);
         }
@@ -297,7 +312,15 @@ export function Library({
                   const source = zip
                     ? await readSDKZip(new Uint8Array(await file.arrayBuffer()))
                     : await file.text();
-                  if (zip) parsePackage(JSON.parse(source));
+                  if (zip) {
+                    try {parsePackage(JSON.parse(source));}
+                    catch(error){
+                      load("");
+                      write(source);
+                      setFailure(importReport(source,error));
+                      return;
+                    }
+                  }
                   load(source, !zip);
                 } catch (e) {
                   load("");
@@ -326,6 +349,8 @@ export function Library({
               aria-label="HTML or template JSON"
               onChange={(e) => {
                 setFailure(undefined);
+                setOriginal(undefined);
+                remember(undefined);
                 write(e.target.value);
                 setSections([]);
                 selectSection("");
@@ -337,22 +362,25 @@ export function Library({
               }}
             />
           )}
-          {!spec && failure && <section className="bm-diagnosis" aria-label="Import report">
-            <strong role="alert">{failure.kind} {failure.location}</strong>
-            <p>{failure.reason}</p><p>{failure.fix}</p>
-            {failure.at!==undefined && <button type="button" onClick={()=>{
+          {!spec && failure && <Diagnosis report={failure}
+            show={at=>{
               const el=sourceBox.current;
-              if(!el || failure.at===undefined)return;
+              if(!el)return;
+              const offset=raw.slice(0,at).replace(/\r\n/g,"\n").length;
               el.focus();
-              el.setSelectionRange(failure.at,failure.at+1);
-            }}>Show in source</button>}
-            <details><summary>Repair instructions for AI</summary>
-            <textarea aria-label="Repair instructions" rows={5} value={failure.repair} readOnly onFocus={e=>e.target.select()}/></details>
-          </section>}
+              el.setSelectionRange(offset,offset+1);
+            }}
+            apply={fixed=>load(fixed,false,raw)}
+          />}
+          {spec && original && <button type="button" onClick={()=>{
+            if(!confirm("Replace this preview and its edits with the original source?"))return;
+            load("");
+            write(original);
+          }}>Restore original source</button>}
           {!spec && <button className="bm-primary" disabled={!raw.trim()} onClick={() => load(raw, true)}>
             Validate & preview
           </button>}
-          {!spec && raw.trim().startsWith("<") && (
+          {!spec && cleanSource(raw).startsWith("<") && (
             <div className="bm-adapt">
               <button onClick={() => adapt()}>Adapt incompatible HTML</button>
               <small>
@@ -482,6 +510,7 @@ export function Library({
                 acknowledge(false);
                 reset(undefined);
                 tell("");
+                setOriginal(undefined);
                 write("");
                 setResponses([]);
               }}

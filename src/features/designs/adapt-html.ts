@@ -375,3 +375,26 @@ export function adaptHTML(source: string, sectionIndex?: number) {
     ),
   };
 }
+
+
+// Inspect inert nodes before conversion so owners can decide whether losing
+// browser behaviour is acceptable. Do not mount or run imported content.
+export function htmlLimitations(source:string){
+ const root=inertRoot(source);
+ const checks=[
+  ["script","Script elements are omitted. JavaScript interactions will need native widgets."],
+  ["canvas","Canvas drawing, scratch cards and games need a native equivalent."],
+  ["iframe,object,embed","Embedded pages and objects will be omitted."],
+  ["video,audio","Embedded audio and video will be omitted."],
+  ["form,input,select,textarea","Form controls need a native registration slot."],
+  ["link[rel~=stylesheet]","Linked CSS will be omitted. Include supported styles in the source."],
+  ["svg","Inline SVG graphics may be omitted."],
+ ];
+ const messages=checks.flatMap(([selector,label])=>{
+    const count=root.querySelectorAll(selector).length;
+    return count?[label+" ("+count+")"]:[];
+ });
+ if(Array.from(root.querySelectorAll("*")).some(el=>el.getAttributeNames().some(key=>/^on/i.test(key))))
+   messages.push("Inline event handlers will be removed.");
+ return messages;
+}

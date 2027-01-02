@@ -30,6 +30,30 @@ export type Block = {
   children?: Block[];
 };
 import { validateStory } from "./story-model";
+export const layoutAttributes = [
+  "tag",
+  "style",
+  "text",
+  "label",
+  "children",
+  "motion",
+  "hover",
+  "reveal",
+  "presentation",
+  "group",
+  "editable",
+  "required",
+  "animation",
+  "responsive",
+  "anchor",
+  "href",
+  "page",
+  "whatsappMessage",
+  "slot",
+  "formId",
+  "icon",
+  "defaultImageUrl",
+];
 export const tags =
   "deck story div header footer main article section aside h1 h2 h3 h4 p small strong b em span ul ol li blockquote details summary br hr a cover photo registration rsvp menu nav drawer gallery table caption thead tbody tfoot tr th td tabs tab counter icon".split(
     " ",
@@ -86,30 +110,7 @@ export function inspectLayout(root: Block) {
       !tags.includes(node.tag) ||
       Object.keys(node).some(
         (k) =>
-          ![
-            "tag",
-            "style",
-            "text",
-            "label",
-            "children",
-            "motion",
-            "hover",
-            "reveal",
-            "presentation",
-            "group",
-            "editable",
-            "required",
-            "animation",
-            "responsive",
-            "anchor",
-            "href",
-            "page",
-            "whatsappMessage",
-            "slot",
-            "formId",
-            "icon",
-            "defaultImageUrl",
-          ].includes(k),
+          !layoutAttributes.includes(k),
       )
     )
       throw Error("Unsupported layout element or attribute: " + node.tag);
