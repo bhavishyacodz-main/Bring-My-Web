@@ -104,7 +104,7 @@ export default async function DesignDetail({
             templateId={"studio_" + id}
             templateName={p.name}
             accountScope={user.id}
-            nextPath={gallery}
+            nextPath={path}
             initialName={detailParams.draftTemplate === "studio_" + id && typeof detailParams.draftName === "string" ? detailParams.draftName.slice(0, 80) : undefined}
           />
         ) : (
