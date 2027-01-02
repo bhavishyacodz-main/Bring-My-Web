@@ -43,6 +43,13 @@ describe("workspace site status rules", () => {
     expect(matchesWorkspaceSiteFilter(unknown, "unconfirmed")).toBe(true);
   });
 
+  it("keeps deletion-pending websites out of published and draft filters", () => {
+    const pending = site({ status: "published" });
+    expect(getWorkspaceSiteCategory(pending.status, true)).toBe("pending");
+    expect(matchesWorkspaceSiteFilter({ ...pending, deletion: { requestedAt: "2026-12-22T10:00:00.000Z", graceUntil: "2027-01-05T10:00:00.000Z" } }, "published")).toBe(false);
+    expect(matchesWorkspaceSiteFilter({ ...pending, deletion: { requestedAt: "2026-12-22T10:00:00.000Z", graceUntil: "2027-01-05T10:00:00.000Z" } }, "unconfirmed")).toBe(true);
+  });
+
   it("counts every status category exactly once", () => {
     expect(countWorkspaceSiteCategories([
       site({ status: "draft" }),
