@@ -25,6 +25,7 @@ import {
 import { Check, ArrowRight, Star, MapPin, Phone, Mail, Heart, ShoppingBag, Clock } from "lucide-react";
 import { GalleryWidget, TabsWidget,CounterWidget } from "./widgets";
 import "./custom.css";
+import { Story } from "./story";
 
 export function LayoutFields({
   spec,
@@ -566,7 +567,7 @@ export function CustomPage({
       node.text ?? node.children?.map(render),
     );
   }
-  const content = render(layout, 0);
+  const content = layout.tag === "story" ? <Story key={JSON.stringify([spec.slug,page,layout.children?.map(s=>[s.label,s.children?.length])])} stages={layout.children!} fields={fields}/> : render(layout, 0);
   return (
     <div
       ref={root}
@@ -578,3 +579,4 @@ export function CustomPage({
     </div>
   );
 }
+

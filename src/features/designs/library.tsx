@@ -31,6 +31,7 @@ import { designFor } from "../templates/instant/model";
 import { birthdayThemes } from "../templates/instant/birthday-model";
 import { palettes, packageLayouts, parsePackage, seed, defaultImageCount, type Package } from "./package";
 import { samples, prompt } from "./examples";
+import { peaceStory } from "./peace-story";
 import { sdkExample, sdkPrompt } from "./sdk-prompt";
 import { MAX_ZIP_BYTES, readSDKZip } from "./sdk-zip";
 import { validatedStudioPackage } from "./validate-draft";
@@ -254,6 +255,7 @@ export function Library({
       <div className="bm-grid">
         <section>
           <h2 id="bm-import">Import a design</h2>
+          <button type="button" onClick={()=>load(pretty(peaceStory))}>Try interactive Peace Treaty</button>
           <p>
             Upload a file or paste your design below. Review the conversion, check the phone preview, then set prices and save privately.
           </p>
@@ -876,3 +878,4 @@ export function Library({
     </div>
   );
 }
+
