@@ -70,14 +70,14 @@ export default async function TemplatesPage({
   const all=listCustomerTemplates()
   const available=[...all.map(t=>topicFor(t.slug)),...(listings??[]).map(({package:p})=>topicFor(p.base,p.topic,!!p.menu))];
   const featureOptions = [
-    ...(all.some(t => Boolean(designFor(t.slug)?.inbox)) || (listings ?? []).some(t => Boolean(t.package.forms)) ? [{ value: "responses", label: "Collect responses" }] : []),
+    ...(all.some(t => Boolean(designFor(t.slug)?.inbox)) || (listings ?? []).some(t => Boolean(t.package.forms) || t.package.base === "digital-invitation") ? [{ value: "responses", label: "Collect responses" }] : []),
     ...(all.some(t => designFor(t.slug)?.slug === "product-catalogue") || (listings ?? []).some(t => Boolean(t.package.menu)) ? [{ value: "catalogue", label: "Product catalogue" }] : []),
     ...(all.some(t => ["interactive-resume", "marriage-biodata"].includes(designFor(t.slug)?.slug ?? "")) || (listings ?? []).some(t => Boolean(t.package.profile)) ? [{ value: "profile", label: "Profile & portfolio" }] : []),
   ];
   const categories=Object.keys(topics).filter(t=>available.some(a=>a===t)||category===t);
   const imported=(listings??[]).filter(({package:p})=>{
     const t=topicFor(p.base,p.topic,!!p.menu)
-    return matchesTopic(t,category)&&(!feature||(feature==="responses"?Boolean(p.forms):feature==="catalogue"?Boolean(p.menu):Boolean(p.profile)))&&searchDesign(t,query,[p.name,p.description,p.base,p.menu?"WhatsApp food order cart":""])
+    return matchesTopic(t,category)&&(!feature||(feature==="responses"?(Boolean(p.forms)||p.base==="digital-invitation"):feature==="catalogue"?Boolean(p.menu):Boolean(p.profile)))&&searchDesign(t,query,[p.name,p.description,p.base,p.menu?"WhatsApp food order cart":""])
   });
   const templates=all.filter(p=>{
     const t=topicFor(p.slug)
