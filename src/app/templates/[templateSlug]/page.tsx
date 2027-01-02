@@ -97,6 +97,10 @@ export default async function CustomerTemplatePreviewPage({
 
         <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link><h1>{template.manifest.name}</h1>
         <p>{template.manifest.description}</p>
+        <div className="bm-detail-meta">
+          <span>Free to customize</span>
+          {startingPlan ? <span>From ₹{startingPlan.priceInr.toLocaleString("en-IN")} · {startingPlanDuration}</span> : <span>{plansUnavailable ? "Publishing prices unavailable" : "No publishing plan available"}</span>}
+        </div>
         <div className="catalogue-edit-actions">
         {siteLookupFailed ? (
           <p role="alert">We couldn’t check your websites. <Link href={returnTo}>Retry in the gallery</Link></p>
