@@ -55,6 +55,12 @@ describe("publication controls UI contracts", () => {
     expect(isPublicationRestoreDisabled(true, true)).toBe(true);
   });
 
+  it("links to the authenticated private draft preview from publication controls", () => {
+    const source = readFileSync("src/features/templates/publication-controls.tsx", "utf8");
+    expect(source).toContain('href={"/dashboard/sites/" + encodeURIComponent(siteId) + "/preview"}');
+    expect(source).toContain("Preview private draft");
+  });
+
   it("keeps publish disabled and explains the unsaved-draft gate", () => {
     const html = renderToStaticMarkup(
       <PublicationControls
