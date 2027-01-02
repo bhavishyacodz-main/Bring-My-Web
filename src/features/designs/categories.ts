@@ -53,10 +53,10 @@ const searchAliases: Partial<Record<Topic, string>> = {
   registration: "collect forms responses sign up signup register event",
   feedback: "collect forms responses survey",
   applications: "collect forms responses apply waitlist",
-  food: "qr code barcode restaurant cafe menu",
+  food: "qr code qr menu barcode restaurant cafe menu digital menu scan menu",
   shops: "shop store products catalog",
   profiles: "cv resume biodata",
-  portfolios: "creator influencer media kit",
+  portfolios: "portfolio portfolios creator influencer media kit work samples projects photography designer",
 };
 
 export function searchDesign(t: Topic, query: string, words: string[]) {
