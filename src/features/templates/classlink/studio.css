@@ -1,10 +1,10 @@
 .cls-root {
   --panel: #fff;
-  --bg: #edf1f6;
-  --line: #dbe1ea;
-  --text: #192331;
-  --quiet: #546074;
-  --blue: #4054c9;
+  --bg: #f1f1f1;
+  --line: #e0e0e0;
+  --text: #222222;
+  --quiet: #5f5f5f;
+  --blue: #585858;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -16,12 +16,12 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] .cls-root {
-  --panel: #172030;
-  --bg: #0c1320;
-  --line: #344257;
-  --text: #f6f8fc;
-  --quiet: #b2bfd4;
-  --blue: #5367db;
+  --panel: #1f1f1f;
+  --bg: #121212;
+  --line: #414141;
+  --text: #f8f8f8;
+  --quiet: #bebebe;
+  --blue: #6b6b6b;
   color-scheme: dark;
 }
 .cls-root * {
@@ -84,7 +84,7 @@
   cursor: default;
 }
 .cls-root :is(.cls-tools, .cls-bar, .cls-sheet) button:enabled:hover {
-  box-shadow: 0 0 0 2px #8299ef;
+  box-shadow: 0 0 0 2px #9a9a9a;
 }
 .cls-work {
   display: flex;
@@ -104,7 +104,7 @@
 .cls-screen {
   width: 100%;
   margin: auto;
-  box-shadow: 0 8px 30px #0d183519;
+  box-shadow: 0 8px 30px #18181819;
   overflow: hidden;
   border-radius: 18px;
 }
@@ -198,12 +198,12 @@
   flex-direction: column;
 }
 .cls-sample i {
-  background: #b6d9ec;
+  background: #d3d3d3;
   flex: 1;
   border-radius: 6px;
 }
 .cls-sample i:first-child {
-  background: repeating-linear-gradient(transparent 0 7px, #abb6d4 7px 11px);
+  background: repeating-linear-gradient(transparent 0 7px, #b6b6b6 7px 11px);
 }
 .cls-tip {
   padding: 8px;

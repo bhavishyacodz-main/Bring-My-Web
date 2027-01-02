@@ -2,28 +2,28 @@
 /* Gallery thumbnails lead to a focused, full-screen form preview. */
 .ss-form-library-modal { width:min(1120px,100%); }
 .ss-form-library-grid { grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); }
-.ss-form-library-card { display:flex; flex-direction:column; width:100%; min-width:0; padding:0; overflow:hidden; border:1px solid #E2E8F0; border-radius:19px; background:#fff; color:#0F172A; text-align:left; cursor:pointer; transition:transform .18s ease,border-color .18s ease,background .18s ease; }
-.ss-form-library-card:hover:not(:disabled),.ss-form-library-card:focus-visible { transform:translateY(-3px); border-color:#4338CA; background:#fff; outline:0; }
+.ss-form-library-card { display:flex; flex-direction:column; width:100%; min-width:0; padding:0; overflow:hidden; border:1px solid #e7e7e7; border-radius:19px; background:#fff; color:#171717; text-align:left; cursor:pointer; transition:transform .18s ease,border-color .18s ease,background .18s ease; }
+.ss-form-library-card:hover:not(:disabled),.ss-form-library-card:focus-visible { transform:translateY(-3px); border-color:#454545; background:#fff; outline:0; }
 .ss-form-library-card:disabled { opacity:.48; cursor:not-allowed; }
 .ss-form-library-card__body { display:grid; gap:8px; padding:13px 14px 15px; }
-.ss-form-library-card__title { color:#0F172A; font-size:15px; }
-.ss-form-library-card__description { min-height:34px; color:#475569; font-size:11px; line-height:1.5; }
-.ss-form-library-card__hint { color:#4338CA; font-size:11px; font-weight:800; }
+.ss-form-library-card__title { color:#171717; font-size:15px; }
+.ss-form-library-card__description { min-height:34px; color:#535353; font-size:11px; line-height:1.5; }
+.ss-form-library-card__hint { color:#454545; font-size:11px; font-weight:800; }
 .ss-form-library-detail { display:flex; flex-direction:column; min-height:100%; }
-.ss-form-library-detail__header { display:flex; align-items:center; gap:18px; padding-bottom:16px; border-bottom:1px solid #E2E8F0; }
-.ss-form-library-back { min-height:40px; padding:0 14px; border:1px solid #E2E8F0; border-radius:12px; background:#fff; color:#0F172A; font-weight:750; cursor:pointer; }
+.ss-form-library-detail__header { display:flex; align-items:center; gap:18px; padding-bottom:16px; border-bottom:1px solid #e7e7e7; }
+.ss-form-library-back { min-height:40px; padding:0 14px; border:1px solid #e7e7e7; border-radius:12px; background:#fff; color:#171717; font-weight:750; cursor:pointer; }
 .ss-form-library-detail__header .ss-form-library-eyebrow { margin-right:auto; }
 .ss-form-library-detail__content { display:grid; grid-template-columns:minmax(210px,.7fr) minmax(0,1.3fr); align-items:start; gap:26px; flex:1; padding:26px 4px; overflow:auto; }
 .ss-form-library-detail__copy { position:sticky; top:0; display:grid; gap:12px; padding:12px 4px; }
-.ss-form-library-detail__copy > span { color:#4338CA; font-size:11px; font-weight:850; letter-spacing:.12em; text-transform:uppercase; }
-.ss-form-library-detail__copy h2 { margin:0; color:#0F172A; font-size:clamp(26px,4vw,38px); line-height:1.1; }
-.ss-form-library-detail__copy p { margin:0; color:#475569; font-size:14px; line-height:1.65; }
-.ss-form-library-detail__copy small { color:#4338CA; font-size:10px; font-weight:850; letter-spacing:.12em; }
-.ss-form-library-live-preview { min-width:0; overflow:hidden; border:1px solid #e7e4f0; border-radius:18px; background:#fff; box-shadow:0 20px 60px rgba(0,0,0,.2); }
+.ss-form-library-detail__copy > span { color:#454545; font-size:11px; font-weight:850; letter-spacing:.12em; text-transform:uppercase; }
+.ss-form-library-detail__copy h2 { margin:0; color:#171717; font-size:clamp(26px,4vw,38px); line-height:1.1; }
+.ss-form-library-detail__copy p { margin:0; color:#535353; font-size:14px; line-height:1.65; }
+.ss-form-library-detail__copy small { color:#454545; font-size:10px; font-weight:850; letter-spacing:.12em; }
+.ss-form-library-live-preview { min-width:0; overflow:hidden; border:1px solid #e6e6e6; border-radius:18px; background:#fff; box-shadow:0 20px 60px rgba(0,0,0,.2); }
 .ss-form-library-live-preview .dimw-universal-form { padding:clamp(24px,4vw,48px); }
-.ss-form-library-detail__footer { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:16px; border-top:1px solid #E2E8F0; }
-.ss-form-library-detail__footer > span { color:#475569; font-size:11px; }
-.ss-form-library-select { min-height:48px; padding:0 28px; border:0; border-radius:999px; background:#4338CA; color:#fff; font-size:13px; font-weight:850; cursor:pointer; box-shadow:0 9px 24px rgba(105,95,222,.3); }
+.ss-form-library-detail__footer { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:16px; border-top:1px solid #e7e7e7; }
+.ss-form-library-detail__footer > span { color:#535353; font-size:11px; }
+.ss-form-library-select { min-height:48px; padding:0 28px; border:0; border-radius:999px; background:var(--product-action); color:var(--product-action-ink); font-size:13px; font-weight:850; cursor:pointer; box-shadow:0 9px 24px rgba(106,106,106,.3); }
 .ss-form-library-select:disabled { opacity:.45; cursor:not-allowed; }
 @media(max-width:680px) {
  .ss-form-library-detail__header { gap:10px; }
@@ -77,7 +77,7 @@
   min-width:0;
   margin:0 auto;
   overflow:visible;
-  border:1px solid #e7e4f0;
+  border:1px solid #e6e6e6;
   border-radius:20px;
   background:#fff;
 }
@@ -88,7 +88,7 @@
   min-width:0;
   margin:0 auto;
   padding:clamp(20px,3vw,38px);
-  color:#28263a;
+  color:#282828;
   background:#fff;
   text-align:left;
 }
@@ -138,6 +138,6 @@
 
 
 /* Keyboard focus is distinct from hover; preview form artwork is unchanged. */
-.ss-form-library-card:focus-visible,.ss-form-library-back:focus-visible,.ss-form-library-select:focus-visible { outline:3px solid #2563EB; outline-offset:3px; }
+.ss-form-library-card:focus-visible,.ss-form-library-back:focus-visible,.ss-form-library-select:focus-visible { outline:3px solid #606060; outline-offset:3px; }
 .ss-form-library-back { min-height:44px; }
 @media(prefers-reduced-motion:reduce) { .ss-form-library-card { transition:none; } .ss-form-library-card:hover:not(:disabled),.ss-form-library-card:focus-visible { transform:none; } }

@@ -31,10 +31,10 @@ describe("scoped BMW product UI foundation", () => {
       "--bmw-ui-warning", "--bmw-ui-danger",
     ]) expect(css).toContain(token);
     expect(css).toContain(':root[data-theme="dark"] .bmw-ui');
-    expect(css).toContain("#faf9f6");
-    expect(css).toContain("#15151a");
-    expect(css).toContain("#5741d9");
-    expect(css).toContain("#b5a6ff");
+    expect(css).toContain("--bmw-ui-canvas: #ffffff");
+    expect(css).toContain("--bmw-ui-canvas: #000000");
+    expect(css).toContain("--bmw-ui-accent: #000000");
+    expect(css).toContain("--bmw-ui-accent: #ffffff");
   });
 
   it("keeps component selectors opt-in and avoids broad element styling", () => {

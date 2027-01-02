@@ -46,7 +46,7 @@
   border-radius: 12px;
   padding: 6px;
   background: var(--surface);
-  box-shadow: 0 14px 36px rgb(15 23 42 / 16%);
+  box-shadow: 0 14px 36px rgb(23 23 23 / 16%);
 }
 
 .workspace-site-menu-item {
@@ -76,7 +76,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgb(15 23 42 / 56%);
+  background: rgb(23 23 23 / 56%);
 }
 
 .workspace-site-dialog {
@@ -86,7 +86,7 @@
   padding: 24px;
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 24px 80px rgb(15 23 42 / 25%);
+  box-shadow: 0 24px 80px rgb(23 23 23 / 25%);
 }
 
 .workspace-site-dialog h3 {
@@ -156,8 +156,8 @@
 
 .workspace-draft-preview {
   min-height: 100vh;
-  background: #f8fafc;
-  color: #0f172a;
+  background: #fafafa;
+  color: #171717;
 }
 
 .workspace-draft-preview-bar {
@@ -168,7 +168,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e7e7e7;
   padding: 16px clamp(16px, 4vw, 40px);
   background: rgb(255 255 255 / 96%);
   backdrop-filter: blur(12px);
@@ -182,14 +182,14 @@
 
 .workspace-draft-preview-bar p {
   margin: 5px 0 0;
-  color: #64748b;
+  color: #727272;
   font-size: .85rem;
   line-height: 1.45;
 }
 
 .workspace-draft-preview-bar .workspace-draft-preview-eyebrow {
   margin: 0 0 4px;
-  color: #4f46e5;
+  color: #535353;
   font-size: .68rem;
   font-weight: 800;
   letter-spacing: .1em;
@@ -228,7 +228,7 @@
   aspect-ratio: 16 / 5;
   overflow: hidden;
   isolation: isolate;
-  background: #172033;
+  background: #202020;
 }
 
 .workspace-site-cover > .workspace-site-art {
@@ -259,7 +259,7 @@
   border: 1px solid rgb(255 255 255 / 24%);
   border-radius: 999px;
   padding: 4px 8px;
-  background: rgb(15 23 42 / 72%);
+  background: rgb(23 23 23 / 72%);
   color: #fff;
   font-size: .68rem;
   font-weight: 650;
@@ -284,9 +284,9 @@
 .wm-library .sites-search input {min-height:42px}
 .wm-library .sites-filter-row {border:0;gap:6px;margin:0}
 .wm-library .sites-filter-row button {border:1px solid transparent;border-radius:999px;min-height:42px;padding:8px 12px}
-.wm-library .sites-filter-row button.active {background:var(--ui-surface);border-color:var(--ui-border);color:var(--ui-text);box-shadow:0 2px 4px #17203308}
+.wm-library .sites-filter-row button.active {background:var(--ui-surface);border-color:var(--ui-border);color:var(--ui-text);box-shadow:0 2px 4px #1f1f1f08}
 .wm-library .sites-filter-context {margin:12px 0 14px}
-.wm-library .workspace-site-card {overflow:visible;border-radius:20px;box-shadow:0 4px 14px #14234807;align-content:start}
+.wm-library .workspace-site-card {overflow:visible;border-radius:20px;box-shadow:0 4px 14px #22222207;align-content:start}
 .wm-library .workspace-site-card:has(details[open]){position:relative;z-index:5}
 .wm-library .workspace-site-cover {border-radius:19px 19px 0 0;aspect-ratio:2.7}
 .wm-library .workspace-site-card-copy {display:flex;flex-direction:column;gap:14px;min-width:0;padding:20px;align-items:stretch}
@@ -305,7 +305,7 @@
 .wm-academy {height:100%;display:grid;place-items:center;background:radial-gradient(ellipse at 75% 0%,#238372,transparent 65%),#075748}
 .wm-academy svg{height:100%;position:absolute;inset:0;margin:auto;max-width:100%}
 .wm-library .sites-empty-filter {background:var(--ui-surface);border-radius:22px;padding:clamp(32px,6vw,72px) 18px}
-.wm-library .sites-empty-filter>svg{color:#6570e3;margin:auto}
+.wm-library .sites-empty-filter>svg{color:#767676;margin:auto}
 @media(min-width:850px) {
   .wm-library .workspace-site-cards:has(>:only-child){grid-template-columns:1fr}
   .wm-library .workspace-site-cards--list .workspace-site-card,.wm-library .workspace-site-card:only-child {display:grid;grid-template-columns:minmax(190px,30%) minmax(0,1fr);align-items:stretch}
@@ -335,15 +335,15 @@
    even if the session expires, the draft is removed or the renderer is unavailable. */
 .workspace-draft-cover-canvas { min-height: 100vh; overflow: hidden; }
 .workspace-instant-cover {
-  --cover-bg: #e8edff; --cover-ink: #242a67; --cover-accent: #b9c2f9;
+  --cover-bg: #ededed; --cover-ink: #2d2d2d; --cover-accent: #c4c4c4;
   display: flex; align-items: center; justify-content: space-between; gap: 8%;
   height: 100%; padding: 8%; background: var(--cover-bg); color: var(--cover-ink);
 }
-.workspace-instant-cover[data-design="birthday-surprise"] { --cover-bg: #fce6e8; --cover-ink: #752e46; --cover-accent: #f1a6b4; }
+.workspace-instant-cover[data-design="birthday-surprise"] { --cover-bg: #ebebeb; --cover-ink: #752e46; --cover-accent: #f1a6b4; }
 .workspace-instant-cover[data-design="digital-invitation"] { --cover-bg: #f2eadb; --cover-ink: #57452b; --cover-accent: #ddc9a4; }
 .workspace-instant-cover[data-design="smart-registration"] { --cover-bg: #dcece5; --cover-ink: #164d40; --cover-accent: #91c8b4; }
 .workspace-instant-cover[data-design="marriage-biodata"] { --cover-bg: #fae8d9; --cover-ink: #743a24; --cover-accent: #e9b294; }
-.workspace-instant-cover[data-design="interactive-resume"] { --cover-bg: #dbe7f6; --cover-ink: #203f64; --cover-accent: #9bb9dd; }
+.workspace-instant-cover[data-design="interactive-resume"] { --cover-bg: #e6e6e6; --cover-ink: #3b3b3b; --cover-accent: #b5b5b5; }
 .workspace-instant-cover[data-design="product-catalogue"] { --cover-bg: #f4e9dc; --cover-ink: #5c3926; --cover-accent: #d5ad8f; }
 .workspace-instant-cover-copy { min-width: 0; display: grid; gap: 5px; }
 .workspace-instant-cover-copy > div { font-family: Georgia, serif; font-size: clamp(1.2rem, 3vw, 2.1rem); font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
@@ -354,7 +354,7 @@
 .wm-library .workspace-site-cards--grid .workspace-site-card:not(:only-child) .workspace-site-cover{aspect-ratio:1.85}
 .wm-library .workspace-site-cards .workspace-site-card{background:var(--ui-surface);border-color:var(--ui-border)}
 .wm-library .workspace-site-card-copy{overflow-wrap:anywhere;min-width:0}
-@media(prefers-reduced-motion:no-preference){.wm-library .workspace-site-card{transition:box-shadow .2s ease,border-color .2s ease}.wm-library .workspace-site-card:is(:hover,:focus-within){border-color:#8581ff;box-shadow:0 9px 24px #15133812}}
+@media(prefers-reduced-motion:no-preference){.wm-library .workspace-site-card{transition:box-shadow .2s ease,border-color .2s ease}.wm-library .workspace-site-card:is(:hover,:focus-within){border-color:#8b8b8b;box-shadow:0 9px 24px #16161612}}
 
 
 /* My Sites control-center cards: keep lifecycle actions and management distinct. */

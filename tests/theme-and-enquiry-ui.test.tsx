@@ -121,8 +121,8 @@ describe("platform theme coverage", () => {
       expect(stackCss).toContain(selector);
     }
     expect(stackCss).toContain("Dark-mode coverage for secondary Creative Studio tools.");
-    expect(stackCss).toContain("background: #182230;");
-    expect(stackCss).toContain("color: #cbd5e1;");
+    expect(stackCss).toContain("background: #222222;");
+    expect(stackCss).toContain("color: #d4d4d4;");
 
   });
 
@@ -139,8 +139,8 @@ describe("platform theme coverage", () => {
     ]) {
       expect(easyEditorCss).toContain(selector);
     }
-    expect(easyEditorCss).toContain('background:#172033;');
-    expect(easyEditorCss).toContain('color:#f8fafc;');
+    expect(easyEditorCss).toContain('background:#202020;');
+    expect(easyEditorCss).toContain('color:#fafafa;');
   });
 
 
@@ -148,7 +148,7 @@ describe("platform theme coverage", () => {
     expect(easyEditorCss).toContain(".guided-palette-swatches > i");
     expect(easyEditorCss).toContain("grid-template-columns:repeat(4,minmax(0,1fr))");
     expect(easyEditorCss).toContain(".guided-palette-swatches > b");
-    expect(easyEditorCss).toContain("box-shadow:0 0 0 2px #6366f1");
+    expect(easyEditorCss).toContain("box-shadow:0 0 0 2px #777777");
   });
 
   it("styles field-level validation blockers for both account themes", () => {

@@ -246,12 +246,12 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       });
       await page.waitForFunction(() => ["light", "dark"].includes(document.documentElement.dataset.theme ?? ""));
       const editorThemeMode = await page.evaluate(() => document.documentElement.dataset.theme);
-      const expectedEditorSurface = editorThemeMode === "dark" ? "rgb(38, 54, 77)" : "rgb(241, 245, 249)";
+      const expectedEditorSurface = editorThemeMode === "dark" ? "rgb(26, 26, 26)" : "rgb(247, 247, 247)";
       assert.equal(editorSurfaceTheme?.[0].background, expectedEditorSurface,
         "Draft recovery must use the active semantic secondary surface");
       assert.notEqual(editorSurfaceTheme?.[1].background, "rgb(255, 250, 235)",
         "Stale recovery must not retain the old light-only warning surface");
-      assert.equal(editorSurfaceTheme?.[1].color, editorThemeMode === "dark" ? "rgb(248, 250, 252)" : "rgb(15, 23, 42)",
+      assert.equal(editorSurfaceTheme?.[1].color, editorThemeMode === "dark" ? "rgb(255, 255, 255)" : "rgb(17, 17, 17)",
         "Stale recovery text must follow the active high-contrast platform text token");
       assert.equal(editorSurfaceTheme?.[2].background, expectedEditorSurface,
         "Ready-made section tools must use the active semantic secondary surface");
@@ -272,15 +272,15 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.ok(theme.mode === "light" || theme.mode === "dark", "The app must initialize a supported appearance mode");
       assert.equal(theme.colorScheme, theme.mode, "Browser controls must follow the selected app appearance");
       if (theme.mode === "dark") {
-        assert.equal(theme.background, "#0f172a", "Dark theme background token must use the semantic slate palette");
-        assert.equal(theme.surface, "#1e293b", "Dark theme surface token must use the semantic raised surface");
-        assert.equal(theme.accent, "#818cf8", "Dark theme accent token must use the accessible indigo palette");
+        assert.equal(theme.background, "#000000", "Dark theme background token must use the semantic neutral palette");
+        assert.equal(theme.surface, "#111111", "Dark theme surface token must use the semantic raised surface");
+        assert.equal(theme.accent, "#ffffff", "Dark theme accent token must use the monochrome palette");
       } else {
-        assert.equal(theme.background, "#f8fafc", "Light theme background token must use the slate palette");
+        assert.equal(theme.background, "#ffffff", "Light theme background token must use the neutral palette");
         assert.equal(theme.surface, "#ffffff", "Light theme surface token must use white");
-        assert.equal(theme.accent, "#4f46e5", "Light theme accent token must use the brand palette");
+        assert.equal(theme.accent, "#000000", "Light theme accent token must use the brand palette");
       }
-      assert.equal(theme.editorBackground, theme.mode === "dark" ? "rgb(30, 41, 59)" : "rgb(255, 255, 255)",
+      assert.equal(theme.editorBackground, theme.mode === "dark" ? "rgb(17, 17, 17)" : "rgb(255, 255, 255)",
         "Editor platform chrome must use the active semantic surface");
       assert.notEqual(theme.editorBorderRadius, "0px",
         "Editor must retain its rounded workspace frame");
@@ -839,13 +839,13 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       };
     });
     assert.ok(["light", "dark"].includes(authTheme.mode));
-    assert.equal(authTheme.background, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(30, 41, 59)", "Authentication panel must use the active theme surface");
-    assert.equal(authTheme.foreground, authTheme.mode === "light" ? "rgb(15, 23, 42)" : "rgb(248, 250, 252)", "Authentication panel must use readable theme text");
-    assert.equal(authTheme.heading, authTheme.mode === "light" ? "rgb(15, 23, 42)" : "rgb(248, 250, 252)",
+    assert.equal(authTheme.background, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(17, 17, 17)", "Authentication panel must use the active theme surface");
+    assert.equal(authTheme.foreground, authTheme.mode === "light" ? "rgb(17, 17, 17)" : "rgb(255, 255, 255)", "Authentication panel must use readable theme text");
+    assert.equal(authTheme.heading, authTheme.mode === "light" ? "rgb(17, 17, 17)" : "rgb(255, 255, 255)",
       "Authentication heading must use readable theme text");
-    assert.equal(authTheme.description, authTheme.mode === "light" ? "rgb(71, 85, 105)" : "rgb(203, 213, 225)",
+    assert.equal(authTheme.description, authTheme.mode === "light" ? "rgb(102, 102, 102)" : "rgb(161, 161, 161)",
       "Authentication description must use readable secondary theme text");
-    assert.equal(authTheme.label, authTheme.mode === "light" ? "rgb(15, 23, 42)" : "rgb(248, 250, 252)",
+    assert.equal(authTheme.label, authTheme.mode === "light" ? "rgb(17, 17, 17)" : "rgb(255, 255, 255)",
       "Authentication field labels must use readable theme text");
     assert.ok(contrastRatio(authTheme.heading, authTheme.background) >= 4.5,
       "Authentication heading must meet WCAG AA normal-text contrast");
@@ -854,7 +854,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.ok(contrastRatio(authTheme.label, authTheme.background) >= 4.5,
       "Authentication labels must meet WCAG AA normal-text contrast");
     assert.notEqual(authTheme.radius, "0px", "Authentication panel must retain rounded styling");
-    assert.equal(authTheme.input, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(17, 28, 48)", "Authentication inputs must match the active theme");
+    assert.equal(authTheme.input, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(17, 17, 17)", "Authentication inputs must match the active theme");
     await switchAppearance(page);
     await page.waitForFunction((previous) => document.documentElement.dataset.theme !== previous, authTheme.mode);
     const authThemeAfterSwitch = await page.locator(".auth-panel").evaluate((node) => ({

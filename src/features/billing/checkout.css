@@ -1,6 +1,6 @@
 /* Keep the selected website, checkout and account history visually distinct. */
 .billing-content .billing-journey, #billing-history-title { scroll-margin-top:86px }
-.billing-content .billing-access-overview { padding:18px 22px; border-top:1px solid var(--ui-border); border-inline-start:4px solid #7065ed }
+.billing-content .billing-access-overview { padding:18px 22px; border-top:1px solid var(--ui-border); border-inline-start:4px solid #717171 }
 .billing-access-overview .billing-purchase-heading { flex-direction:row; align-items:center; flex-wrap:wrap }
 .billing-access-overview .billing-purchase-heading h2 { font-size:18px; margin:3px 0 }
 .billing-access-overview > .sites-secondary-button { margin-top:10px }
@@ -8,8 +8,8 @@
 .billing-steps li { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:650; color:var(--ui-muted) }
 .billing-steps li span { display:grid; place-items:center; width:29px; height:29px; border-radius:50%; background:var(--ui-surface); border:1px solid var(--ui-border); font-size:13px }
 .billing-steps li[aria-current] { color:var(--ui-text); font-weight:800 }
-.billing-steps li[aria-current] span { color:#fff; background:#5141ce; border-color:#5141ce; box-shadow:0 0 0 4px #786fee23 }
-.billing-steps li[data-done=true] span { color:white; background:#087655; border-color:#087655 }
+.billing-steps li[aria-current] span { color:var(--product-action-ink); background:var(--product-action); border-color:var(--product-action); box-shadow:0 0 0 4px #7a7a7a23 }
+.billing-steps li[data-done=true] span { color:var(--product-action-ink); background:var(--product-action); border-color:var(--product-action) }
 .billing-content .billing-disclosure summary { color:var(--ui-text); font-size:14px; font-weight:650; cursor:pointer; padding-block:13px; min-height:44px }
 .billing-disclosure .billing-plan-benefits { display:grid; gap:12px; font-size:14px; margin-bottom:14px }
 .billing-content .billing-duration-grid { grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr)); gap:12px }
@@ -17,7 +17,7 @@
 .billing-journey .billing-duration-choice.is-selected { padding:15px }
 .billing-journey .billing-duration-choice span { font-size:14px; padding-right:16px }
 .billing-journey .billing-duration-choice strong { font-size:24px; font-variant-numeric:tabular-nums }
-.billing-journey .billing-duration-choice.is-selected::after { content:"✓"; position:absolute; right:9px; top:11px; color:white; background:#5040c9; border-radius:50%; width:20px; line-height:20px; text-align:center }
+.billing-journey .billing-duration-choice.is-selected::after { content:"✓"; position:absolute; right:9px; top:11px; color:var(--product-action-ink); background:var(--product-action); border-radius:50%; width:20px; line-height:20px; text-align:center }
 .billing-journey .billing-confirmation { max-width:660px; margin:0 auto; padding:clamp(16px,3vw,30px); gap:16px; overflow-wrap:anywhere }
 .billing-journey .billing-confirmation > div { flex-wrap:wrap; align-items:center; font-size:15px; min-width:0 }
 .billing-journey .billing-confirmation p { line-height:1.55; margin:0 }

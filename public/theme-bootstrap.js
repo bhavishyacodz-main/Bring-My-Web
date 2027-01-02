@@ -32,5 +32,5 @@
 
   const theme = saved ?? (systemDark ? "dark" : "light");
   root.dataset.theme = theme;
-  meta?.setAttribute("content", theme === "dark" ? "#000000" : "#f8fafc");
+  meta?.setAttribute("content", theme === "dark" ? "#000000" : "#ffffff");
 })();

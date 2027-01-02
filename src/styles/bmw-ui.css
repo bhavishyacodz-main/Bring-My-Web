@@ -12,31 +12,31 @@
  */
 
 .bmw-ui {
-  --bmw-ui-canvas: #faf9f6;
+  --bmw-ui-canvas: #ffffff;
   --bmw-ui-surface: #ffffff;
-  --bmw-ui-ink: #201f26;
-  --bmw-ui-muted: #625f6b;
-  --bmw-ui-line: #e5e1eb;
-  --bmw-ui-accent: #5741d9;
+  --bmw-ui-ink: #111111;
+  --bmw-ui-muted: #666666;
+  --bmw-ui-line: #e5e5e5;
+  --bmw-ui-accent: #000000;
   --bmw-ui-accent-ink: #ffffff;
-  --bmw-ui-focus: #725df0;
+  --bmw-ui-focus: #555555;
   --bmw-ui-success: #176b45;
   --bmw-ui-warning: #805000;
   --bmw-ui-danger: #b42318;
-  --bmw-ui-shadow: 0 12px 32px rgb(32 31 38 / 10%);
+  --bmw-ui-shadow: 0 12px 32px rgb(32 32 32 / 10%);
   color: var(--bmw-ui-ink);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] .bmw-ui {
-  --bmw-ui-canvas: #15151a;
-  --bmw-ui-surface: #202027;
-  --bmw-ui-ink: #f6f5fa;
-  --bmw-ui-muted: #b9b6c4;
-  --bmw-ui-line: #393743;
-  --bmw-ui-accent: #b5a6ff;
-  --bmw-ui-accent-ink: #20164f;
-  --bmw-ui-focus: #c4b8ff;
+  --bmw-ui-canvas: #000000;
+  --bmw-ui-surface: #111111;
+  --bmw-ui-ink: #ffffff;
+  --bmw-ui-muted: #a1a1a1;
+  --bmw-ui-line: #262626;
+  --bmw-ui-accent: #ffffff;
+  --bmw-ui-accent-ink: #000000;
+  --bmw-ui-focus: #cccccc;
   --bmw-ui-success: #8cddb2;
   --bmw-ui-warning: #f1ca79;
   --bmw-ui-danger: #ffaaa5;
@@ -78,9 +78,9 @@
 }
 
 .bmw-ui .bmw-ui-button--primary {
-  border-color: #5741d9;
-  background: #5741d9;
-  color: #ffffff;
+  border-color: var(--product-action);
+  background: var(--product-action);
+  color: var(--product-action-ink);
 }
 
 .bmw-ui .bmw-ui-button--secondary {
@@ -102,9 +102,9 @@
 }
 
 :root[data-theme="dark"] .bmw-ui .bmw-ui-button--primary {
-  border-color: #b5a6ff;
-  background: #b5a6ff;
-  color: #20164f;
+  border-color: #b0b0b0;
+  background: #b0b0b0;
+  color: #1c1c1c;
 }
 
 :root[data-theme="dark"] .bmw-ui .bmw-ui-button--destructive {
@@ -204,11 +204,11 @@
 .bmw-ui .bmw-ui-skeleton {
   min-height: 12px;
   border-radius: 7px;
-  background: #e9e6ee;
+  background: #e7e7e7;
 }
 
 :root[data-theme="dark"] .bmw-ui .bmw-ui-skeleton {
-  background: #393743;
+  background: #383838;
 }
 
 .bmw-ui .bmw-ui-dialog-surface {

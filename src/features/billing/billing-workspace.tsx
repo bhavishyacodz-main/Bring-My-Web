@@ -971,7 +971,7 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
         order_id: pending.response.razorpayOrderId,
         prefill: pending.response.customerEmail ? { email: pending.response.customerEmail } : undefined,
         notes: { billingOrderId: pending.response.orderId },
-        theme: { color: "#4F46E5" },
+        theme: { color: "#111111" },
         handler: () => {
           setCheckoutActive(false);
           void checkPaymentStatus("submitted");

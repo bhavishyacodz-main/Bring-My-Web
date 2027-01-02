@@ -20,7 +20,7 @@ function readSavedTheme(): string | null {
 function applyPlatformTheme(saved: string | null, systemDark: boolean) {
   const theme = saved ?? (systemDark ? "dark" : "light");
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#000000" : "#f8fafc");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#000000" : "#ffffff");
   window.dispatchEvent(new Event("bmw-theme-change"));
 }
 

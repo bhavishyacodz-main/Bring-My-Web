@@ -5,7 +5,7 @@
   --login-ink: var(--bmw-ui-ink);
   --login-muted: var(--bmw-ui-muted);
   --login-line: var(--bmw-ui-line);
-  --login-accent: #5741d9;
+  --login-accent: #515151;
   display: grid;
   min-height: 100dvh;
   grid-template-columns: minmax(0, 1.08fr) minmax(400px, .92fr);
@@ -15,7 +15,7 @@
   color: var(--login-ink);
 }
 :root[data-theme="dark"] .login-page {
-  --login-accent: #b5a6ff;
+  --login-accent: #b0b0b0;
 }
 .login-page .login-brand-panel {
   display: flex;
@@ -28,13 +28,13 @@
   border: 1px solid var(--login-line);
   border-radius: 20px;
   padding: clamp(26px, 4vw, 58px);
-  background: #eee9dc;
-  color: #28252b;
+  background: #e9e9e9;
+  color: #262626;
 }
 :root[data-theme="dark"] .login-page .login-brand-panel {
-  border-color: #393743;
-  background: #202027;
-  color: #f6f5fa;
+  border-color: #383838;
+  background: #212121;
+  color: #f6f6f6;
 }
 .login-page .login-brand {
   display: inline-flex;
@@ -55,8 +55,8 @@
   flex: 0 0 38px;
   place-items: center;
   border-radius: 12px;
-  background: #5741d9;
-  color: #fff;
+  background: var(--product-action);
+  color: var(--product-action-ink);
   font-family: Georgia, serif;
   font-size: 1.3rem;
   font-style: italic;
@@ -80,11 +80,11 @@
 .login-page .login-brand-content > p {
   max-width: 42ch;
   margin: 0;
-  color: #5f5960;
+  color: #5b5b5b;
   font-size: 1rem;
   line-height: 1.7;
 }
-:root[data-theme="dark"] .login-page .login-brand-content > p { color: #b9b6c4; }
+:root[data-theme="dark"] .login-page .login-brand-content > p { color: #b8b8b8; }
 .login-page .login-showcase {
   display: grid;
   width: min(100%, 520px);
@@ -99,12 +99,12 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 17px;
-  border: 1px solid rgb(65 52 39 / 12%);
+  border: 1px solid rgb(54 54 54 / 12%);
   border-radius: 15px;
   padding: clamp(20px, 3vw, 30px);
-  background: #f7e0d5;
-  color: #573447;
-  box-shadow: 0 18px 44px rgb(54 39 37 / 12%);
+  background: #e4e4e4;
+  color: #3d3d3d;
+  box-shadow: 0 18px 44px rgb(42 42 42 / 12%);
   transform: rotate(-2deg);
 }
 .login-page .login-invite-top,
@@ -121,7 +121,7 @@
   letter-spacing: .13em;
 }
 .login-page .login-invite-label {
-  color: #80556a;
+  color: #606060;
   font-size: .58rem;
   font-weight: 850;
   letter-spacing: .18em;
@@ -137,12 +137,12 @@
 .login-page .login-showcase-card p {
   max-width: 29ch;
   margin: -4px 0 0;
-  color: #755768;
+  color: #5f5f5f;
   font-size: .78rem;
   line-height: 1.55;
 }
 .login-page .login-invite-bottom {
-  border-top: 1px solid rgb(87 52 71 / 20%);
+  border-top: 1px solid rgb(61 61 61 / 20%);
   padding-top: 13px;
 }
 .login-page .login-process {
@@ -150,18 +150,18 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  color: #5f5960;
+  color: #5b5b5b;
   font-size: .77rem;
   font-weight: 650;
 }
-:root[data-theme="dark"] .login-page .login-process { color: #c7c3cf; }
+:root[data-theme="dark"] .login-page .login-process { color: #c5c5c5; }
 .login-page .login-brand-footer {
   margin: 0;
-  color: #625c62;
+  color: #5e5e5e;
   font-size: .76rem;
   line-height: 1.55;
 }
-:root[data-theme="dark"] .login-page .login-brand-footer { color: #aaa6b5; }
+:root[data-theme="dark"] .login-page .login-brand-footer { color: #a8a8a8; }
 .login-page .login-main {
   display: flex;
   min-width: 0;
@@ -194,7 +194,7 @@
   padding: clamp(22px, 3vw, 30px);
   background: var(--login-surface);
   color: var(--login-ink);
-  box-shadow: 0 14px 40px rgb(32 31 38 / 7%);
+  box-shadow: 0 14px 40px rgb(32 32 32 / 7%);
 }
 .login-page .auth-panel h1 {
   margin: 0;
@@ -272,7 +272,7 @@
   border: 1px solid #e6e6e6;
   border-radius: 50%;
   background: #fff;
-  color: #4285f4;
+  color: #7f7f7f;
   font: 700 18px Arial, sans-serif;
 }
 .login-page .auth-google-note {
@@ -367,11 +367,11 @@
   min-height: 48px;
   align-items: center;
   justify-content: center;
-  border: 1px solid #5741d9;
+  border: 1px solid #515151;
   border-radius: 11px;
   padding: 0 15px;
-  background: #5741d9;
-  color: #fff;
+  background: var(--product-action);
+  color: var(--product-action-ink);
   font: inherit;
   font-size: .86rem;
   font-weight: 700;
@@ -379,19 +379,19 @@
   transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease, opacity 160ms ease;
 }
 .login-page .primary-button:hover:not(:disabled),
-.login-page .secondary-button:hover:not(:disabled) { background: #4632c3; }
+.login-page .secondary-button:hover:not(:disabled) { background: #414141; }
 .login-page .primary-button:active:not(:disabled),
 .login-page .secondary-button:active:not(:disabled) { transform: scale(.99); }
 .login-page .primary-button:disabled,
 .login-page .secondary-button:disabled { cursor: wait; opacity: .58; }
 :root[data-theme="dark"] .login-page .primary-button,
 :root[data-theme="dark"] .login-page .secondary-button {
-  border-color: #b5a6ff;
-  background: #b5a6ff;
-  color: #20164f;
+  border-color: #b0b0b0;
+  background: #b0b0b0;
+  color: #1c1c1c;
 }
 :root[data-theme="dark"] .login-page .primary-button:hover:not(:disabled),
-:root[data-theme="dark"] .login-page .secondary-button:hover:not(:disabled) { background: #c4b8ff; }
+:root[data-theme="dark"] .login-page .secondary-button:hover:not(:disabled) { background: #c0c0c0; }
 .login-page .form-message {
   overflow-wrap: anywhere;
   border-radius: 10px;
@@ -402,7 +402,7 @@
 .login-page .form-message p { margin: 0; }
 .login-page .form-error { border: 1px solid #b42318; background: #fff2f0; color: #8f1c13; }
 .login-page .form-success { border: 1px solid #176b45; background: #effaf3; color: #176b45; }
-:root[data-theme="dark"] .login-page .form-error { border-color: #ffaaa5; background: #351b1c; color: #ffaaa5; }
+:root[data-theme="dark"] .login-page .form-error { border-color: #ffaaa5; background: #212121; color: #ffaaa5; }
 :root[data-theme="dark"] .login-page .form-success { border-color: #8cddb2; background: #142b20; color: #8cddb2; }
 .login-page .form-message a { color: inherit; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; }
 .login-page .login-legal { display: flex; justify-content: center; margin: 2px 0 0; }
@@ -454,18 +454,18 @@
   .login-page *, .login-page *::before, .login-page *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
 
-:root[data-theme] .login-page.bmw-ui .auth-panel { box-shadow:0 16px 50px #16092d12; padding:clamp(20px,4vw,38px); }
+:root[data-theme] .login-page.bmw-ui .auth-panel { box-shadow:0 16px 50px #0e0e0e12; padding:clamp(20px,4vw,38px); }
 :root[data-theme] .login-page.bmw-ui .auth-panel .login-google-button {
-  background:#27203f; color:white; border:1px solid #463966; border-radius:12px;
-  min-height:54px; box-shadow:0 3px 0 #100921; font:650 16px/1.35 system-ui,sans-serif;
+  background:#242424; color:white; border:1px solid #3f3f3f; border-radius:12px;
+  min-height:54px; box-shadow:0 3px 0 #0c0c0c; font:650 16px/1.35 system-ui,sans-serif;
 }
-:root[data-theme=dark] .login-page.bmw-ui .auth-panel .login-google-button { color:#201a35; background:#f8f6ff; }
+:root[data-theme=dark] .login-page.bmw-ui .auth-panel .login-google-button { color:#1d1d1d; background:#f7f7f7; }
 .login-page.bmw-ui .login-google-button .login-google-mark { background:white; border-radius:8px; min-width:28px; min-height:28px; display:grid; place-items:center; }
-:root[data-theme] .login-page.bmw-ui .auth-panel .login-google-button:hover:enabled { background:#5035ca; color:white; }
+:root[data-theme] .login-page.bmw-ui .auth-panel .login-google-button:hover:enabled { background:var(--product-action); color:var(--product-action-ink); }
 .login-page.bmw-ui .login-email-details > summary { min-height:46px; padding-block:12px; font-weight:650; cursor:pointer; }
 .login-page.bmw-ui .auth-layout .back-link,.login-page.bmw-ui .login-legal a { display:inline-flex; align-items:center; min-height:44px; font-weight:650; }
 :root[data-theme] .login-page .login-brand-panel {
-  background:radial-gradient(ellipse at 95% 87%,#534579,transparent 62%),#181a22;
+  background:radial-gradient(ellipse at 95% 87%,#4c4c4c,transparent 62%),#1a1a1a;
 }
 :root[data-theme] .login-page .login-brand-content > h2 {
   font:740 clamp(36px,4.4vw,68px)/1.04 system-ui,sans-serif;

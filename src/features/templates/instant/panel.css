@@ -1,10 +1,10 @@
 .ix-workroom {
   height: 100dvh;
   overflow: hidden;
-  --line: var(--ui-border, #dfe3eb);
+  --line: var(--ui-border, #e3e3e3);
   --paper-panel: var(--ui-surface, #fff);
-  --ink: var(--ui-text, #172033);
-  --muted-ink: var(--ui-muted, #506078);
+  --ink: var(--ui-text, #202020);
+  --muted-ink: var(--ui-muted, #5e5e5e);
   --faint: color-mix(in srgb, var(--ink) 5%, var(--paper-panel));
   font-family: system-ui, sans-serif;
 }
@@ -161,8 +161,8 @@
 .ix-workroom .ix-foot button,
 .ix-bday-foot button {
   width: 100%;
-  background: #284ace;
-  color: #fff;
+  background: var(--product-action);
+  color: var(--product-action-ink);
   min-height: 46px;
   font-size: 15px;
 }
@@ -197,7 +197,7 @@
   margin: 20px auto;
 }
 .ix-canvas [data-text-index]:hover {
-  outline: 2px solid #729eff;
+  outline: 2px solid #9c9c9c;
   outline-offset: 3px;
   cursor: text;
 }
@@ -239,8 +239,8 @@
 .ix-workroom .ix-steps{background:none;padding:0;gap:6px;margin:0 0 7px}
 .ix-workroom .ix-steps button{display:grid;justify-items:center;gap:5px;font-size:12px;flex:1;border:1px solid var(--line);border-radius:10px}
 .ix-workroom .ix-steps button b{height:23px;width:23px;display:grid;place-items:center;border-radius:50%;background:var(--faint);font-size:12px}
-.ix-workroom .ix-steps button[aria-current=step]{border-color:#536cdb;color:var(--ink);background:var(--faint)}
-.ix-workroom .ix-steps button[aria-current=step] b{background:#284ace;color:white}
+.ix-workroom .ix-steps button[aria-current=step]{border-color:#6f6f6f;color:var(--ink);background:var(--faint)}
+.ix-workroom .ix-steps button[aria-current=step] b{background:var(--product-action);color:var(--product-action-ink)}
 .ix-step-actions{display:flex;gap:8px}
 .ix-workroom .ix-step-actions .ix-back{width:auto;background:var(--faint);color:var(--ink);border:1px solid var(--line)}
 .ix-workroom .ix-step-actions .ix-next{flex:1}
@@ -278,7 +278,7 @@
   cursor: pointer;
   padding: 6px 10px;
 }
-.ix-canvas [data-photo-slot]:hover { cursor: pointer; outline: 2px solid #729eff; }
+.ix-canvas [data-photo-slot]:hover { cursor: pointer; outline: 2px solid #9c9c9c; }
 @media(max-height: 660px) {
   .ix-workroom .ix-top { position: static; }
   .ix-editor.ix-workroom > aside { scroll-padding-top: 16px; }

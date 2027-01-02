@@ -1,11 +1,11 @@
 .af {
-  --af-accent:#4936cb; --af-soft:#efedff; --af-ink:#4430b1; --af-ok:#096549; --af-tint:#e2f8ee;
+  --af-accent:#454545; --af-soft:#efefef; --af-ink:#3e3e3e; --af-ok:#096549; --af-tint:#e2f8ee;
   width:min(920px,100%); margin:auto; padding:26px clamp(16px,4vw,36px) 84px;
   display:grid; gap:22px; color:var(--ui-text); font-size:16px; line-height:1.56;
   overflow-wrap:anywhere; grid-template-columns:minmax(0,1fr);
 }
 :root[data-theme=dark] .af {
-  --af-soft:#363259; --af-ink:#d7ceff; --af-ok:#8af3c8; --af-tint:#123d38;
+  --af-soft:#363636; --af-ink:#d3d3d3; --af-ok:#8af3c8; --af-tint:#123d38;
 }
 .af h1,.af h2,.af p,.af ul { margin:0 }
 .af h1 { font-size:clamp(30px,4vw,42px); line-height:1.09; letter-spacing:-.045em }
@@ -13,7 +13,7 @@
 .af p,.af small,.af-terms,.af-stats span { color:var(--ui-muted) }
 .af small { font-size:.875rem }
 .af :is(a,button,summary,select) { cursor:pointer }
-.af :focus-visible { outline:3px solid #8a84ed; outline-offset:4px }
+.af :focus-visible { outline:3px solid #8d8d8d; outline-offset:4px }
 .af :is(input,button,select) { font:inherit; min-width:0 }
 .af :is(a,button,summary) { font-weight:650 }
 .af a,.af summary { color:var(--af-ink) }
@@ -31,7 +31,7 @@
 }
 .af-hero {
   --ui-text:white;
-  background:radial-gradient(ellipse at 100% -20%,#8374ff,transparent 60%),linear-gradient(116deg,#181544,#4534b8);
+  background:radial-gradient(ellipse at 100% -20%,#818181,transparent 60%),linear-gradient(116deg,#191919,#414141);
   color:white; border:0; padding:clamp(26px,5vw,52px); position:relative; isolation:isolate; overflow:hidden;
 }
 .af-hero::after {
@@ -39,7 +39,7 @@
   box-shadow:0 0 0 32px #ffffff0e,0 0 0 65px #ffffff0e,0 0 0 100px #ffffff0e;
 }
 :root[data-theme] main.af .af-hero h1 { color:white; font-size:clamp(32px,5.2vw,54px); text-wrap:balance }
-:root[data-theme] main.af .af-hero p { color:#ecebff; max-width:49ch; margin-top:16px; font-size:1.045rem }
+:root[data-theme] main.af .af-hero p { color:#ededed; max-width:49ch; margin-top:16px; font-size:1.045rem }
 .af-steps,.af-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px }
 .af-steps svg { color:var(--af-ink); width:26px; height:26px; margin-bottom:8px }
 .af-steps p { font-size:.94rem; margin-top:6px }
@@ -68,7 +68,7 @@
 .af input[type=checkbox] { margin:0; width:20px; height:20px; flex:none; accent-color:var(--af-accent) }
 .af-tabs button { padding:8px 13px; font-size:.87rem; border-radius:22px; min-height:42px }
 .af-tabs button[aria-pressed=true],.af-pill { color:var(--af-ink); background:var(--af-soft); border-color:transparent }
-.af .af-message { border-left:3px solid #9791ee; padding-left:16px; user-select:text }
+.af .af-message { border-left:3px solid #999999; padding-left:16px; user-select:text }
 .af-share [role=status] { color:var(--af-ok); font-size:.94rem }
 .af-share [role=status]:empty { display:none }
 .af-entry { border-top:1px solid var(--ui-border); padding-top:18px; gap:8px }

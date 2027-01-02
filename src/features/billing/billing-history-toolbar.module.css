@@ -2,9 +2,9 @@
 .dates:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr))}
 .control {display:grid;gap:6px;color:var(--ui-muted);font-size:12px;font-weight:650;min-width:0}
 .control input,.control select {box-sizing:border-box;width:100%;min-width:0;height:44px;padding:8px 12px;border-radius:11px;background:var(--ui-surface);color:var(--ui-text);border:1px solid var(--ui-border);font:400 15px system-ui}
-.control :is(input,select):focus-visible,.transaction summary:focus-visible {outline:2px solid #7288ed;outline-offset:2px}
+.control :is(input,select):focus-visible,.transaction summary:focus-visible {outline:2px solid #8b8b8b;outline-offset:2px}
 .results {display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--ui-muted);margin:8px 0}
-.results button,.info dd button:not([class]) {border:0;color:var(--ui-primary,#4656c6);background:none;font:inherit;font-weight:650;cursor:pointer;min-height:40px;padding:0}
+.results button,.info dd button:not([class]) {border:0;color:var(--ui-primary,#5b5b5b);background:none;font:inherit;font-weight:650;cursor:pointer;min-height:40px;padding:0}
 .results button:last-child{display:inline-flex;gap:6px;align-items:center;margin-left:auto}
 .results button:disabled{opacity:.5;cursor:default}
 .ledger {border:1px solid var(--ui-border);border-radius:16px;overflow:clip}
@@ -15,7 +15,7 @@
 .transaction summary:focus-visible{outline-offset:-3px}
 .transaction summary:hover,.transaction[open] summary {background:var(--ui-surface-raised)}
 .transaction[open] summary>svg {transform:rotate(180deg)}
-.icon {display:grid;place-items:center;width:42px;height:42px;color:#4858cb;background:#ebeeff;border-radius:13px}
+.icon {display:grid;place-items:center;width:42px;height:42px;color:#5d5d5d;background:#efefef;border-radius:13px}
 .identity,.total{display:grid;gap:5px;overflow-wrap:anywhere}
 .total{justify-items:end;font-variant-numeric:tabular-nums}
 .total strong,.identity strong{font-size:15px;font-weight:670}
@@ -26,8 +26,8 @@
 .info dd button:not([class]){font-size:13px;min-height:36px}
 .info a,.toolbar button{gap:8px;min-height:44px}
 .empty{padding:26px 10px;display:grid;justify-items:center;gap:8px;text-align:center;color:var(--ui-text);background:var(--ui-surface-raised);border-radius:14px}
-:global(:root[data-theme="dark"]) :is(.results button,.info dd button:not([class])){color:#b4bfff}
-:global(:root[data-theme="dark"]) .icon {background:#292e5c;color:#c5d1ff}
+:global(:root[data-theme="dark"]) :is(.results button,.info dd button:not([class])){color:#c1c1c1}
+:global(:root[data-theme="dark"]) .icon {background:#303030;color:#d2d2d2}
 @media(max-width:680px){
  .toolbar {grid-template-columns:minmax(0,1fr) auto;gap:10px}
  .toolbar label:first-child {grid-column:1/-1}
@@ -47,13 +47,13 @@
  @keyframes expandPayment {from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 }
 .accessProgress { display: grid; gap: 6px; margin: 16px 0 8px; }
-.accessProgressTrack { height: 10px; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
+.accessProgressTrack { height: 10px; overflow: hidden; border-radius: 999px; background: #e7e7e7; }
 .accessProgressTrack span { display: block; height: 100%; border-radius: inherit; background: #16a34a; transition: width .2s ease; }
 .accessProgress[data-tone="warning"] .accessProgressTrack span { background: #d97706; }
 .accessProgress[data-tone="danger"] .accessProgressTrack span { background: #dc2626; }
-.accessProgress strong { font-size: 13px; color: var(--ui-text, #172033); }
-.accessProgress small { font-size: 11px; color: var(--ui-muted, #64748b); }
-:global(:root[data-theme="dark"]) .accessProgressTrack { background: #334155; }
+.accessProgress strong { font-size: 13px; color: var(--ui-text, #202020); }
+.accessProgress small { font-size: 11px; color: var(--ui-muted, #727272); }
+:global(:root[data-theme="dark"]) .accessProgressTrack { background: #3f3f3f; }
 
 @media (max-width: 640px) {
   .historyTableWrap { overflow: visible; }
@@ -71,7 +71,7 @@
   .historyTable tr {
     display: block;
     overflow: hidden;
-    border: 1px solid var(--ui-border, #e2e8f0);
+    border: 1px solid var(--ui-border, #e7e7e7);
     border-radius: 12px;
     background: var(--ui-surface, #fff);
   }
@@ -79,15 +79,15 @@
     display: block;
     padding: 10px 12px;
     overflow-wrap: anywhere;
-    border-bottom: 1px solid var(--ui-border, #e2e8f0);
-    color: var(--ui-text, #334155);
+    border-bottom: 1px solid var(--ui-border, #e7e7e7);
+    color: var(--ui-text, #3f3f3f);
   }
   .historyTable td:last-child { border-bottom: 0; }
   .historyTable td::before {
     content: attr(data-label);
     display: block;
     margin-bottom: 4px;
-    color: var(--ui-muted, #64748b);
+    color: var(--ui-muted, #727272);
     font-size: 11px;
     font-weight: 750;
     letter-spacing: .02em;

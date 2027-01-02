@@ -68,7 +68,7 @@ describe("RentAnything fleet vehicle photos", () => {
     expect(fleet).toContain('className="ra fleet-studio-shell"');
     expect(operationsCss).toContain(':root[data-theme="dark"] .ra.fleet-studio-shell');
     expect(operationsCss).toContain("color-scheme: dark");
-    expect(operationsCss).toContain("background: #1e293b");
+    expect(operationsCss).toContain("background: #282828");
   });
 
   it("lets customers cancel a vehicle selection before submitting a booking request", () => {

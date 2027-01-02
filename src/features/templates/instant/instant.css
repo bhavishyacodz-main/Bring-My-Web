@@ -225,7 +225,7 @@
 .ix-editor > aside {
   padding: 24px;
   background: white;
-  color: #172034;
+  color: #202020;
   max-height: 100dvh;
   overflow: auto;
 }
@@ -235,12 +235,12 @@
   line-height: 1.2;
 }
 .ix-editor > aside > button {
-  background: #eef0f8;
-  color: #303962;
+  background: #f0f0f0;
+  color: #3a3a3a;
 }
 .ix-editor > aside > .ix-next {
-  background: #4438bd;
-  color: white;
+  background: var(--product-action);
+  color: var(--product-action-ink);
   width: 100%;
 }
 .ix-editor > aside > button:disabled {
@@ -251,8 +251,8 @@
   min-height: 100dvh;
 }
 :root[data-theme="dark"] .ix-editor > aside {
-  background: #171b28;
-  color: #edf0fa;
+  background: #1b1b1b;
+  color: #f0f0f0;
 }
 @media (max-width: 760px) {
   .ix-editor {
@@ -291,6 +291,6 @@
   background: var(--ui-input); color: var(--ui-text); border-color: var(--ui-border);
 }
 .ix-editor > aside :is(input, textarea)::placeholder { color: var(--ui-muted); opacity: .85; }
-.ix-editor > aside :is(input, textarea, button):focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; }
+.ix-editor > aside :is(input, textarea, button):focus-visible { outline: 2px solid #919191; outline-offset: 2px; }
 :root[data-theme="dark"] .ix-editor > aside { background: var(--ui-surface); color: var(--ui-text); }
 :root[data-theme="dark"] .ix-editor > aside > button:not(.ix-next) { background: var(--ui-surface-raised); color: var(--ui-text); }
