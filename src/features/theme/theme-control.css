@@ -10,7 +10,7 @@
 }
 .workspace-appearance-control select{
   min-width:0;
-  min-height:40px;
+  min-height:44px;
   max-width:132px;
   padding:7px 28px 7px 10px;
   border:1px solid var(--ui-border,#cbd5e1);
@@ -26,6 +26,6 @@
 @media(max-width:760px){
   .workspace-appearance-control{gap:6px}
   .workspace-appearance-control>span{font-size:.75rem}
-  .workspace-appearance-control select{min-height:40px;max-width:112px}
+  .workspace-appearance-control select{min-height:44px;max-width:112px}
 }
 
