@@ -686,6 +686,7 @@ export default function PublicationControls({
       {addressPending && <p role="status">Reserve the address or keep the current address before publishing.</p>}
       <div className="bmw-publication-actions">
         <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Refresh status</button>
+        <Link className="bmw-publication-manage-link" href={"/dashboard/sites/" + encodeURIComponent(siteId) + "/preview"}>Preview private draft</Link>
         {working ? (
           <button type="button" className="bmw-publication-primary" disabled>
             {currentVersion === null ? "Publishing…" : "Updating website…"}
