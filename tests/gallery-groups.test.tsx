@@ -74,6 +74,10 @@ it("keeps search and category on the detail round trip", async () => {
   expect(detail).toContain(
     'href="/templates?q=photography&amp;category=services"',
   );
+  expect(detail).toContain("Expand preview");
+  expect(detail).toContain("Desktop");
+  expect(detail).toContain("Mobile");
+  expect(detail).toContain("Live preview");
   expect(detail).toMatch(/class="bm-detail-nav"[^>]*>[\s\S]*aria-label="Appearance"/);
   expect(detail.match(/aria-label="Appearance"/g)).toHaveLength(1);
 });
