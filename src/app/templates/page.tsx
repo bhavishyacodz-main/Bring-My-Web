@@ -77,7 +77,7 @@ export default async function TemplatesPage({
   const categories=Object.keys(topics).filter(t=>available.some(a=>a===t)||category===t);
   const imported=(listings??[]).filter(({package:p})=>{
     const t=topicFor(p.base,p.topic,!!p.menu)
-    return matchesTopic(t,category)&&searchDesign(t,query,[p.name,p.description,p.base,p.menu?"WhatsApp food order cart":""])
+    return matchesTopic(t,category)&&(!feature||(feature==="responses"?Boolean(p.forms):feature==="catalogue"?Boolean(p.menu):Boolean(p.profile)))&&searchDesign(t,query,[p.name,p.description,p.base,p.menu?"WhatsApp food order cart":""])
   });
   const templates=all.filter(p=>{
     const t=topicFor(p.slug)
