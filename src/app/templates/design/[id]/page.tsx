@@ -56,7 +56,7 @@ export default async function DesignDetail({
     p.colorPalettes?.length && p.colorPalettes.length+" colour palettes",
     p.menu && "Menu, prices and WhatsApp cart",
     forms && (p.base==="digital-invitation" && !p.forms ? "Guest responses" : forms+" enquiry "+(forms===1?"form":"forms")),
-    forms && "Private response inbox",
+    forms && p.forms && "Private response inbox",
     p.profile && "Profile photo, sections and layout",
   ].filter((feature):feature is string=>typeof feature==="string");
   const formatPrice=(price:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(price);
@@ -67,7 +67,7 @@ export default async function DesignDetail({
       <header>
         <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link>
         {row.gallery_badge&&<strong> · {row.gallery_badge}</strong>}<h1>{p.name}</h1>
-        <p>{p.description}</p><div className="bm-detail-meta"><span>By {row.author_name}</span>{startingPrice!==null&&<span>From {formatPrice(startingPrice)}</span>}<span>Free to customize</span><a href="#bm-publishing-title">Compare plans ↓</a></div>
+        <p>{p.description}</p><div className="bm-detail-meta">{row.author_name?.trim() ? <span>By {row.author_name}</span> : null}{startingPrice!==null&&<span>From {formatPrice(startingPrice)}</span>}<span>Free to customize</span><a href="#bm-publishing-title">Compare plans ↓</a></div>
       </header>
       <div className="bm-preview-heading">
         <h2>Live preview</h2>
@@ -76,7 +76,7 @@ export default async function DesignDetail({
       <TemplatePreviewFrame templateId={base.id} document={seed(p)} />
       <section className="bm-feature-list">
         <h2>What you can customize</h2>
-        <ul>{(features.length ? features : p.labels).map((feature,i)=>
+        <ul>{features.map((feature,i)=>
           <li key={i}>{feature}</li>)}</ul>
       </section>
       <section className="bm-pricing-detail" aria-labelledby="bm-publishing-title">
