@@ -82,7 +82,7 @@ export function WorkspaceNavigation({ active, accountLabel = "Your account" }: {
       <span className="workspace-mobile-current">{destinations.find((item) => item.id === active)?.label}</span>
     </header>
     <dialog id="workspace-navigation-dialog" ref={dialogRef} className="workspace-navigation-dialog" open={!isMobile}
-      aria-label="Workspace navigation"
+      role={isMobile ? "dialog" : "presentation"} aria-label={isMobile ? "Workspace navigation" : undefined}
       onCancel={(event) => { event.preventDefault(); closeMenu(); }}
       onClick={(event) => { if (event.target === dialogRef.current) closeMenu(); }}
       onClose={() => setMenuOpen(false)}>
