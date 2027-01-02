@@ -7,6 +7,7 @@ it("understands everyday searches without dropping meaningful terms", () => {
   expect(searchDesign("food", "bar code menu", [])).toBe(true);
   expect(searchDesign("food", "QR menu", [])).toBe(true);
   expect(searchDesign("portfolios", "portfolio", [])).toBe(true);
+  expect(searchDesign("profiles", "portfolio", [])).toBe(true);
   expect(searchDesign("profiles", "resume", ["Résumé"])).toBe(true);
   expect(searchDesign("food", "birthday for gf", [])).toBe(false);
   expect(searchDesign("shops", "QR code menu", [])).toBe(false);
