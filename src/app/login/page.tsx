@@ -28,8 +28,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <aside className="login-brand-panel" aria-label="About BringMyWeb">
         <Link href="/" className="login-brand"><span className="login-brand-mark">B</span> BringMyWeb</Link>
         <div className="login-brand-content">
-          <h2>Your idea deserves a website.</h2>
-          <p>Choose a design. Make it yours. Share a link when you’re ready.</p>
+          <h2>Start with a design. Finish with a link.</h2>
+          <p>Make an invitation, take registrations or showcase your products.</p>
           <div className="login-showcase" aria-hidden="true">
             <div className="login-showcase-card">
               <div className="login-invite-top"><span>Invitation preview</span><CalendarDays size={19} strokeWidth={1.7}/></div>
@@ -46,7 +46,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <div className="login-main">
       <Link className="login-mobile-brand login-brand" href="/"><span className="login-brand-mark">B</span> BringMyWeb</Link>
       <div className="auth-layout">
-        <nav className="auth-top-nav" aria-label="Authentication navigation">{nextPath.startsWith("/dashboard/billing") ? <Link className="back-link" href="/pricing">← Back to template selection</Link> : <Link className="back-link" href="/">← Back to home</Link>}</nav>
+        <nav className="auth-top-nav" aria-label="Authentication navigation">{nextPath.startsWith("/dashboard/billing") ? <Link className="back-link" href="/pricing">← Back to pricing</Link> : <Link className="back-link" href="/">← Back to home</Link>}</nav>
         {authUnavailable ? <section className="form-message form-error" role="alert"><p>We couldn&apos;t check your sign-in session. Your account hasn&apos;t been signed out.</p><Link href={"/login" + (nextPath !== "/dashboard" ? "?next=" + encodeURIComponent(nextPath) : "")}>Retry connection</Link></section> : null}
         {error === "auth_callback_cancelled" ? <p className="form-message" role="status">Google sign-in was cancelled. You can try again whenever you&apos;re ready.</p> : error === "auth_callback_unavailable" ? <p className="form-message form-error" role="alert">Google sign-in is temporarily unavailable. Check your connection and try again.</p> : error === "auth_callback_failed" ? <p className="form-message form-error" role="alert">We couldn&apos;t complete sign-in. Request a fresh sign-in and try again.</p> : error === "google_signin_failed" ? <p className="form-message form-error" role="alert">Google sign-in couldn&apos;t be completed. Try again in your browser. If you opened this page inside Instagram or Facebook, use the browser menu to open it in Chrome or Safari.</p> : null}
         {message === "session-expired" ? <p className="form-message form-error" role="alert">Your session has expired. Sign in again to continue.</p> : message === "google-only-signup" ? <p className="form-message form-success" role="status">New BringMyWeb accounts are created with Google. Existing customers can still sign in with their BringMyWeb password.</p> : message === "password-updated" ? <p className="form-message form-success" role="status">Your password has been updated. Sign in with your new password.</p> : message === "reset-link-invalid" ? <p className="form-message form-error" role="alert">That password-reset link is invalid or expired. <Link href={"/forgot-password" + (nextPath !== "/dashboard" ? "?next=" + encodeURIComponent(nextPath) : "")}>Request a new link</Link>.</p> : null}

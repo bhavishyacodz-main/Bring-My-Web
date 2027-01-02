@@ -464,3 +464,13 @@
 :root[data-theme] .login-page.bmw-ui .auth-panel .login-google-button:hover:enabled { background:#5035ca; color:white; }
 .login-page.bmw-ui .login-email-details > summary { min-height:46px; padding-block:12px; font-weight:650; cursor:pointer; }
 .login-page.bmw-ui .auth-layout .back-link,.login-page.bmw-ui .login-legal a { display:inline-flex; align-items:center; min-height:44px; font-weight:650; }
+:root[data-theme] .login-page .login-brand-panel {
+  background:radial-gradient(ellipse at 95% 87%,#534579,transparent 62%),#181a22;
+}
+:root[data-theme] .login-page .login-brand-content > h2 {
+  font:740 clamp(36px,4.4vw,68px)/1.04 system-ui,sans-serif;
+  letter-spacing:-.06em; text-wrap:balance; color:white;
+}
+.login-page .auth-panel .auth-intro { line-height:1.55; font-size:16px; }
+.login-page .login-email-details summary { gap:8px; line-height:1.4; }
+.login-page .login-email-details summary svg { flex:none; }

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import PublicationControls, { trialPlanLabel, PublicationHistory, getPublicationBlockers, getPublicationOfferLabel, getPublicationPresentation, getPublicSitePath, isDraftAlreadyPublished, isPublicationRestoreDisabled } from "@/features/templates/publication-controls";

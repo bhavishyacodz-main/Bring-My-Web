@@ -656,7 +656,7 @@ export default function PublicationControls({
       <div className="bmw-publication-heading">
         <div>
           <h2>Website status</h2>
-          <p>Live status and publishing controls.</p>
+          <p>Check your link and publishing access below.</p>
         </div>
         <span className="bmw-publication-version" aria-live="polite">{visibleStatus}</span>
       </div>
@@ -685,8 +685,6 @@ export default function PublicationControls({
         disabled={working || loading} onPendingChange={setAddressPending} onSaved={slug=>setReadiness(old=>old ? {...old,publicSlug:slug} : old)} />}
       {addressPending && <p role="status">Reserve the address or keep the current address before publishing.</p>}
       <div className="bmw-publication-actions">
-        <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Refresh status</button>
-        <Link className="bmw-publication-manage-link" href={"/dashboard/sites/" + encodeURIComponent(siteId) + "/preview"}>Preview private draft</Link>
         {working ? (
           <button type="button" className="bmw-publication-primary" disabled>
             {currentVersion === null ? "Publishing…" : "Updating website…"}
@@ -716,6 +714,10 @@ export default function PublicationControls({
             <Link href={"/dashboard#site-" + encodeURIComponent(siteId)} className="bmw-publication-manage-link">Edit website link in My Sites</Link>
           </>
         ) : null}
+        <div className="bm-review-tools">
+          <Link className="bmw-publication-manage-link" href={"/dashboard/sites/" + encodeURIComponent(siteId) + "/preview"}>Preview private draft</Link>
+          <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Refresh status</button>
+        </div>
       </div>
       {message ? <p className="bmw-publication-success" role="status">{message}</p> : null}
       {confirmTrialActivation ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmTrialActivation(false); }}>

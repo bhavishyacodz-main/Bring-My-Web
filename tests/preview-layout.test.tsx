@@ -15,6 +15,16 @@ describe("Template preview layout", () => {
     for (const device of ["Auto", "Desktop", "Tablet", "Mobile"]) expect(html).toContain(device);
   });
 
+  it("shows the supplied editing action and exact plan only when expanded", () => {
+    const action = { editAction: <button>Edit for free</button>, planSummary: "Publish from ₹99 · 15 days" };
+    const full = renderToStaticMarkup(<TemplatePreviewFrame {...props} {...action} startExpanded />);
+    expect(full).toContain(action.planSummary);
+    expect(full).toContain("Edit for free");
+    const cover = renderToStaticMarkup(<TemplatePreviewFrame {...props} {...action} compact startExpanded />);
+    expect(cover).not.toContain(action.planSummary);
+    expect(cover).not.toContain("Edit for free");
+  });
+
   it("keeps inline previews embedded until expanded", () => {
     const html = renderToStaticMarkup(<TemplatePreviewFrame {...props} />);
     expect(html).not.toContain('role="dialog"');

@@ -29,7 +29,10 @@ export function AuthForm({ nextPath = "/dashboard", allowAccountSwitch = false }
     <section className="auth-panel" aria-labelledby="auth-title" aria-busy={authenticationPending}>
 
       <h1 id="auth-title">{allowAccountSwitch ? "Switch account" : "Sign in to BringMyWeb"}</h1>
-      <p className="auth-intro">Create, personalise and share a website in minutes.</p>
+      <p className="auth-intro">{allowAccountSwitch ? "Choose the account you want to use." :
+        nextPath.startsWith("/templates") ? "Continue to your templates. Customize and preview for free before you publish." :
+        nextPath.startsWith("/dashboard/billing") ? "Continue to your plans and payments." :
+        "Create a private draft or continue editing a saved website."}</p>
       <form action={googleAction} className="auth-form">
         {allowAccountSwitch && <input type="hidden" name="switch" value="1" />}
         <input type="hidden" name="next" value={nextPath} />

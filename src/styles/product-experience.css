@@ -290,3 +290,39 @@
   .original-editor-workspace .bmw-publication-actions { flex-wrap:wrap; gap:8px; }
   .owner-console .bm-library .bm-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* Publishing review and saved drafts */
+:root[data-theme] .original-editor-workspace .ix-workroom > aside .ix-top .ix-steps button {
+  min-width:0; padding:10px 4px; min-height:46px; font:650 13px/1.3 system-ui,sans-serif;
+}
+:root[data-theme] .original-editor-workspace .ix-workroom > aside .ix-top .ix-steps button[aria-current=step] {
+  color:var(--product-accent-text); background:var(--product-accent-soft); border-color:var(--product-accent);
+}
+:root[data-theme] .original-editor-workspace .ix-workroom > aside .ix-top .ix-steps button[aria-current=step] b { background:#5035ca; color:white; }
+:root[data-theme] .original-editor-workspace .ix-workroom > aside .ix-step-actions .ix-next,
+:root[data-theme] .original-editor-workspace .cls-bar .cls-primary,
+:root[data-theme] .original-editor-workspace .bmw-publication-panel .bmw-publication-actions > .bmw-publication-primary,
+:root[data-theme] .wm-library .workspace-site-card .sites-primary-button {
+  background:#5035ca; color:white; border:0; border-radius:11px; min-height:48px;
+  font-weight:700; box-shadow:0 3px 0 #372396; padding:11px 16px; line-height:1.3; text-align:center;
+}
+:root[data-theme] .original-editor-workspace .bmw-publication-panel .bmw-publication-actions > .bmw-publication-primary {
+  flex:1 0 100%; width:100%; white-space:normal; font-size:16px; justify-content:center;
+}
+:root[data-theme] .original-editor-workspace .bmw-publication-panel .bmw-publication-actions > .bmw-publication-primary:disabled {
+  opacity:1; background:var(--product-raised); color:var(--product-muted); border:1px solid var(--product-border); box-shadow:none;
+}
+.bmw-publication-panel .bm-review-tools {
+  display:flex; flex-wrap:wrap; gap:8px; width:100%; padding-top:10px; border-top:1px solid var(--product-border);
+}
+.bmw-publication-panel .bm-review-tools > :is(a,button) { flex:1 1 130px; justify-content:center; text-align:center; min-height:44px; }
+.original-editor-workspace .bmw-publication-panel .workspace-site-link-editor--setup {
+  padding:14px; border-radius:12px; background:var(--product-raised); border:1px solid var(--product-border); overflow-wrap:anywhere;
+}
+.original-editor-workspace .workspace-link-address { flex-wrap:wrap; }
+.original-editor-workspace .workspace-link-address input { font-size:16px; min-width:0; max-width:100%; min-height:46px; }
+.original-editor-workspace .bm-review-edit { min-height:44px; font-weight:650; }
+@media(max-width:540px) {
+  .original-editor-workspace .workspace-site-link-editor-actions { display:grid; grid-template-columns:1fr; }
+  .original-editor-workspace .workspace-site-link-editor-actions button { width:100%; min-height:46px; }
+}

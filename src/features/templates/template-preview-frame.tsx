@@ -51,11 +51,15 @@ export default function TemplatePreviewFrame({
   document,
   compact = false,
   startExpanded = false,
+  editAction,
+  planSummary,
 }: {
   templateId: string;
   document: SiteDocument;
   compact?: boolean;
   startExpanded?: boolean;
+  editAction?: ReactNode;
+  planSummary?: string;
 }) {
   const [expanded, expand] = useState(startExpanded && !compact);
   useEffect(()=>{
@@ -63,7 +67,7 @@ export default function TemplatePreviewFrame({
     const body=window.document.body;
     const previous=body.style.overflow;
     const previouslyFocused = window.document.activeElement instanceof HTMLElement ? window.document.activeElement : null;
-    const escape=(e:KeyboardEvent)=>{if(e.key==="Escape")expand(false)};
+    const escape=(e:KeyboardEvent)=>{if(e.key==="Escape" && !window.document.querySelector("dialog[open]:modal"))expand(false)};
     body.style.overflow="hidden";
     const frame = expandedFrame.current;
     const suspended: HTMLElement[] = [];
@@ -139,7 +143,7 @@ export default function TemplatePreviewFrame({
     >
       {!compact && (
         <div className="customer-template-preview-toolbar">
-          <button type="button" aria-pressed={expanded} onClick={()=>expand(v=>!v)}>{expanded ? "← View details" : "Full screen ↗"}</button>
+          <button type="button" aria-pressed={expanded} onClick={()=>expand(v=>!v)}>{expanded ? "← View details" : "Full screen"}</button>
           {expanded && <strong className="bm-preview-name">{document.site.title}</strong>}
           <div role="group" aria-label="Preview device">
             {(["auto", "desktop", "tablet", "mobile"] as const).map((item) => (
@@ -153,6 +157,15 @@ export default function TemplatePreviewFrame({
               </button>
             ))}
           </div>
+        </div>
+      )}
+      {expanded && (editAction || planSummary) && (
+        <div className="bm-preview-offer">
+          <div>
+            <strong>{planSummary ?? "Preview this design"}</strong>
+            <small>Preview only. Forms won’t send responses.</small>
+          </div>
+          {editAction}
         </div>
       )}
       <div className="customer-template-preview-viewport" ref={viewport}>

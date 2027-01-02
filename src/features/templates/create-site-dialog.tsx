@@ -30,7 +30,7 @@ export default function CreateSiteDialog({
 
   return (
     <>
-      <button ref={triggerRef} className="primary-button" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Edit {templateName} for free</button>
+      <button ref={triggerRef} className="primary-button" type="button" aria-haspopup="dialog" aria-label={"Edit for free — " + templateName} onClick={() => setOpen(true)}>Edit for free</button>
       <dialog
         ref={dialogRef}
         className="customer-create-dialog"

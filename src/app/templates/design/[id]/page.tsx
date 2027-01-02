@@ -63,6 +63,24 @@ export default async function DesignDetail({
   const formatPrice=(price:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(price);
   const startingPlan=prices.slice().sort((a,b)=>a.priceInr-b.priceInr)[0] ?? null;
   const startingPrice=startingPlan?.priceInr ?? null;
+  const editAction = existing ? (
+          <Link
+            className="secondary-button"
+            href={"/dashboard/sites/" + existing.id + "/edit"}
+          >
+            Open existing website
+          </Link>
+        ) : canCreateTemplate(instantPackage(base).manifest, versions) ? (
+          <CreateSiteDialog
+            templateId={"studio_" + id}
+            templateName={p.name}
+            accountScope={user.id}
+            nextPath={path}
+            initialName={detailParams.draftTemplate === "studio_" + id && typeof detailParams.draftName === "string" ? detailParams.draftName.slice(0, 80) : undefined}
+          />
+        ) : (
+          <p>Creation temporarily unavailable</p>
+        );
   return (
     <main className="bm-detail">
       <div className="bm-detail-nav"><Link className="bm-detail-back" href={gallery}>← All templates</Link><ThemeControl /></div>
@@ -75,7 +93,9 @@ export default async function DesignDetail({
         <h2>Live preview</h2>
         <span>Try the layout on different screens. Preview actions won’t send orders or enquiries.</span>
       </div>
-      <TemplatePreviewFrame templateId={base.id} document={seed(p)} startExpanded={!detailParams.draftTemplate} />
+      <TemplatePreviewFrame templateId={base.id} document={seed(p)} startExpanded={!detailParams.draftTemplate}
+        editAction={editAction}
+        planSummary={startingPlan ? "Publish from " + formatPrice(startingPlan.priceInr) + " · " + formatPlanDuration(startingPlan.durationDays) : "See publishing details"} />
       <section className="bm-feature-list">
         <h2>What you can customize</h2>
         <ul>{features.map((feature,i)=>
@@ -94,24 +114,7 @@ export default async function DesignDetail({
       <Related topic={topic} path={path}/>
       <footer className="bm-detail-purchase">
         <div><strong>{startingPrice!==null?"From "+formatPrice(startingPrice):"Free to customize"}</strong><small>{existing?"You already have a site in this template family.":startingPrice===null?"Check plan availability before publishing.":"Pay only when ready to publish."}</small></div>
-        {existing ? (
-          <Link
-            className="secondary-button"
-            href={"/dashboard/sites/" + existing.id + "/edit"}
-          >
-            Open existing website
-          </Link>
-        ) : canCreateTemplate(instantPackage(base).manifest, versions) ? (
-          <CreateSiteDialog
-            templateId={"studio_" + id}
-            templateName={p.name}
-            accountScope={user.id}
-            nextPath={path}
-            initialName={detailParams.draftTemplate === "studio_" + id && typeof detailParams.draftName === "string" ? detailParams.draftName.slice(0, 80) : undefined}
-          />
-        ) : (
-          <p>Creation temporarily unavailable</p>
-        )}
+        {editAction}
       </footer>
     </main>
   );

@@ -86,25 +86,11 @@ export default async function CustomerTemplatePreviewPage({
     siteLookupFailed = signedIn;
   }
 
-  return (
-    <div className={"workspace-shell workspace-shell-light customer-workspace-shell" + (signedIn ? "" : " preview-guest")}>
-      {signedIn && <WorkspaceNavigation active="templates" />}
-      <div className="workspace-main">
-
-        <main className="customer-template-detail-shell">
-      <div className="bm-detail-nav"><Link className="template-preview-back" href={signedIn ? returnTo : "/"}>← {signedIn ? "Template Gallery" : "BringMyWeb"}</Link>{!signedIn && <ThemeControl />}</div>
-      <header className="customer-template-detail-heading">
-
-        <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link><h1>{template.manifest.name}</h1>
-        <p>{template.manifest.description}</p>
-        <div className="bm-detail-meta">
-          <span>Free to customize</span>
-          {startingPlan ? <span>From ₹{startingPlan.priceInr.toLocaleString("en-IN")} · {startingPlanDuration}</span> : <span>{plansUnavailable ? "Publishing prices unavailable" : "No publishing plan available"}</span>}
-        </div>
-        <div className="catalogue-edit-actions">
-        {siteLookupFailed ? (
+  const hasExisting = existingSites.length > 0 && !designFor(template.manifest.id)?.multiple;
+  const singleSite = hasExisting && existingSites.length === 1 ? existingSites[0] : undefined;
+  const editAction = siteLookupFailed ? (
           <p role="alert">We couldn’t check your websites. <Link href={returnTo}>Retry in the gallery</Link></p>
-        ) : existingSites.length && !designFor(template.manifest.id)?.multiple ? (
+        ) : hasExisting ? (
           <div className="customer-template-existing-sites" aria-label="Existing websites using this template">
 
             {existingSites.map((site) => (
@@ -121,10 +107,31 @@ export default async function CustomerTemplatePreviewPage({
           <Link className="primary-button" href={"/login?next=" + encodeURIComponent("/templates/" + template.manifest.slug + "?" + new URLSearchParams({ returnTo, ...(typeof query.draftName === "string" ? { draftName: query.draftName.slice(0,80) } : {}), ...(typeof query.draftTemplate === "string" ? { draftTemplate: query.draftTemplate.slice(0,64) } : {}) }).toString())}>Sign in to edit</Link>
         ) : canCreateTemplate(template.manifest, templateVersions) ? (
           <CreateSiteDialog templateId={template.manifest.id} templateName={template.manifest.name} accountScope={accountScope} nextPath={returnTo} initialName={query.draftTemplate === template.manifest.id && typeof query.draftName === "string" ? query.draftName.slice(0, 80) : undefined} />
-        ) : <p role="status" className="customer-catalogue-note">We couldn’t confirm that this version is available for editing. <Link href={returnTo}>Retry in the gallery</Link></p>}
+        ) : <p role="status" className="customer-catalogue-note">We couldn’t confirm that this version is available for editing. <Link href={returnTo}>Retry in the gallery</Link></p>;
+  return (
+    <div className={"workspace-shell workspace-shell-light customer-workspace-shell" + (signedIn ? "" : " preview-guest")}>
+      {signedIn && <WorkspaceNavigation active="templates" />}
+      <div className="workspace-main">
+
+        <main className="customer-template-detail-shell">
+      <div className="bm-detail-nav"><Link className="template-preview-back" href={signedIn ? returnTo : "/"}>← {signedIn ? "Template Gallery" : "BringMyWeb"}</Link>{!signedIn && <ThemeControl />}</div>
+      <header className="customer-template-detail-heading">
+
+        <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link><h1>{template.manifest.name}</h1>
+        <p>{template.manifest.description}</p>
+        <div className="bm-detail-meta">
+          <span>Free to customize</span>
+          {startingPlan ? <span>From ₹{startingPlan.priceInr.toLocaleString("en-IN")} · {startingPlanDuration}</span> : <span>{plansUnavailable ? "Publishing prices unavailable" : "No publishing plan available"}</span>}
+        </div>
+        <div className="catalogue-edit-actions">
+        {editAction}
         </div>
       </header>
-      <TemplatePreviewFrame templateId={template.manifest.id} document={template.defaultDocument} startExpanded={!query.draftTemplate} />
+      <TemplatePreviewFrame templateId={template.manifest.id} document={template.defaultDocument} startExpanded={!query.draftTemplate}
+        editAction={singleSite && !singleSite.deletion && !siteLookupFailed
+          ? <Link className="primary-button" href={"/dashboard/sites/" + encodeURIComponent(singleSite.id) + "/edit"}>Edit website</Link>
+          : hasExisting || siteLookupFailed || (signedIn && !canCreateTemplate(template.manifest, templateVersions)) ? undefined : editAction}
+        planSummary={startingPlan ? "From ₹" + startingPlan.priceInr.toLocaleString("en-IN") + " · " + startingPlanDuration : "See publishing details"} />
       <section className="customer-template-create" aria-labelledby="create-site-title">
         <h2 id="create-site-title">Publishing your website</h2>
         <p>Start with a private, editable website draft. {template.manifest.id === "tpl_gym_membership_manager_v1" ? "Gym Manager access starts at " : "Publishing is optional and starts at "}{startingPlan ? "₹" + startingPlan.priceInr.toLocaleString("en-IN") + " for " + startingPlanDuration : plansUnavailable ? "unavailable while publishing plans are being checked" : "not currently available"}.</p>

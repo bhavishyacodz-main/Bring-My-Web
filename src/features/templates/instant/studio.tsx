@@ -233,12 +233,12 @@ export function InstantStudio({
           <h1>{spec?.name ?? d.name}</h1>
           <div className="ix-history">{[false,true].map(forward=><button key={String(forward)} type="button" disabled={busy||!(forward?history.canRedo:history.canUndo)} onClick={()=>{history.move(forward);report("");reviewing(false);}}>{forward?"Redo ↷":"↶ Undo"}</button>)}</div>
           <nav className="ix-steps" aria-label="Editing progress">
-            {["Content", "Customize", "Review"].map((label, i) => (
+            {["Content", "Customize", "Publish"].map((label, i) => (
               <button
                 type="button"
                 key={label}
                 aria-current={step === i + 1 ? "step" : undefined}
-                disabled={i + 1 > step + 1}
+                aria-label={i === 2 ? "Review and publish" : undefined}
                 onClick={() => go(i + 1)}
               >
                 <b>{i + 1}</b>
@@ -268,10 +268,9 @@ export function InstantStudio({
         )}
         {review ? (
           <>
-            <button onClick={() => go(2)}>← Edit details</button>
+            <button type="button" className="bm-review-edit" onClick={() => go(1)}>← Edit content</button>
             <p>
-              Anyone with your link can see these details. Remove private
-              information before sharing.
+              Check your text and photos before publishing. Anyone with the link can view the published site.
             </p>
             {!d.trial && <p>Paid publishing only · No auto-renewal</p>}
             {issue && <p role="alert">{issue}</p>}
@@ -481,7 +480,7 @@ export function InstantStudio({
                     Back
                   </button>
                 )}
-                <button className="ix-next" onClick={() => go(step + 1)}>
+                <button type="button" className="ix-next" onClick={() => go(step + 1)}>
                   {step === 1 ? "Next: Customize →" : "Review & publish →"}
                 </button>
               </div>
