@@ -4,6 +4,13 @@ import { readFileSync } from "node:fs";
 describe("website creation recovery contract", () => {
   const source = readFileSync(new URL("../src/features/templates/create-site-form.tsx", import.meta.url), "utf8");
 
+  it("returns keyboard focus to the dialog trigger after closing", () => {
+    const dialog = readFileSync(new URL("../src/features/templates/create-site-dialog.tsx", import.meta.url), "utf8");
+    expect(dialog).toContain("const triggerRef = useRef<HTMLButtonElement | null>(null)");
+    expect(dialog).toContain("triggerRef.current?.focus()");
+    expect(dialog).toContain("Selected template");
+  });
+
   it("uses a synchronous submission lock to prevent rapid duplicate creation", () => {
     expect(source).toContain("const submittingRef = useRef(false)");
     expect(source).toContain("if (submittingRef.current || busy || navigating || !recoveryReady) return;");
