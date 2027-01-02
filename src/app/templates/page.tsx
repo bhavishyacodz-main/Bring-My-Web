@@ -76,7 +76,7 @@ export default async function TemplatesPage({
     const t=topicFor(p.slug)
     return matchesTopic(t,category)&&searchDesign(t,query,[p.name,p.description,p.slug,...p.tags,...p.useCases])
   });
-  const detailHref=(id:string)=>"/templates/design/"+id+"?"+new URLSearchParams({returnTo:galleryReturnTo});
+  const detailHref=(id:string)=>"/templates/design/"+id+"?"+new URLSearchParams({returnTo:galleryReturnTo,...(draftName?{draftName}:{}),...(draftTemplate?{draftTemplate}:{})});
   return (
     <div className="workspace-shell workspace-shell-light customer-workspace-shell">
       <WorkspaceNavigation active="templates" accountLabel={user.email ?? "Your account"} />
