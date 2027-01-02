@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 
@@ -47,6 +47,7 @@ export default function CreateSiteForm({
   const [name, setName] = useState(initialName?.trim() || "");
   const [pendingRequestKey, setPendingRequestKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const submittingRef = useRef(false);
   const [error, setError] = useState("");
   const [requestUncertain, setRequestUncertain] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(false);
@@ -88,7 +89,7 @@ export default function CreateSiteForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || navigating || !recoveryReady) return;
+    if (submittingRef.current || busy || navigating || !recoveryReady) return;
     const rawName = new FormData(event.currentTarget).get("name");
     const name = typeof rawName === "string" ? rawName.trim() : "";
     const normalizedName = name;
@@ -97,6 +98,7 @@ export default function CreateSiteForm({
       document.getElementById(nameInputId)?.focus();
       return;
     }
+    submittingRef.current = true;
     setBusy(true);
     setError("");
     const requestKey = pendingRequestKey ?? newRequestKey();
@@ -176,12 +178,15 @@ export default function CreateSiteForm({
       setError("The connection ended before we could confirm your website. Check My Sites or retry the original attempt; it won't create a duplicate.");
     } finally {
       window.clearTimeout(timeoutId);
-      if (!keepBusyForNavigation) setBusy(false);
+      if (!keepBusyForNavigation) {
+        submittingRef.current = false;
+        setBusy(false);
+      }
     }
   }
 
   return (
-    <form className="create-site-form" onSubmit={submit}>
+    <form className="create-site-form" onSubmit={submit} aria-busy={busy || navigating}>
       <label htmlFor={nameInputId}>Website name</label>
       <input
         id={nameInputId}
@@ -200,12 +205,12 @@ export default function CreateSiteForm({
         autoComplete="organization"
         placeholder="e.g. Sunrise Academy"
       />
-      <p id={nameHelpId} className="create-site-help">You can change this name later.</p>
+      <p id={nameHelpId} className="create-site-help">This is your private website name. You can rename it later; it does not change your public website link.</p>
       {error ? <p id={errorId} role="alert">{error}</p> : null}
       {!recoveryReady ? <p role="status">Preparing your template…</p> : null}
       {busy || navigating ? <p role="status">{navigating ? "Opening your website…" : "Creating your website…"}</p> : null}
       <button className="primary-button" type="submit" disabled={busy || navigating || !recoveryReady || !name.trim()}>
-        {busy || navigating ? "Creating your website…" : requestUncertain ? "Check website creation" : "Create & start editing"}
+        {busy || navigating ? "Creating your website…" : requestUncertain ? "Check website creation" : "Create draft"}
       </button>
       {requestUncertain ? (
         <div className="create-site-recovery-actions">
@@ -214,7 +219,7 @@ export default function CreateSiteForm({
         </div>
       ) : null}
       {supportReference ? <div className="create-site-support-reference"><p>If you contact support, share this reference: <strong>{supportReference}</strong></p><button className="secondary-button" type="button" onClick={async () => { try { await navigator.clipboard.writeText(supportReference); setCopiedReference(true); } catch { setCopiedReference(false); } }}>{copiedReference ? "Copied" : "Copy support reference"}</button></div> : null}
-      <p className="customer-catalogue-note">Your website stays private until you publish.</p>
+      <p className="customer-catalogue-note">Your draft stays private until you publish. Naming it does not set or change its public link.</p>
     </form>
   );
 }
