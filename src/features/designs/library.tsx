@@ -24,6 +24,8 @@ import { StudioFormControls } from "./form-controls";
 import { Controls } from "./controls";
 import { buildPrompt, initialBrief } from "./template-brief";
 import { BriefControls } from "./brief-controls";
+import { sourceLine } from "./preview-document";
+import { HtmlPreview } from "./html-preview";
 import { Diagnosis } from "./diagnosis";
 import { inspectSource } from "./import-check";
 import { cleanSource, importReport, shellSource } from "./import-report";
@@ -223,6 +225,7 @@ export function Library({
     }
   }
   const base = spec && designFor(spec.base);
+  const previewSource = cleanSource(spec ? original ?? "" : raw);
   return (
     <div className="bm-library">
       <div className="bm-overview" aria-label="Filter saved versions">
@@ -362,6 +365,17 @@ export function Library({
               }}
             />
           )}
+          {previewSource.startsWith("<") && <HtmlPreview
+            source={previewSource}
+            converted={!!spec}
+            showLine={spec || raw.length>120_000 ? undefined : line=>{
+              const range=sourceLine(raw,line);
+              const box=sourceBox.current;
+              if(!box||!range)return;
+              box.focus();
+              box.setSelectionRange(...range);
+            }}
+          />}
           {!spec && failure && <Diagnosis report={failure}
             show={at=>{
               const el=sourceBox.current;

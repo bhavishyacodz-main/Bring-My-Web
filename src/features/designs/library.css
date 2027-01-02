@@ -279,3 +279,34 @@
 .bm-library .bm-fix ins { background:#3eb96e40; }
 .bm-library .bm-fix small {display:block; margin-bottom:8px;}
 .bm-library .bm-diagnosis ul { margin:0; padding-left:20px; }
+
+.bm-library .bm-html-lab {
+  padding:16px; margin:12px 0; border-radius:14px;
+  background:color-mix(in srgb,currentColor 4%,transparent);
+  border:1px solid var(--ui-border,#8885);
+}
+.bm-html-lab > small {display:block;}
+.bm-library .bm-html-lab dialog {
+  inset:0; padding:0; margin:auto; box-sizing:border-box;
+  width:100%; height:100dvh; max-width:none; max-height:none;
+  border:none; color:var(--ui-text,#252433); background:var(--ui-surface,white);
+}
+.bm-html-lab dialog[open] { display:grid;grid-template-rows:auto auto minmax(0,1fr) auto; }
+.bm-html-lab dialog :is(header,.bm-lab-sizes) {
+  display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:6px 12px;
+}
+.bm-html-lab dialog header strong {margin-right:auto;}
+.bm-library .bm-html-lab dialog button:not(.bm-window *) {
+  margin:0; padding:6px 10px; min-height:44px; font-size:14px;
+}
+.bm-html-lab .bm-lab-stage {
+  min-height:0; overflow:auto; display:flex; background:#282735;
+}
+.bm-html-lab iframe {background:white; margin:auto; border:0; height:100%; flex:none;max-width:none;}
+.bm-html-lab dialog footer {
+  font:13px/1.45 system-ui; padding:8px 14px max(8px,env(safe-area-inset-bottom));
+  max-height:16dvh; overflow:auto;
+}
+@media(max-width:380px){
+ .bm-library .bm-html-lab dialog button:not(.bm-window *) { padding:5px 7px;font-size:13px; }
+}
