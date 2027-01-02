@@ -308,7 +308,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                   {!site.deletion ? <>
                     <div className="workspace-site-management">
                       <SiteRename siteId={site.id} siteName={site.name} />
-                      {published ? <SitePublicLink siteId={site.id} siteName={site.name} publicSlug={site.publicSlug} publicOrigin={publicOrigin} publishedVersion={site.publishedVersion} /> : <SiteLinkEditor key={site.id} siteId={site.id} publicSlug={site.publicSlug} publicOrigin={publicOrigin} setup={!site.publishedVersion} initiallyOpen={false} />}
+                      {published ? <SitePublicLink siteId={site.id} siteName={site.name} publicSlug={site.publicSlug} publicOrigin={publicOrigin} publishedVersion={site.publishedVersion} showVisitLink={false} /> : <SiteLinkEditor key={site.id} siteId={site.id} publicSlug={site.publicSlug} publicOrigin={publicOrigin} setup={!site.publishedVersion} initiallyOpen={false} />}
                     </div>
                     <details className="workspace-site-danger-zone">
                       <summary>Delete website</summary>
