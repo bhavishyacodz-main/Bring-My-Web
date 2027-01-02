@@ -1,6 +1,7 @@
 "use client";
 
 import {groups,topics,isTopic} from "../designs/categories";
+import { Search, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -26,6 +27,7 @@ export function TemplateSearchFilters({
   suggestions: string[];
 }) {
   const router = useRouter();
+  const filters = useRef<HTMLDetailsElement>(null);
   const suggestionsId = useId();
   const searchInputId = useId();
   const pathname = usePathname();
@@ -86,6 +88,7 @@ export function TemplateSearchFilters({
   }, [search, current, pathname, router]);
 
   function updateCategory(nextCategory: string) {
+    if (filters.current) filters.current.open = false;
     cancelPendingSearch();
     const params = new URLSearchParams(current);
     if (nextCategory) params.set("category", nextCategory);
@@ -100,6 +103,7 @@ export function TemplateSearchFilters({
   }
 
   function updateFeature(nextFeature: string) {
+    if (filters.current) filters.current.open = false;
     cancelPendingSearch();
     const params = new URLSearchParams(current);
     if (nextFeature) params.set("feature", nextFeature);
@@ -137,9 +141,8 @@ export function TemplateSearchFilters({
     : "");
 
   return (
-    <form className="customer-catalogue-filters" role="search" onSubmit={submitSearch}>
-      <div className="bm-tabs" role="group" aria-label="Template collections">{Object.entries({"":"All templates",...groups}).map(([key,name])=><button key={key} type="button" aria-pressed={(isTopic(category)?topics[category][0]:category??"")===key} onClick={()=>updateCategory(key)}>{name} <small>{counts?.[key]}</small></button>)}</div>
-      <div className="customer-catalogue-search-field">
+    <form className="market-search" role="search" onSubmit={submitSearch}>
+      <div className="market-field">
         <label htmlFor={searchInputId}>Search templates</label>
         <div style={{ position: "relative" }}>
           <input
@@ -152,7 +155,7 @@ export function TemplateSearchFilters({
             aria-expanded={suggestionsOpen && matchingSuggestions.length > 0}
             aria-controls={suggestionsId}
             aria-activedescendant={suggestionsOpen && activeSuggestion >= 0 && activeSuggestion < matchingSuggestions.length ? suggestionsId + "-option-" + activeSuggestion : undefined}
-            placeholder="Try “birthday for gf” or “collect forms”"
+            placeholder="Search templates"
             value={search}
             onFocus={() => setSuggestionsOpen(true)}
             onBlur={(event) => {
@@ -202,6 +205,10 @@ export function TemplateSearchFilters({
           ) : null}
         </div>
       </div>
+      <button className="market-submit" type="submit" aria-label="Search templates"><Search size={20} aria-hidden="true"/></button>
+      <details className="market-filters" ref={filters} onKeyDown={event => { if (event.key === "Escape" && filters.current) { filters.current.open = false; filters.current.querySelector("summary")?.focus(); } }}>
+        <summary><SlidersHorizontal size={17} aria-hidden="true"/> Filters{feature || isTopic(category) ? " •" : ""}</summary>
+        <div>
       {features.length ? <label className="customer-catalogue-feature-filter">
         <span>Feature</span>
         <select name="feature" value={feature ?? ""} onChange={(event) => updateFeature(event.target.value)}>
@@ -216,11 +223,14 @@ export function TemplateSearchFilters({
           {Object.entries(groups).map(([key,name])=><optgroup key={key} label={name}><option value={key}>All {name.toLowerCase()}</option>{categories.map(item=>isTopic(item)&&topics[item][0]===key?<option key={item} value={item}>{topics[item][1]}</option>:null)}</optgroup>)}
         </select>
       </label>
+        </div>
+      </details>
+      <div className="market-tabs" role="group" aria-label="Template collections">{Object.entries({"":"All templates",...groups}).map(([key,name])=><button key={key} type="button" aria-pressed={(isTopic(category)?topics[category][0]:category??"")===key} onClick={()=>updateCategory(key)}>{name} <small>{counts?.[key]}</small></button>)}</div>
       {draftName ? <input type="hidden" name="draftName" value={draftName} /> : null}
       {draftTemplate ? <input type="hidden" name="draftTemplate" value={draftTemplate} /> : null}
-      <button className="primary-button" type="submit">Search</button>
+
       <span className="customer-catalogue-search-status" role="status" aria-live="polite">{updating ? "Updating results…" : " "}</span>
-      <span className="customer-catalogue-search-hint">Search updates as you type</span>
+
       {(query || category || feature || search.trim()) ? <Link className="secondary-button" href={clearHref} onClick={() => {
         typingRef.current = false;
         searchRef.current = "";

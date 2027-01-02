@@ -50,11 +50,11 @@ const searchAliases: Partial<Record<Topic, string>> = {
   celebrations: "birthday bday surprise girlfriend boyfriend gf bf partner friend wishes",
   memories: "love letter gf bf girlfriend boyfriend anniversary",
   invitations: "wedding shaadi invite invitation rsvp",
-  registration: "collect forms responses sign up signup register event",
+  registration: "collect forms responses sign up signup register event competition contest entries participants",
   feedback: "collect forms responses survey",
   applications: "collect forms responses apply waitlist",
-  food: "qr code qr menu barcode restaurant cafe menu digital menu scan menu",
-  shops: "shop store products catalog",
+  food: "qr code qr menu barcode restaurant cafe menu digital menu scan menu food ordering",
+  shops: "shop store products catalog catalogue instagram",
   profiles: "cv resume biodata portfolio personal website work samples",
   portfolios: "portfolio portfolios creator influencer media kit work samples projects photography designer",
 };
@@ -71,6 +71,6 @@ export function searchDesign(t: Topic, query: string, words: string[]) {
     .replace(/\p{M}/gu, "")
     .replace(/\bbar[ -]code\b/g, "barcode")
     .split(/[\s,?!-]+/)
-    .filter(word => !["a", "the", "for", "my", "i", "want", "to", "website", "with"].includes(word))
+    .filter(word => !["a", "the", "an", "page", "site", "for", "my", "i", "want", "to", "website", "with"].includes(word))
     .every((word) => haystack.includes(word));
 }

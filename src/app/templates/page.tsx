@@ -11,8 +11,9 @@ import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
 import { launchTemplates } from "@/server/templates/customer-catalogue";
 import "./launch.css";
 import "./discovery.css";
-import { TemplateShare } from "./template-share";
-import {groups,topics,isTopic,topicFor,topicLabel,searchDesign,matchesTopic} from "@/features/designs/categories";
+import "./gallery-samples.css";
+import { GalleryCard } from "./gallery-card";
+import {groups,topics,isTopic,topicFor,searchDesign,matchesTopic} from "@/features/designs/categories";
 import { formatPlanDuration } from "@/features/billing/format-plan-duration";
 import { getTemplateTrialStatus } from "@/features/templates/template-trial-status";
 import CreateSiteDialog from "@/features/templates/create-site-dialog";
@@ -89,13 +90,11 @@ export default async function TemplatesPage({
       <WorkspaceNavigation active="templates" accountLabel={user.email ?? "Your account"} />
       <div className="workspace-main">
         <main className="customer-catalogue-shell bm-discovery">
-      <header className="customer-catalogue-heading">
-
-        
-        <h1>What will you <em>create?</em></h1>
-        <p>Find a design, personalize it for free and publish when you’re ready.</p>
+      <header className="market-heading">
+        <h1>What will you create?</h1>
+        <p>Preview a design, edit it for free and choose how long to publish.</p>
       </header>
-      {available.length > 0 || query || category ? <TemplateSearchFilters
+      {available.length > 0 || query || category || feature ? <TemplateSearchFilters
         query={query}
         category={category}
         feature={feature}
@@ -121,24 +120,29 @@ export default async function TemplatesPage({
         <p className="customer-catalogue-note">Publishing plans are currently unavailable. Editing is free.</p>
       ) : null}
       {listings===null&&<p role="status">Additional designs could not load. Refresh to try again.</p>}
-      <div className="bm-results"><strong aria-live="polite">{templates.length+imported.length} {templates.length+imported.length===1?"template":"templates"}</strong><span>Free to edit · Preview before publishing</span></div>
+      <div className="market-results">
+        <strong aria-live="polite">{templates.length+imported.length} {templates.length+imported.length===1?"template":"templates"}</strong>
+        <span>1 · Preview &nbsp; 2 · Edit free &nbsp; 3 · Publish</span>
+      </div>
       {templates.length || imported.length ? (
-        <ul className="customer-template-grid">
+        <ul className="market-grid">
           {imported.map(({id,package:p,price_overrides,author_name,custom_durations,gallery_badge})=>{
             const base=designFor(p.base)!;
             const pkg=publishedPackages.find(t=>t.manifest.id===base.id);
             const prior=!base.multiple&&sites?.find(site=>site.templateId===base.id);
             const prices=effectiveListingPlans(plans.filter(t=>t.templateId===base.id),price_overrides,custom_durations);
-            return <li className="customer-template-card" key={id}>
-              <div className="gallery-showcase"><Link className="bm-hit" href={detailHref(id)} aria-label={"View "+p.name}><span>Preview design →</span></Link><div className="gallery-window"><TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/></div></div>
-              <div className="customer-template-card-copy">
-              <p className="customer-template-card-kicker">{gallery_badge&&<strong>{gallery_badge} · </strong>}{topicLabel(topicFor(p.base,p.topic,!!p.menu))}</p><h2>{p.name}</h2><small>{author_name}</small>
-              <TemplateShare name={p.name} path={"/templates/design/"+id} />
-              <p className="bm-price">{prices.sort((a,b)=>a.priceInr-b.priceInr).slice(0,1).map(t=>"From ₹"+t.priceInr.toLocaleString("en-IN")+" · "+formatPlanDuration(t.durationDays)).join(" · ")||"Pricing unavailable"}</p>
-              <div className="bm-quick"><details open={draftTemplate==="studio_"+id||undefined}><summary>Quick edit</summary><div><p>{p.description}</p>
-              {sites===null?<Link href={galleryReturnTo}>Refresh website status</Link>:prior?<><p>This design shares the one-site limit with {base.name}. Your existing site is unchanged.</p><Link className="secondary-button" href={"/dashboard/sites/"+prior.id+"/edit"}>Open existing site</Link></>:pkg&&canCreateTemplate(pkg.manifest,templateVersions)?<CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id} nextPath={galleryReturnTo}/>:<p>Editing temporarily unavailable</p>}</div></details>
-              <Link href={detailHref(id)} className="bm-preview">Preview design →</Link></div>
-              </div></li>
+            const first = prices.slice().sort((a,b)=>a.priceInr-b.priceInr)[0];
+            return <GalleryCard key={id} name={p.name} href={detailHref(id)} sharePath={"/templates/design/"+id}
+              topic={topicFor(p.base,p.topic,!!p.menu)} price={first?.priceInr}
+              duration={first && formatPlanDuration(first.durationDays)}
+              traits={[p.menu ? "WhatsApp cart" : "", p.forms?.length ? "Forms" : "", p.profile ? "Profile" : ""]}
+              cover={<TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/>}
+              resume={draftTemplate==="studio_"+id}>
+              <p>{p.description}</p>
+              {author_name && <small>By {author_name}</small>}
+              {gallery_badge && <strong>{gallery_badge}</strong>}
+              {sites===null?<Link href={galleryReturnTo}>Refresh website status</Link>:prior?<><p>This design shares the one-site limit with {base.name}. Your existing site is unchanged.</p><Link className="secondary-button" href={"/dashboard/sites/"+prior.id+"/edit"}>Open existing site</Link></>:pkg&&canCreateTemplate(pkg.manifest,templateVersions)?<CreateSiteDialog templateId={"studio_"+id} templateName={p.name} accountScope={user.id} nextPath={galleryReturnTo}/>:<p>Editing temporarily unavailable</p>}
+            </GalleryCard>
           })}
           {templates.map((template) => {
             const templatePackage = publishedPackages.find(p => p.manifest.id === template.id);
@@ -167,20 +171,18 @@ export default async function TemplatesPage({
             const paidActive = existingSites.some((site) => site.publishingEntitlementSource === "payment");
             const complimentaryActive = existingSites.some((site) => site.publishingEntitlementSource?.startsWith("complimentary") === true);
             const trialStateLabel = designFor(template.id)?.trial === false ? "Free private preview · Paid publishing only" : paidActive ? "Paid plan active" : complimentaryActive ? "Free publishing access active" : trialStatus === "active" ? "Free trial active" : trialStatus === "expired" ? "24-hour trial expired" : trialStatus === "used" ? (templateTrials.length > 0 || firstPublication?.entitlement_source === "trial" ? "Trial already used" : "Trial unavailable after first publication") : trialStatus === "eligible" ? "24-hour trial may be available on first publication" : "Trial availability temporarily unavailable";
+            const first = plans.filter(plan => plan.templateId === template.id).sort((a,b) => a.priceInr-b.priceInr)[0];
+            const detail = "/templates/"+template.slug+"?"+new URLSearchParams({
+              returnTo: galleryReturnTo,
+              ...(draftName ? {draftName} : {}),
+              ...(draftTemplate ? {draftTemplate} : {}),
+            });
             return (
-              <li className="customer-template-card" key={template.id}>
-                <div className="gallery-showcase">
-                  <Link className="bm-hit" href={"/templates/"+template.slug+"?"+new URLSearchParams({returnTo:galleryReturnTo,...(draftName?{draftName}:{}),...(draftTemplate?{draftTemplate}:{})})} aria-label={"View "+template.name}><span>Preview design →</span></Link>
-                  <div className="gallery-window">
-
-                    <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
-                  </div>
-                </div>
-                <div className="customer-template-card-copy">
-                  <p className="customer-template-card-kicker">{topicLabel(topicFor(template.slug))}</p>
-                  <h2>{template.name}</h2>
-                  <TemplateShare name={template.name} path={"/templates/"+template.slug} />
-                  <div className="bm-quick"><details open={draftTemplate===template.id||undefined}><summary>Quick edit</summary><div>
+              <GalleryCard key={template.id} name={template.name} href={detail} sharePath={"/templates/"+template.slug}
+                price={first?.priceInr} duration={first && formatPlanDuration(first.durationDays)}
+                topic={topicFor(template.slug)} traits={[designFor(template.id)?.inbox ? "Response inbox" : "", existingSites.length ? "In My Sites" : ""]}
+                cover={<TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />}
+                resume={draftTemplate===template.id}>
                   <p>{template.description}</p>
                   <small>{template.useCases[0]}</small>
                   <div className="catalogue-edit-actions">
@@ -206,38 +208,20 @@ export default async function TemplatesPage({
                   <p className="customer-template-trial-state" aria-live="polite">{existingSites.length ? existingSites.length + (existingSites.length === 1 ? " website already created" : " websites already created") + " · " : ""}{trialStateLabel}</p>
                   {designFor(template.id)?.trial !== false && sites !== null && trialStatus === "unavailable" ? <p className="customer-catalogue-note"><Link href={galleryReturnTo}>Refresh trial eligibility</Link></p> : null}
                   <p className="customer-catalogue-note">One-time purchase · no automatic renewal.</p>
-                  </div></details>                  <Link className="bm-preview" href={"/templates/" + template.slug + "?" + new URLSearchParams({
-                    returnTo: galleryReturnTo,
-                    ...(draftName ? { draftName } : {}),
-                    ...(draftTemplate ? { draftTemplate } : {}),
-                  }).toString()}>Preview design →</Link></div>
-                  {(() => {
-                    const templatePlans = plans.filter((plan) => plan.templateId === template.id);
-                    const startingPlan = templatePlans.sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
-                    return <p className="bm-price">{startingPlan?"From ₹"+startingPlan.priceInr.toLocaleString("en-IN")+" · "+formatPlanDuration(startingPlan.durationDays):"Pricing unavailable"}</p>
-                  })()}
-
-
-                </div>
-              </li>
+              </GalleryCard>
             );
           })}
         </ul>
       ) : (
         <section className="customer-catalogue-empty" aria-live="polite">
-          <h2>{query || category ? "No templates match your search" : "No templates are available right now"}</h2>
-          <p>{query || category
+          <h2>{query || category || feature ? "No matching templates" : "No templates are available right now"}</h2>
+          <p>{query || category || feature
             ? "Try another search or choose All categories to see the available templates."
             : "There are no templates to browse at the moment. Please check back later."}</p>
-          {(query || category) ? <Link className="secondary-button" href="/templates">Clear filters</Link> : null}
+          {(query || category || feature) ? <Link className="secondary-button" href="/templates">Clear filters</Link> : null}
         </section>
       )}
       <p className="customer-catalogue-footnote">Previewing a design won&apos;t create a website or save a draft.</p>
-        <div className="customer-catalogue-promise" aria-label="BringMyWeb pricing model">
-          <span><strong>1 · Preview</strong><small>Explore the design</small></span>
-          <span><strong>2 · Edit free</strong><small>Add your details</small></span>
-          <span><strong>3 · Publish</strong><small>Choose a plan or eligible trial</small></span>
-        </div>
         </main>
       </div>
     </div>

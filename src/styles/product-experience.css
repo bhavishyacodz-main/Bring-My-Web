@@ -141,18 +141,7 @@
 .wm-library .workspace-site-actions { gap:8px; flex-wrap:wrap; }
 .wm-library .workspace-site-actions :is(a,button) { min-height:44px; }
 /* Gallery, creation and preview */
-:root[data-theme] .bm-discovery { --gallery-accent:var(--product-accent-text); }
-.bm-discovery.customer-catalogue-shell { padding-top:28px; }
-.bm-discovery.customer-catalogue-shell .customer-catalogue-heading h1 { font-size:clamp(34px,6cqi,62px); }
-.bm-discovery .customer-catalogue-heading p { font-size:15px; }
-.bm-discovery.customer-catalogue-shell .customer-template-grid .customer-template-card .gallery-showcase { border-radius:18px; border:1px solid var(--product-border); background:var(--product-surface); }
-.bm-discovery .customer-template-card-copy h2 { font-size:18px; }
-.bm-discovery .bm-quick .bm-preview { background:#5940d5; border-radius:999px; color:white; }
-.bm-discovery .bm-quick summary { border-radius:999px; }
-.bm-discovery .bm-share button { min-height:44px; }
-.bm-discovery .customer-catalogue-filters { position:relative; gap:10px; }
-.bm-discovery .customer-catalogue-filters input[type=search] { min-height:50px; font-size:16px; }
-.bm-discovery .customer-template-card-copy .bm-price { font-weight:700; }
+:root[data-theme] .bm-discovery { color:var(--product-ink); }
 :root[data-theme] .customer-create-dialog { background:var(--product-surface); color:var(--product-ink); border-color:var(--product-border); border-radius:24px; box-shadow:var(--product-shadow); max-height:90dvh; overflow:auto; }
 .customer-create-dialog .create-site-form input { min-height:46px; font-size:16px; }
 :root[data-theme] .customer-template-detail-shell .customer-template-detail-heading h1,
@@ -243,10 +232,10 @@
   .workspace-shell-light .workspace-content .sites-page-heading { gap:12px; }
 }
 @media(prefers-reduced-motion:no-preference) {
-  .lp2 .lp3-purpose button,.lp2 .lp3-design-link,.workspace-shell-light :is(.sites-primary-button,.sites-secondary-button),.bm-discovery .bm-preview,.owner-console .bm-primary,.af .af-btn {
+  .lp2 .lp3-purpose button,.lp2 .lp3-design-link,.workspace-shell-light :is(.sites-primary-button,.sites-secondary-button),.owner-console .bm-primary,.af .af-btn {
     transition:transform 160ms ease,box-shadow 160ms ease,background-color 160ms ease;
   }
-  .lp2 .lp3-purpose button:active,.lp2 .lp3-design-link:active,.workspace-shell-light :is(.sites-primary-button,.sites-secondary-button):active,.bm-discovery .bm-preview:active,.owner-console .bm-primary:active,.af .af-btn:active { transform:scale(.98); }
+  .lp2 .lp3-purpose button:active,.lp2 .lp3-design-link:active,.workspace-shell-light :is(.sites-primary-button,.sites-secondary-button):active,.owner-console .bm-primary:active,.af .af-btn:active { transform:scale(.98); }
 }
 
 /* Dense task navigation and workroom controls. */
