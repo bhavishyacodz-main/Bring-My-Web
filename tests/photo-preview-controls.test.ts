@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { photoPinchZoom } from "@/site-studio/editor/photo-preview-controls.mjs";
+import { cropGuidesVisible, photoPinchZoom } from "@/site-studio/editor/photo-preview-controls.mjs";
 
-describe("Image Studio pinch zoom", () => {
+describe("Image Studio crop controls", () => {
+  it("shows crop guides only while an image is adjustable and guides are enabled", () => {
+    expect(cropGuidesVisible({ adjustable: true, showGuides: true })).toBe(true);
+    expect(cropGuidesVisible({ adjustable: false, showGuides: true })).toBe(false);
+    expect(cropGuidesVisible({ adjustable: true, showGuides: false })).toBe(false);
+  });
   it("keeps the default fill range", () => {
     expect(photoPinchZoom(1, 100, 200)).toBe(2);
     expect(photoPinchZoom(2.8, 100, 200)).toBe(3);
