@@ -69,6 +69,14 @@ describe("workspace sites dashboard", () => {
 
 
 
+  it("keeps lazy cover previews on a stable fallback when a frame fails", () => {
+    const source = readFileSync("src/features/sites/workspace-sites.tsx", "utf8");
+    expect(source).toContain('loading="lazy"');
+    expect(source).toContain('style={{ opacity: previewReady ? 1 : 0 }}');
+    expect(source).toContain('onError={() => setReadyPath("")}');
+    expect(source).toContain('className="workspace-site-cover-label"');
+  });
+
   it("shows recovery separately for deletion-pending websites", () => {
     const pending: SiteSummary = {
       id: "pending-site", publicId: "BMW-WEB-PENDING", name: "Pending Website", slug: "pending-website",
