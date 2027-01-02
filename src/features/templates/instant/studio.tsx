@@ -6,6 +6,8 @@ import { snapshot, palettes, packageLayouts, missingPackageField, pageLayout, ty
 import { keys, type Design } from "./model";
 import { StudioFormControls } from "../../designs/form-controls";
 import { InstantPage } from "./page";
+import { FieldFinder } from "../../designs/field-finder";
+import { firstIncomplete, fieldName } from "../../designs/edit-guide";
 import { LayoutFields, PagePicker } from "../../designs/custom";
 import { inspectLayout } from "../../designs/layout";
 import { studioMedia, withStudioPhoto, studioMenuMedia, withMenuPhoto, retainMenuPhotos } from "../../designs/media";
@@ -86,6 +88,15 @@ export function InstantStudio({
   const pages=spec?packageLayouts(spec):[];
   const layoutInfo = spec?.layout ? inspectLayout(activeLayout??spec.layout) : undefined;
   const allInfo=pages.map(p=>inspectLayout(p.layout));
+  const searchPages = pages.map((page, i) => ({
+    slug: page.slug, title: page.title, fields: allInfo[i].fields,
+  }));
+  const incomplete = searchPages.map(page => ({ ...page, index: firstIncomplete(page.fields) }))
+    .find(page => page.index >= 0);
+  function jumpToField(slug: string, index: number) {
+    choosePage(slug);
+    selectPanel("Content", String(index));
+  }
   const photoRefs = studioMedia(doc);
   const imageUrl = (id: string) => images[id] || assets[id];
   const tabs = [
@@ -230,8 +241,10 @@ export function InstantStudio({
               Preview →
             </button>
           </div>
+          <div className="ix-heading-row">
           <h1>{spec?.name ?? d.name}</h1>
-          <div className="ix-history">{[false,true].map(forward=><button key={String(forward)} type="button" disabled={busy||!(forward?history.canRedo:history.canUndo)} onClick={()=>{history.move(forward);report("");reviewing(false);}}>{forward?"Redo ↷":"↶ Undo"}</button>)}</div>
+          <div className="ix-history">{[false,true].map(forward=><button key={String(forward)} type="button" disabled={busy||!(forward?history.canRedo:history.canUndo)} onClick={()=>{history.move(forward);report("");if(review)go(1);}}>{forward?"Redo ↷":"↶ Undo"}</button>)}</div>
+          </div>
           <nav className="ix-steps" aria-label="Editing progress">
             {["Content", "Customize", "Publish"].map((label, i) => (
               <button
@@ -242,7 +255,7 @@ export function InstantStudio({
                 onClick={() => go(i + 1)}
               >
                 <b>{i + 1}</b>
-                {label}
+                {spec?.layout && i === 0 ? "Text" : label}
               </button>
             ))}
           </nav>
@@ -255,7 +268,7 @@ export function InstantStudio({
                   aria-pressed={panel === t}
                   onClick={() => selectPanel(t)}
                 >
-                  {t}
+                  {t === "Photo" ? "Photos" : t}
                 </button>
               ))}
             </nav>
@@ -273,7 +286,12 @@ export function InstantStudio({
               Check your text and photos before publishing. Anyone with the link can view the published site.
             </p>
             {!d.trial && <p>Paid publishing only · No auto-renewal</p>}
-            {issue && <p role="alert">{issue}</p>}
+            {issue && <div className="ix-correction">
+              <p role="alert">{issue}</p>
+              {incomplete ? <button type="button" onClick={() => jumpToField(incomplete.slug, incomplete.index)}>
+                Edit {fieldName(incomplete.fields[incomplete.index], incomplete.index)} →
+              </button> : spec?.menu && spec.layout ? <button type="button" onClick={() => selectPanel("Menu")}>Check menu and WhatsApp →</button> : null}
+            </div>}
             {(dirty || busy) && (
               <p role="status">
                 Wait until changes are saved before publishing.
@@ -301,14 +319,20 @@ export function InstantStudio({
               />
             ) : (
               <>
-                {spec?.pages?.length ? <PagePicker spec={spec} page={selectedPage} select={choosePage} change={panel==="Content"?changeLayout:undefined}/> : null}
-                {panel === "Content" && (
-                  <p className="ix-help">
-                    {spec?.layout
-                      ? "Tap text or a photo in the preview to edit it. "
-                      : ""}
-                    Replace sample text before publishing.
-                  </p>
+                {spec?.layout && panel === "Content" && (
+                  <div className="ix-guide">
+                    <p>Tap the preview to edit text or photos. Changes save automatically.</p>
+                    {searchPages.some(page => page.fields.length > 6) || searchPages.length > 1
+                      ? <FieldFinder pages={searchPages} jump={jumpToField} /> : null}
+                    <div className="ix-shortcuts">
+                      {stepTabs.map(tool => <button type="button" key={tool}
+                        onClick={() => selectPanel(tool)}>{tool === "Photo" ? "Photos" : tool === "Design" ? "Colours & fonts" : tool}</button>)}
+                    </div>
+                  </div>
+                )}
+                {spec?.pages?.length && (panel === "Content" || panel === "Design") ? <PagePicker spec={spec} page={selectedPage} select={choosePage} change={panel==="Content"?changeLayout:undefined}/> : null}
+                {panel === "Content" && !spec?.layout && (
+                  <p className="ix-help">Replace sample text before publishing.</p>
                 )}
                 {panel === "Design" &&
                   spec &&

@@ -1,4 +1,5 @@
 "use client";
+import { fieldWarnings, repairInstructions } from "./edit-guide";
 import { unreachablePages } from "./page-check";
 import {ManageListing,PlanPicker} from "./plan-picker";
 import {useHistory} from "./use-history";
@@ -85,6 +86,7 @@ export function Library({
   const disconnected = spec ? unreachablePages(spec) : [];
   const layouts = spec ? packageLayouts(spec) : [];
   const pageInfos = layouts.map(p=>inspectLayout(p.layout));
+  const repairPrompt = repairInstructions(pageInfos);
   const layoutInfo=pageInfos.length ? {
     fields:pageInfos.flatMap(i=>i.fields),colors:pageInfos.flatMap(i=>i.colors),photos:pageInfos.flatMap(i=>i.photos),links:pageInfos.flatMap(i=>i.links),covers:pageInfos.reduce((sum,i)=>sum+i.covers,0),forms:pageInfos.reduce((sum,i)=>sum+i.forms,0)
   }:undefined;
@@ -213,7 +215,7 @@ export function Library({
       <details>
         <summary>Create with any AI · Copy master prompt</summary>
         <button aria-pressed={mode === "SDK"} onClick={() => setMode("SDK")}>
-          Template SDK V1.7
+          Template SDK V1.8
         </button>
         <button aria-pressed={mode === "HTML"} onClick={() => setMode("HTML")}>
           Custom HTML layout
@@ -222,10 +224,8 @@ export function Library({
           Native package
         </button>
         <p>
-          Attach your HTML and copy the master prompt into your preferred AI.
-          Upload its JSON file or paste the reply below. For new designs use
-          Template SDK V1.7; for existing native experiences choose the native
-          prompt. Remove private data before sharing.
+          Choose Template SDK V1.8 for a new design. Send your AI the prompt with your design brief or HTML, then upload the JSON it returns.
+          Check the page labels and phone preview before saving. Remove private data before sharing.
         </p>
         <textarea
           aria-label="Conversion instructions"
@@ -758,6 +758,15 @@ export function Library({
           </div>
           {layouts.length > 0 && <section className="bm-report" aria-label="Page checks">
             <h3>Check each page</h3>
+            {repairPrompt && <details>
+              <summary>Improve the editing panel with AI</summary>
+              <p>These suggestions are optional. Paste this into the same AI chat that created your JSON, then validate the revised file. This prompt contains no customer text.</p>
+              <textarea readOnly rows={5} aria-label="Editing panel improvements" value={repairPrompt} onFocus={e=>e.currentTarget.select()}/>
+              <button type="button" onClick={async () => {
+                try { await navigator.clipboard.writeText(repairPrompt); tell("Improvement prompt copied."); }
+                catch { tell("Select and copy the improvement prompt manually."); }
+              }}>Copy improvement prompt</button>
+            </details>}
             <small>Choose a page to preview it below. Device widths are limited by the available space.</small>
             {layouts.map(({slug,title},index) => {
               const info = pageInfos[index];
@@ -765,7 +774,7 @@ export function Library({
                 <button type="button" aria-pressed={page===slug} onClick={()=>choosePage(slug)}>{title}</button>{" "}
                 <small>{info.fields.length} text blocks · {info.photos.length+info.covers} photo slots · {info.links.length} links · {info.forms} forms or menus</small>
                 {disconnected.includes(title) && <p>Missing a link from Home. Check navigation before publishing.</p>}
-                {!info.fields.length && <p>No editable text detected. Check the source if customers should be able to change the wording.</p>}
+                {fieldWarnings(info.fields).map(warning => <p key={warning}>{warning}</p>)}
               </div>;
             })}
           </section>}

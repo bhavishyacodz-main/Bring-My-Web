@@ -289,3 +289,28 @@
   .ix-workroom .ix-steps button { display:flex; justify-content:center; align-items:center; min-height:44px; }
   .ix-workroom .ix-steps button b { display:none; }
 }
+
+/* SDK 1.8. Keep controls inside the editor rail, outside the customer page. */
+.ix-workroom > aside .ix-guide { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin:14px 0 18px; }
+.ix-workroom > aside .ix-guide p { color:var(--muted-ink); font-size:14px; line-height:1.5; margin:0; }
+.ix-workroom > aside .ix-finder label { display:grid; gap:6px; margin:0; }
+.ix-workroom > aside .ix-finder input { font-size:16px; min-width:0; min-height:46px; box-sizing:border-box; }
+.ix-workroom > aside .ix-shortcuts,.ix-found { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.ix-workroom > aside :is(.ix-guide,.ix-correction) button { background:var(--faint); color:var(--ink); border:1px solid var(--line); min-height:44px; padding:9px 12px; border-radius:11px; font:600 14px/1.35 system-ui; cursor:pointer; }
+.ix-workroom > aside :is(.ix-guide,.ix-correction) button:hover { border-color:var(--ink); }
+.ix-workroom > aside .ix-found { justify-content:space-between; font-size:14px; margin:6px 0; }
+.ix-workroom > aside .ix-matches { max-height:34dvh; overflow:auto; display:grid; grid-template-columns:minmax(0,1fr); gap:6px; }
+.ix-workroom > aside .ix-matches button { display:grid; text-align:left; gap:3px; overflow-wrap:anywhere; }
+.ix-workroom > aside .ix-matches :is(small,span) { color:var(--muted-ink); font-weight:400; }
+.ix-workroom > aside .bm-copy-field textarea:focus { outline:2px solid var(--ink); outline-offset:2px; }
+.ix-workroom > aside .bm-copy-field textarea[aria-invalid=true] { border:2px solid var(--bmw-ui-danger,#c24132); }
+.ix-workroom > aside .ix-correction { padding:14px; border-radius:14px; border:1px solid var(--bmw-ui-danger,#c24132); margin:12px 0; }
+.ix-workroom > aside .ix-correction p { margin:0 0 10px; }
+.ix-workroom > aside .ix-steps button { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.ix-workroom > aside .ix-top .ix-heading-row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:4px 0 10px; }
+.ix-workroom > aside .ix-top .ix-heading-row h1 { margin:0; min-width:0; font-size:18px; }
+.ix-workroom > aside .ix-heading-row .ix-history { display:flex; gap:4px; flex-shrink:0; margin:0; }
+.ix-workroom > aside .ix-heading-row .ix-history button { padding:5px 9px; min-height:44px; }
+.ix-workroom > aside .bm-page-picker { padding:0; margin:0 0 14px; border:0; }
+.ix-workroom > aside .bm-page-picker > label { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:12px; margin:0; }
+.ix-workroom > aside .bm-page-picker select { margin:0; min-width:0; min-height:44px; }

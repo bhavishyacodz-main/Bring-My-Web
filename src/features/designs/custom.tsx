@@ -7,6 +7,7 @@ import {
   createElement,
   type ReactNode,
 } from "react";
+import { fieldName, fieldSections } from "./edit-guide";
 import { inspectLayout, safeHref, anchorTarget, type Block } from "./layout";
 import { animationCSS } from "./sdk-motion";
 import {
@@ -42,13 +43,7 @@ export function LayoutFields({
   const { fields, colors, links } = inspectLayout(layout);
   const index = Math.min(selected, fields.length - 1);
   const chosen = fields[index];
-  const groups = new Map<string, { field: Block; i: number }[]>();
-  fields.forEach((field, i) => {
-    const key = field.group || "Page content";
-    const items = groups.get(key) || [];
-    items.push({ field, i });
-    groups.set(key, items);
-  });
+  const groups = fieldSections(fields);
   function updateStyle(key: string, value: string) {
     const next = structuredClone(layout!);
     const node = inspectLayout(next).fields[index];
@@ -195,9 +190,9 @@ export function LayoutFields({
         )}
       {panel === "all" && <h3>Page content</h3>}
       {panel !== "design" &&
-        [...groups].map(([name, items], g) => (
+        groups.map(({name, items}, g) => (
           <details
-            key={name}
+            key={items[0].i}
             open={g === 0 || undefined}
             className="bm-text-group"
           >
@@ -206,19 +201,11 @@ export function LayoutFields({
             </summary>
             {items.map(({ field, i }) => (
               <label key={i} className="bm-copy-field">
-                <span>{field.label ||
-                  (
-                    {
-                      h1: "Title",
-                      h2: "Heading",
-                      p: "Paragraph",
-                      small: "Caption",
-                    } as Record<string, string>
-                  )[field.tag] ||
-                  "Text"}
-                {field.required && <small>Required</small>}</span>
+                <span>{fieldName(field, i)}
+                {field.required && <small>{field.text?.trim() ? "Required" : "Required · Add text"}</small>}</span>
                 <textarea
                   aria-required={field.required || undefined}
+                  aria-invalid={field.required && !field.text?.trim() || undefined}
                   data-field-index={i}
                   rows={field.tag === "p" ? 3 : 2}
                   maxLength={1600}
