@@ -355,3 +355,26 @@
 .wm-library .workspace-site-cards .workspace-site-card{background:var(--ui-surface);border-color:var(--ui-border)}
 .wm-library .workspace-site-card-copy{overflow-wrap:anywhere;min-width:0}
 @media(prefers-reduced-motion:no-preference){.wm-library .workspace-site-card{transition:box-shadow .2s ease,border-color .2s ease}.wm-library .workspace-site-card:is(:hover,:focus-within){border-color:#8581ff;box-shadow:0 9px 24px #15133812}}
+
+
+/* My Sites control-center cards: keep lifecycle actions and management distinct. */
+.wm-library .workspace-site-card { min-width:0; }
+.wm-library .workspace-site-card-copy { min-width:0; }
+.wm-library .workspace-site-actions { display:flex; min-width:0; flex-wrap:wrap; align-items:center; gap:8px; }
+.wm-library .workspace-site-actions > a { min-width:0; overflow-wrap:anywhere; }
+.wm-library .workspace-site-management { display:grid; min-width:0; gap:10px; border-top:1px solid var(--ui-border); padding-top:12px; }
+.wm-library .workspace-site-management > .workspace-site-menu-item { width:max-content; max-width:100%; min-height:44px; border:1px solid var(--ui-border); border-radius:10px; padding:9px 13px; background:var(--ui-surface); color:var(--ui-text); font:inherit; font-size:.84rem; font-weight:650; cursor:pointer; }
+.wm-library .workspace-site-management > .workspace-site-menu-item:hover { background:var(--ui-surface-raised); }
+.wm-library .workspace-site-public-link { min-width:0; flex-basis:auto; }
+.wm-library .workspace-site-public-url { overflow-wrap:anywhere; word-break:break-word; }
+.wm-library .workspace-site-danger-zone { min-width:0; border-top:1px solid var(--ui-border); padding-top:10px; }
+.wm-library .workspace-site-danger-zone > summary { width:max-content; max-width:100%; min-height:44px; display:flex; align-items:center; cursor:pointer; color:var(--ui-muted); font-size:.82rem; font-weight:650; }
+.wm-library .workspace-site-danger-zone[open] { display:grid; gap:10px; }
+.wm-library .workspace-site-danger-zone .bmw-site-deletion-unavailable { margin:0; }
+.wm-library .workspace-site-danger-zone .bmw-site-deletion-request { min-width:0; }
+.wm-library .workspace-site-danger-zone .bmw-site-deletion-request > button { min-height:44px; }
+.wm-library .workspace-site-title-row h2 { min-width:0; overflow-wrap:anywhere; }
+@media (max-width:640px) {
+  .wm-library .workspace-site-actions > a { flex:1 1 100%; }
+  .wm-library .workspace-site-management > .workspace-site-menu-item { width:100%; }
+}
