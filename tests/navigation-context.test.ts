@@ -62,7 +62,7 @@ describe("customer navigation context", () => {
     expect(billing).toContain("url.searchParams.set(\"site\", site.id)");
   });
 
-  it("uses one scoped responsive sidebar and a native mobile drawer", () => {
+  it("uses one scoped horizontal header and a native mobile drawer", () => {
     const navigation = source("src/features/sites/workspace-navigation.tsx");
     const css = source("src/features/sites/workspace-navigation.css");
     expect(navigation).toContain('isMobile ? <dialog');

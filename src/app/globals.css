@@ -1133,7 +1133,7 @@ h1 { color: #f8faff; letter-spacing: -.055em; }
 @media (max-width:640px) { .marketing-shell { padding:0 20px; }.marketing-hero { padding:62px 0 65px; }.brand-lockup { gap:8px;font-size:.9rem; }.brand-mark { width:31px;height:31px; }.workspace-shell { display:block; }.workspace-rail { position:relative;height:auto;flex-direction:row;align-items:center;justify-content:space-between;border-right:0;border-bottom:1px solid #29364b;padding:13px 17px; }.workspace-rail .brand-lockup { padding:0; }.workspace-rail .brand-mark { width:30px;height:30px; }.rail-label,.rail-link,.rail-bottom { display:none; }.workspace-topbar { min-height:51px;padding:0 19px;font-size:.8rem; }.workspace-secure { font-size:.62rem; }.workspace-content { padding:32px 18px; } }
 
 /* Light, indigo workspace theme based on the supplied BioStudio dashboard reference. */
-.workspace-shell-light { --ws-bg:#f8fafc; --ws-surface:#fff; --ws-border:#e2e8f0; --ws-border-strong:#cbd5e1; --ws-text:#0f172a; --ws-muted:#64748b; --ws-primary:#4f46e5; --ws-primary-hover:#4338ca; --ws-primary-soft:#eef2ff; grid-template-columns:240px minmax(0,1fr); background:var(--ws-bg); color:var(--ws-text); }
+.workspace-shell-light { --ws-bg:#f8fafc; --ws-surface:#fff; --ws-border:#e2e8f0; --ws-border-strong:#cbd5e1; --ws-text:#0f172a; --ws-muted:#64748b; --ws-primary:#4f46e5; --ws-primary-hover:#4338ca; --ws-primary-soft:#eef2ff; grid-template-columns:minmax(0,1fr); background:var(--ws-bg); color:var(--ws-text); }
 .workspace-shell-light .workspace-rail { border-color:var(--ws-border); background:#fff; }
 .workspace-shell-light .brand-lockup { color:var(--ws-text); }
 .workspace-shell-light .brand-mark { background:#eef2ff; color:#4338ca; }
@@ -3524,10 +3524,14 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 13p
 .workspace-site-link-editor--setup .sites-secondary-button { background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border); }
 
 
-/* Authenticated workspace layout; the sidebar owns its own scoped styles. */
-.workspace-shell-light { grid-template-columns:240px minmax(0,1fr); }
+/* Authenticated workspace layout; navigation occupies the first row. */
+.workspace-shell.workspace-shell-light {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto 1fr;
+}
+.workspace-shell-light .workspace-main > .workspace-topbar { position:relative; top:auto; z-index:auto; }
 @media (max-width:900px) {
-  .workspace-shell-light { display:grid; grid-template-columns:minmax(0,1fr); }
   .workspace-shell-light .workspace-main { min-width:0; padding-bottom:0; }
   .workspace-shell-light .workspace-topbar { position:relative; top:auto; }
 }

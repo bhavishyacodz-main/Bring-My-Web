@@ -1,244 +1,156 @@
-/* Shared signed-in navigation. Namespaced independently of the historical rails
-   and product-template renderers so their layout rules cannot affect this panel. */
 .workspace-navigation {
-  --nav-surface: var(--product-surface, #fff);
-  --nav-ink: var(--product-ink, #211c32);
-  --nav-muted: var(--product-muted, #625d70);
-  --nav-border: var(--product-border, #e4e0e9);
-  --nav-hover: var(--product-raised, #f8f7f5);
-  --nav-accent: var(--product-accent, #5940d5);
-  --nav-active: var(--product-accent-soft, #eee9ff);
-  --nav-active-text: var(--product-accent-text, #4d32c7);
+  --nav-bg: var(--product-surface);
   position: sticky;
   top: 0;
+  z-index: 40;
+  min-width: 0;
   align-self: start;
-  min-width: 0;
-  height: 100vh;
-  height: 100dvh;
-  color: var(--nav-ink);
+  background: var(--nav-bg);
+  border-bottom: 1px solid var(--product-border);
+  color: var(--product-ink);
 }
-.bmw-nav-desktop {
-  width: 240px;
-  max-width: 100%;
-  height: 100%;
-  border-right: 1px solid var(--nav-border);
-}
-.bmw-nav-panel {
-  box-sizing: border-box;
+:root[data-theme=dark] .workspace-navigation { --nav-bg: #000; }
+.bmw-nav-desktop .bmw-nav-panel, .bmw-nav-mobile-header {
   display: flex;
-  flex-direction: column;
-  gap: 24px;
-  height: 100%;
-  min-width: 0;
-  padding: 22px 14px 16px;
-  background: var(--nav-surface);
-  color: var(--nav-ink);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-.bmw-nav-heading {
-  display: flex;
-  flex: 0 0 auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 6px;
+  gap: clamp(14px, 2.2vw, 36px);
+  min-height: 66px;
+  max-width: 1560px;
+  margin: auto;
+  padding: 10px clamp(16px, 3vw, 48px);
 }
-.workspace-navigation .bmw-nav-brand {
+.bmw-nav-heading, .bmw-nav-links, .bmw-nav-footer, .bmw-nav-account,
+.workspace-navigation .bmw-nav-brand, .workspace-navigation .bmw-nav-link {
   display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 10px;
-  color: var(--nav-ink);
-  font-size: 1.04rem;
-  font-weight: 750;
-  letter-spacing: -.045em;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.bmw-nav-mark {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 10px;
-  background: #5940d5;
-  color: white;
-  font-size: 1.2rem;
-  font-weight: 800;
-}
-.bmw-nav-links { display: grid; flex: 0 0 auto; gap: 4px; min-width: 0; }
-.bmw-nav-section-label {
-  padding: 0 11px 8px;
-  color: var(--nav-muted);
-  font-size: .75rem;
-  font-weight: 650;
-}
-.bmw-nav-section-start { margin-top: 18px; }
-.workspace-navigation .bmw-nav-link {
-  display: flex;
-  min-width: 0;
-  min-height: 48px;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 11px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  color: var(--nav-muted);
-  font-size: .91rem;
-  font-weight: 600;
-  line-height: 1.35;
-  text-decoration: none;
-}
-.bmw-nav-link svg { flex: 0 0 20px; }
-.bmw-nav-link span { min-width: 0; overflow-wrap: anywhere; }
-.workspace-navigation .bmw-nav-link:hover { background: var(--nav-hover); color: var(--nav-ink); }
-.workspace-navigation .bmw-nav-link[aria-current="page"] {
-  background: var(--nav-active);
-  color: var(--nav-active-text);
-  box-shadow: inset 3px 0 0 var(--nav-accent);
-  font-weight: 700;
-}
-.bmw-nav-footer {
-  display: grid;
-  flex: 0 0 auto;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  margin-top: auto;
-  padding: 14px 2px 0;
-  border-top: 1px solid var(--nav-border);
-}
-.workspace-navigation .workspace-appearance-control {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  color: var(--nav-muted);
-  font-size: .8rem;
-}
-.workspace-navigation .workspace-appearance-control select {
-  width: auto;
-  min-width: 0;
-  min-height: 44px;
-  max-width: 116px;
-  border: 1px solid var(--nav-border);
-  border-radius: 8px;
-  background: var(--nav-surface);
-  color: var(--nav-ink);
-  font-size: .8rem;
-}
-.bmw-nav-account {
-  display: flex;
-  min-width: 0;
   align-items: center;
   gap: 9px;
-  padding: 12px 0 2px;
-  border-top: 1px solid var(--nav-border);
 }
-.bmw-nav-avatar {
+.workspace-navigation .bmw-nav-brand {
+  color: var(--product-ink);
+  font: 800 18px/1.2 system-ui,sans-serif;
+  letter-spacing: -.05em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.bmw-nav-mark, .bmw-nav-avatar, .bmw-nav-icon-button {
   display: grid;
-  flex: 0 0 32px;
-  height: 32px;
+  flex: none;
   place-items: center;
-  border-radius: 50%;
-  background: var(--nav-active);
-  color: var(--nav-active-text);
-  font-size: .83rem;
-  font-weight: 750;
 }
-.bmw-nav-account-label { min-width: 0; overflow-wrap: anywhere; color: var(--nav-ink); font-size: .8rem; font-weight: 650; }
-.workspace-navigation .workspace-sign-out-wrap { width: 100%; }
-:root .workspace-navigation .bmw-nav-footer .workspace-sign-out-wrap .workspace-sign-out {
+.bmw-nav-mark {
+  width: 34px;
+  height: 34px;
+  background: #5940d5;
+  color: white;
+  border-radius: 10px;
+  font: italic 700 21px Georgia,serif;
+}
+.bmw-nav-links { gap: 4px; }
+.workspace-navigation .bmw-nav-link {
   min-height: 44px;
-  width: 100%;
-  margin: 0;
-  border: 1px solid var(--nav-border);
-  border-radius: 9px;
-  padding: 8px 12px;
-  background: var(--nav-surface);
-  color: var(--nav-muted);
-  font: inherit;
-  font-size: .85rem;
-  font-weight: 650;
+  padding: 8px clamp(9px, 1vw, 16px);
+  color: var(--product-muted);
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: 10px;
 }
-:root .workspace-navigation .bmw-nav-footer .workspace-sign-out-wrap .workspace-sign-out:hover:enabled { background: var(--nav-hover); color: var(--nav-ink); }
-.workspace-navigation .workspace-sign-out-error { max-width: 100%; overflow-wrap: anywhere; }
-.workspace-navigation :is(a, button, select):focus-visible {
-  outline: 2px solid var(--nav-accent);
-  outline-offset: 2px;
+.bmw-nav-desktop .bmw-nav-link svg { display: none; }
+.workspace-navigation .bmw-nav-link:hover, .bmw-nav-icon-button:hover {
+  color: var(--product-ink);
+  background: var(--product-raised);
 }
-.bmw-nav-mobile-header, .bmw-nav-drawer { display: none; }
+.workspace-navigation .bmw-nav-link[aria-current=page] {
+  color: var(--product-accent-text);
+  background: var(--product-accent-soft);
+}
+.bmw-nav-footer { margin-left: auto; }
+.bmw-nav-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--product-accent-soft);
+  color: var(--product-accent-text);
+  font-weight: 700;
+}
+.bmw-nav-desktop .bmw-nav-account-label, .bmw-nav-desktop .workspace-appearance-control > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.workspace-navigation .workspace-appearance-control { display: flex; align-items: center; margin: 0; }
+.workspace-navigation .workspace-appearance-control select,
+:root[data-theme] .workspace-navigation .bmw-nav-footer .workspace-sign-out,
 .bmw-nav-icon-button {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid var(--nav-border);
-  border-radius: 9px;
-  background: var(--nav-surface);
-  color: var(--nav-ink);
+  min-height: 44px;
+  width: auto;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--product-border);
+  background: var(--nav-bg);
+  color: var(--product-ink);
+  font: 600 .84rem/1.3 system-ui,sans-serif;
   cursor: pointer;
+  white-space: nowrap;
 }
-.bmw-nav-icon-button:hover { background: var(--nav-hover); }
-
+.workspace-navigation .workspace-sign-out-wrap { position: relative; }
+.bmw-nav-desktop .workspace-sign-out-error {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 250px;
+  max-width: 80vw;
+  padding: 12px;
+  border: 1px solid var(--product-border);
+  border-radius: 10px;
+  background: var(--product-surface);
+}
+:root[data-theme] .workspace-navigation .bmw-nav-footer .workspace-sign-out:hover:enabled { background: var(--product-raised); }
+.workspace-navigation :is(a,button,select):focus-visible { outline: 2px solid var(--product-accent); outline-offset: 2px; }
+.bmw-nav-mobile-header, .bmw-nav-drawer { display: none; }
+@media (min-width: 901px) and (max-width: 1080px) {
+  .bmw-nav-desktop .bmw-nav-panel { gap: 10px; padding-inline: 12px; }
+  .bmw-nav-desktop .bmw-nav-link { padding-inline: 7px; font-size: .83rem; }
+  .bmw-nav-desktop .bmw-nav-avatar { display: none; }
+}
 @media (max-width: 900px) {
-  .workspace-navigation { z-index: 40; height: auto; align-self: auto; }
   .bmw-nav-desktop { display: none; }
-  .bmw-nav-mobile-header {
-    display: flex;
-    min-height: 60px;
-    align-items: center;
-    gap: 10px;
-    padding: 7px 16px;
-    border-bottom: 1px solid var(--nav-border);
-    background: var(--nav-surface);
-  }
-  .bmw-nav-mobile-header .bmw-nav-mark { width: 32px; height: 32px; }
-  .bmw-nav-mobile-header .bmw-nav-brand { font-size: .92rem; }
-  .bmw-nav-current {
-    min-width: 0;
-    margin-left: auto;
-    overflow: hidden;
-    color: var(--nav-muted);
-    font-size: .78rem;
-    font-weight: 650;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  .bmw-nav-mobile-header { display: flex; min-height: 58px; padding: 7px 12px; gap: 10px; }
+  .bmw-nav-mobile-header .bmw-nav-brand { font-size: 16px; }
+  .bmw-nav-current { margin-left: auto; font-size: .8rem; color: var(--product-muted); }
+  .bmw-nav-icon-button { width: 44px; padding: 0; }
   .bmw-nav-drawer[open] {
     position: fixed;
-    inset: 0 auto 0 0;
+    inset: max(8px, env(safe-area-inset-top)) 8px auto auto;
     display: block;
-    width: min(320px, 92vw);
-    max-width: 100%;
-    height: 100vh;
-    height: 100dvh;
-    max-height: 100dvh;
+    width: min(380px, calc(100% - 16px));
+    max-width: none;
+    max-height: 72vh;
+    max-height: 72dvh;
     margin: 0;
     padding: 0;
-    border: 0;
-    border-right: 1px solid var(--nav-border);
-    background: var(--nav-surface);
-    color: var(--nav-ink);
-    overflow: hidden;
+    background: var(--nav-bg);
+    color: var(--product-ink);
+    border: 1px solid var(--product-border);
+    border-radius: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 12px 32px #0002;
   }
-  .bmw-nav-drawer::backdrop { background: rgb(17 19 28 / 52%); }
-  .bmw-nav-drawer .bmw-nav-panel {
-    padding-top: max(18px, env(safe-area-inset-top));
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
-  }
+  .bmw-nav-drawer::backdrop { background: rgb(0 0 0 / 30%); }
+  .bmw-nav-heading { position: sticky; top: 0; z-index: 1; background: var(--nav-bg); justify-content: space-between; padding: 8px 12px; }
+  .bmw-nav-links { display: grid; padding: 0 10px 8px; gap: 2px; }
+  .bmw-nav-footer { display: grid; grid-template-columns: minmax(0,1fr) auto; padding: 10px 14px 14px; border-top: 1px solid var(--product-border); }
+  .bmw-nav-footer .workspace-appearance-control { grid-column: 1/-1; }
+  .bmw-nav-account-label { min-width: 0; overflow-wrap: anywhere; font-size: .78rem; }
+  .bmw-nav-footer .workspace-sign-out-wrap:has([role=alert]) { grid-column: 1/-1; }
 }
-@media (max-width: 380px) {
-  .bmw-nav-mobile-header { gap: 8px; padding-inline: 10px; }
-  .bmw-nav-mobile-header .bmw-nav-brand > span:last-child { display: none; }
-}
+@media (max-width: 365px) { .bmw-nav-mobile-header .bmw-nav-mark { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  .bmw-nav-link, .bmw-nav-icon-button, .workspace-navigation .workspace-sign-out {
-    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
-  }
-  .bmw-nav-drawer[open] { animation: bmw-nav-enter 180ms ease-out; }
-  @keyframes bmw-nav-enter { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+  .bmw-nav-link, .bmw-nav-icon-button, .workspace-navigation .workspace-sign-out { transition: background-color 150ms, color 150ms; }
+  .bmw-nav-drawer[open] { animation: bmw-menu-in 160ms ease-out; }
+  @keyframes bmw-menu-in { from { opacity: 0; transform: translateY(-8px); } }
 }

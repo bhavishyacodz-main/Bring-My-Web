@@ -26,7 +26,7 @@ export function ThemeToggleButton({ className = "bmw-global-theme-toggle" }: { c
       try { window.sessionStorage.setItem("bmw-theme-fallback", next); } catch { /* The current document still changes theme. */ }
     }
     document.documentElement.dataset.theme = next;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0b1020" : "#f8fafc");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#000000" : "#f8fafc");
     window.dispatchEvent(new Event("bmw-theme-change"));
   }
 
@@ -62,7 +62,7 @@ function applyThemePreference(preference: ThemePreference) {
   const systemDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
   const resolved = preference === "system" ? (systemDark ? "dark" : "light") : preference;
   document.documentElement.dataset.theme = resolved;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "dark" ? "#0b1020" : "#f8fafc");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "dark" ? "#000000" : "#f8fafc");
   window.dispatchEvent(new Event("bmw-theme-change"));
 }
 

@@ -43,7 +43,7 @@ describe("ClassLink gallery actions", () => {
     templateId: educationId, status: "draft",
   }));
 
-  it.each([0, 2])("offers editing before preview with %i legacy drafts", async (count) => {
+  it.each([0, 2])("offers direct editing and a separate preview with %i legacy drafts", async (count) => {
     const manifest = getCustomerTemplate("classlink")!.manifest;
     registry.mockResolvedValueOnce({
       data: [
@@ -58,11 +58,9 @@ describe("ClassLink gallery actions", () => {
     listSites.mockResolvedValueOnce(legacy.slice(0, count));
     const html = await renderGallery();
     expect(html).not.toContain("SkillBridge —");
-    expect(html).toContain("Edit ClassLink for free");
-    expect(html.indexOf("Edit ClassLink for free")).toBeLessThan(
-      html.indexOf("Preview design"),
-    );
-    expect(html).toContain("Create &amp; start editing");
+    expect(html).toContain('aria-label="Preview ClassLink"');
+    expect(html).toMatch(/<summary aria-label="Quick edit ClassLink"[^>]*>[\s\S]*?<button[^>]*aria-haspopup="dialog"[^>]*aria-label="Edit for free — ClassLink"/);
+    expect(html).toMatch(/<dialog[^>]*>[\s\S]*?<button[^>]*type="submit"[^>]*>Create draft<\/button>/);
   });
 
   it("keeps an existing draft and its own inbox reachable if the registry is down", async () => {
@@ -81,7 +79,7 @@ describe("ClassLink gallery actions", () => {
     expect(html).not.toContain("SkillBridge —");
     expect(html).toContain('href="/dashboard/sites/demo/edit"');
     expect(html).toContain('href="/dashboard/enquiries?site=demo"');
-    expect(html).not.toContain("Edit ClassLink for free");
+    expect(html).not.toContain("Edit for free — ClassLink");
   });
 
   it("offers a retry instead of risking duplicate creation when site lookup fails", async () => {
@@ -89,6 +87,6 @@ describe("ClassLink gallery actions", () => {
     listSites.mockRejectedValueOnce(new Error("offline"));
     const html = await renderGallery();
     expect(html).toContain("Refresh website status");
-    expect(html).not.toContain("Edit ClassLink for free");
+    expect(html).not.toContain("Edit for free — ClassLink");
   });
 });

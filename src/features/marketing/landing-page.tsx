@@ -4,7 +4,7 @@ import Link from "next/link";
 import { designFor, documentFor } from "@/features/templates/instant/model";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import { ArrowUpRight, CalendarDays, ClipboardList, Gift, GraduationCap, Store, MessageSquare, Moon, Sun, Search } from "lucide-react";
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 type Enquiry = { id: number; name: string; phone: string; message: string; unread: boolean; time: string };
 
@@ -25,6 +25,33 @@ function Brand() {
 export function LandingPage() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const dismiss = (event: PointerEvent | FocusEvent) => {
+      if (!header.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    const desktop = window.matchMedia("(min-width: 701px)");
+    const close = () => setMenuOpen(false);
+    desktop.addEventListener("change", close);
+    document.addEventListener("keydown", escape);
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      desktop.removeEventListener("change", close);
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [menuOpen]);
+
   const [activePreview, setActivePreview] = useState(0);
   const [name, setName] = useState("Example visitor");
   const [phone, setPhone] = useState("00000 00000");
@@ -43,7 +70,7 @@ export function LandingPage() {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
     document.documentElement.dataset.theme = next;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#15151a" : "#faf9f6");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#000000" : "#faf9f6");
     try {
       window.localStorage.setItem("bmw-theme", next);
       try { window.sessionStorage.removeItem("bmw-theme-fallback"); } catch { /* Optional fallback only. */ }
@@ -88,7 +115,7 @@ export function LandingPage() {
 
   return (
     <main className="lp-shell lp2">
-      <header className="lp2-header">
+      <header ref={header} className="lp2-header">
         <div className="lp2-nav-wrap">
           <Brand />
           <nav className={"lp2-nav-links " + (menuOpen ? "is-open" : "")} id="lp2-navigation" aria-label="Main navigation">
@@ -102,7 +129,7 @@ export function LandingPage() {
               <span aria-hidden="true">{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}</span><span>{theme === "light" ? "Dark" : "Light"}</span>
             </button>
             <Link className="lp2-signin" href="/login">Sign in <ArrowUpRight size={16} aria-hidden="true" /></Link>
-            <button className="lp2-menu-toggle" type="button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            <button ref={menuButton} className="lp2-menu-toggle" type="button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-controls="lp2-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
               <span /><span /><span />
             </button>
@@ -125,7 +152,7 @@ export function LandingPage() {
 
         <div className="lp2-showcase" aria-label="Website design previews">
           <div className="lp2-preview-stage lp3-stage">
-            <div className="bm-showcase-copy">
+            <div key={selectedPreview.id} className="bm-showcase-copy">
               <h2>{selectedPreview.label}</h2>
               <p>{selectedPreview.copy}</p>
               <Link className="lp3-design-link" href={"/templates?category=" + selectedPreview.category}>{selectedPreview.action} <ArrowUpRight size={17} aria-hidden="true"/></Link>

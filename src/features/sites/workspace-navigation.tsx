@@ -19,7 +19,7 @@ const destinations: Array<{ id: WorkspaceDestination; href: string; label: strin
 
 function Brand({ onClick }: { onClick?: () => void }) {
   return <Link className="bmw-nav-brand" href="/dashboard" aria-label="BringMyWeb home" onClick={onClick}>
-    <span className="bmw-nav-mark" aria-hidden="true">B</span><span>BringMyWeb</span>
+    <span className="bmw-nav-mark" aria-hidden="true">b.</span><span>BringMyWeb</span>
   </Link>;
 }
 
@@ -61,7 +61,7 @@ export function WorkspaceNavigation({ active, accountLabel = "Your account" }: {
     return () => { document.body.style.overflow = previousOverflow; };
   }, [isMobile, menuOpen]);
 
-  const navigation = <aside className="bmw-nav-panel" aria-label="Account navigation">
+  const navigation = <section className="bmw-nav-panel" aria-label="Account navigation">
     <div className="bmw-nav-heading">
       <Brand onClick={isMobile ? closeMenu : undefined} />
       {isMobile && <button className="bmw-nav-icon-button" type="button" aria-label="Close navigation menu" onClick={closeMenu}>
@@ -69,25 +69,21 @@ export function WorkspaceNavigation({ active, accountLabel = "Your account" }: {
       </button>}
     </div>
     <nav className="bmw-nav-links" aria-label="Main">
-      {destinations.map((item, index) => <div className={index === 2 ? "bmw-nav-section-start" : undefined} key={item.id}>
-        {index === 0 && <div className="bmw-nav-section-label">Workspace</div>}
-        {index === 2 && <div className="bmw-nav-section-label">Manage</div>}
-        <Link className="bmw-nav-link" href={item.href}
+      {destinations.map((item) => <Link key={item.id} className="bmw-nav-link" href={item.href}
           aria-current={active === item.id ? "page" : undefined} onClick={isMobile ? closeMenu : undefined}>
           <item.icon size={20} strokeWidth={1.8} aria-hidden="true" />
           <span>{item.label}</span>
-        </Link>
-      </div>)}
+        </Link>)}
     </nav>
     <div className="bmw-nav-footer">
       <ThemeControl />
-      <div className="bmw-nav-account">
+      <div className="bmw-nav-account" title={accountLabel}>
         <span className="bmw-nav-avatar" aria-hidden="true">{accountLabel.trim().charAt(0).toUpperCase() || "A"}</span>
         <span className="bmw-nav-account-label" title={accountLabel}>{accountLabel}</span>
       </div>
       <SignOutButton />
     </div>
-  </aside>;
+  </section>;
 
   return <div className="workspace-navigation">
     <header className="bmw-nav-mobile-header">

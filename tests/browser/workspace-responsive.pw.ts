@@ -123,7 +123,7 @@ test("workspace appearance control offers System, Light and Dark", async ({ page
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toMatch(/^(light|dark)$/);
 });
 
-test("shared workspace sidebar is accessible across mobile, short and desktop viewports", async ({ page }) => {
+test("shared workspace header is accessible across mobile, short and desktop viewports", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 480 });
   await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
   const opener = page.getByRole("button", { name: "Open navigation menu" });
@@ -131,6 +131,7 @@ test("shared workspace sidebar is accessible across mobile, short and desktop vi
   const mainNavigation = drawer.getByRole("navigation", { name: "Main", exact: true });
   await opener.click();
   await expect(drawer).toBeVisible();
+  await expect.poll(() => drawer.evaluate(el => el.clientHeight / innerHeight)).toBeLessThan(.75);
   await expect(opener).toHaveAttribute("aria-expanded", "true");
   await expect(mainNavigation.getByRole("link")).toHaveCount(5);
   await expect(mainNavigation.getByRole("link", { name: "My Sites" })).toHaveAttribute("aria-current", "page");
@@ -155,6 +156,8 @@ test("shared workspace sidebar is accessible across mobile, short and desktop vi
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(drawer).not.toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main", exact: true })).toBeVisible();
+  await expect.poll(() => page.locator(".workspace-navigation").evaluate(el => el.clientHeight)).toBeLessThan(80);
+  await expect.poll(() => page.locator(".workspace-main").evaluate(el => el.getBoundingClientRect().left)).toBe(0);
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(1);
 

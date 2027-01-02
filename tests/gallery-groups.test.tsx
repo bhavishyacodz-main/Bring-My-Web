@@ -83,7 +83,13 @@ it("keeps search and category on the detail round trip", async () => {
   expect(detail).toContain(
     'href="/templates?q=photography&amp;category=services"',
   );
-  expect(detail).toContain("Expand preview");
+  expect(detail).toContain('aria-label="Interactive website preview" role="dialog" aria-modal="true"');
+  expect(detail).toContain("← View details");
+  const inline = renderToStaticMarkup(await Detail({
+    params: Promise.resolve({ id: "12345678-1234-1234-1234-123456789015" }),
+    searchParams: Promise.resolve({ draftTemplate: "resume" }),
+  }));
+  expect(inline).toContain("Full screen");
   expect(detail).toContain("Desktop");
   expect(detail).toContain("Mobile");
   expect(detail).toContain("Live preview");

@@ -93,7 +93,9 @@ describe("customer-facing UX consistency", () => {
     expect(navigation).toContain("document.body.style.overflow = \"hidden\"");
     expect(navigation).toContain("onClick={isMobile ? closeMenu : undefined}");
     const navigationCss = read("src/features/sites/workspace-navigation.css");
-    expect(navigationCss).toContain("width: 240px");
+    expect(navigationCss).toContain(".bmw-nav-desktop .bmw-nav-panel");
+    expect(navigationCss).not.toContain("width: 240px");
+    expect(navigationCss).toContain("max-height: 72dvh");
     expect(navigationCss).toContain("@media (max-width: 900px)");
     expect(navigationCss).toContain("min-height: 44px");
     expect(navigationCss).toContain("overflow-y: auto");
@@ -110,7 +112,8 @@ describe("customer-facing UX consistency", () => {
 
   it("uses customer-facing My Sites and Gym Manager labels", () => {
     expect(mySites).toContain("Search website name, template or public link");
-    expect(mySites).toContain("Open dashboard");
+    expect(mySites).toContain("Open enquiries");
+    expect(mySites).toContain('href={`/dashboard/enquiries?site=${encodeURIComponent(site.id)}`}');
     expect(mySites).toContain("Access: {trialStatusLabel}");
     expect(mySites).toContain("🎨");
     expect(mySites).toContain("🏋️");

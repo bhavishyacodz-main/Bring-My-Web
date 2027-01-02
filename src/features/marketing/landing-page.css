@@ -241,7 +241,7 @@
 }
 .lp-shell.lp2 .lp2-button-primary { background:#5035ca; box-shadow:0 3px 0 #332086; }
 .lp-shell.lp2 .lp3-render .lp3-design-link { max-width:calc(100% - 24px); padding:12px 16px; text-align:center; }
-:root[data-theme=dark] .lp-shell.lp2 .lp2-nav-actions .lp2-signin { background:#ddd4ff; color:#201443; }
+:root[data-theme=dark] .lp-shell.lp2 .lp2-nav-actions .lp2-signin { background:#fff; color:#111; box-shadow:none; }
 .lp-shell.lp2 .lp2-preview-controls .lp2-preview-tabs { display:flex; width:100%; padding:5px; gap:4px; background:var(--lp2-surface); border:1px solid var(--lp2-line); border-radius:14px; }
 .lp-shell.lp2 .lp2-preview-tabs button { flex:1; min-height:44px; border-radius:10px; padding:6px; font-weight:650; }
 .lp-shell.lp2 .lp2-preview-tabs button[aria-selected=true] { background:#5035ca; color:white; }
@@ -257,10 +257,9 @@
 
 /* Wide product showcase with purpose-specific examples */
 .lp-shell.lp2 .lp2-header {
-  width:min(1280px,calc(100% - 48px)); margin:18px auto 0; border:1px solid var(--product-border);
-  background:var(--product-surface); border-radius:20px; box-shadow:0 5px 20px #16112f08;
+  width:100%; margin:0; border-bottom:1px solid var(--product-border); background:var(--lp2-canvas);
 }
-.lp-shell.lp2 .lp2-nav-wrap { width:100%; padding:10px 14px 10px 20px; min-height:68px; }
+.lp-shell.lp2 .lp2-nav-wrap { width:min(1328px,100%); padding:10px 24px; min-height:66px; justify-content:flex-start; }
 .lp-shell.lp2 .lp2-brand { font:800 19px/1.2 system-ui,sans-serif; letter-spacing:-.055em; }
 .lp-shell.lp2 .lp2-hero {
   width:min(1280px,calc(100% - 48px)); grid-template-columns:1.3fr 1fr; gap:36px 5%;
@@ -268,10 +267,10 @@
 }
 .lp-shell.lp2 .lp2-hero-copy .lp2-eyebrow { display:none; }
 .lp-shell.lp2 .lp2-hero-copy h1 {
-  font:780 clamp(56px,6.8vw,100px)/.98 system-ui,sans-serif; max-width:13ch;
-  letter-spacing:-.077em; text-wrap:balance;
+  font:700 clamp(56px,6.6vw,94px)/1.03 "BMW Display",system-ui,sans-serif; max-width:14ch;
+  letter-spacing:-.057em; text-wrap:balance;
 }
-.lp-shell.lp2 .lp2-hero-copy h1 em { font:inherit; color:var(--product-accent-text); }
+.lp-shell.lp2 .lp2-hero-copy h1 em { font:inherit; font-family:"BMW Editorial",Georgia,serif; letter-spacing:-.05em; color:var(--product-accent-text); }
 .lp-shell.lp2 .bm-hero-start { min-width:0; }
 .lp-shell.lp2 .bm-hero-start .lp2-hero-description { margin:0; font-size:clamp(17px,1.45vw,21px); line-height:1.5; color:var(--product-ink); letter-spacing:-.02em; }
 .lp-shell.lp2 .bm-hero-start .lp2-hero-note { font-size:14px; }
@@ -296,15 +295,15 @@
 .lp-shell.lp2 .lp2-use-card { border-radius:14px; }
 @media(max-width:900px) {
   .lp-shell.lp2 .lp2-hero { grid-template-columns:minmax(0,1fr); gap:22px; padding:36px 0; }
-  .lp-shell.lp2 .lp2-hero-copy h1 { max-width:16ch; font-size:clamp(42px,8vw,72px); }
+  .lp-shell.lp2 .lp2-hero-copy h1 { max-width:16ch; font-size:clamp(38px,10vw,72px); }
   .lp-shell.lp2 .bm-hero-start .lp2-hero-description { max-width:60ch; }
   .lp-shell.lp2 .lp2-showcase .lp3-stage { grid-template-columns:minmax(0,1fr); gap:0; }
   .lp-shell.lp2 .bm-showcase-copy { padding:0 0 22px; }
   .lp-shell.lp2 .bm-showcase-copy p { margin:8px 0 15px; font-size:15px; }
 }
 @media(max-width:700px) {
-  .lp-shell.lp2 .lp2-header { margin-top:10px; width:calc(100% - 20px); border-radius:16px; }
-  .lp-shell.lp2 .lp2-nav-wrap { padding:7px; gap:4px; min-height:60px; }
+  .lp-shell.lp2 .lp2-header { margin:0; width:100%; }
+  .lp-shell.lp2 .lp2-nav-wrap { padding:7px 10px; gap:4px; min-height:58px; }
   .lp-shell.lp2 .lp2-brand { font-size:15px; gap:5px; }
   .lp-shell.lp2 .lp2-nav-actions { gap:4px; }
   .lp-shell.lp2 .lp2-nav-links.is-open { top:100%; border-radius:14px; box-shadow:0 12px 20px #110d251a; background:var(--product-surface); }
@@ -328,4 +327,24 @@
 .lp-shell.lp2 .lp2-preview-controls .lp2-preview-tabs button { transition:transform 150ms ease; }
 @media(prefers-reduced-motion: reduce) {
   .lp-shell.lp2 .lp2-preview-controls .lp2-preview-tabs button { transition:none; }
+}
+
+@font-face { font-family:"BMW Display"; src:url("/sdk-fonts/DMSans_700Bold.ttf") format("truetype"); font-weight:700; font-display:swap; }
+@font-face { font-family:"BMW Editorial"; src:url("/sdk-fonts/Fraunces_700Bold.ttf") format("truetype"); font-weight:700; font-display:swap; }
+.lp-shell.lp2 .lp2-nav-actions { margin-left:auto; }
+.lp-shell.lp2 .lp2-header .lp2-nav-links a { color:var(--product-muted); }
+.lp-shell.lp2 .lp2-header .lp2-nav-links a:hover { color:var(--product-ink); }
+:root[data-theme=dark] .lp-shell.lp2 .lp2-header { background:#000; }
+:root[data-theme=dark] .lp-shell.lp2 .lp2-showcase,
+:root[data-theme=dark] .lp-shell.lp2 .lp2-showcase .lp3-stage { background:var(--product-surface); }
+:root[data-theme=dark] .lp-shell.lp2 .lp2-preview-controls .lp2-preview-tabs { background:var(--product-raised); border-color:var(--product-border); }
+@media (prefers-reduced-motion: no-preference) {
+  .lp-shell.lp2 .lp2-hero-copy h1, .lp-shell.lp2 .bm-hero-start, .lp-shell.lp2 .bm-showcase-copy,
+  .lp-shell.lp2 .lp2-nav-links.is-open { animation:bm-rise .42s cubic-bezier(.2,.75,.25,1) backwards; }
+  .lp-shell.lp2 .bm-hero-start { animation-delay:80ms; }
+  .lp-shell.lp2 .lp2-hero-copy h1 em { animation:bm-accent .65s ease-out backwards; }
+  .lp-shell.lp2 .lp2-button-primary svg { transition:transform 180ms ease; }
+  .lp-shell.lp2 .lp2-button-primary:hover svg { transform:translate(2px,-2px); }
+  @keyframes bm-rise { from { opacity:.15; transform:translateY(10px); } }
+  @keyframes bm-accent { from { color:var(--lp2-ink); } }
 }
