@@ -17,6 +17,7 @@ import { inspectLayout } from "@/features/designs/layout";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import CreateSiteDialog from "@/features/templates/create-site-dialog";
 import { ThemeControl } from "@/features/theme/theme-control";
+import { formatPlanDuration } from "@/features/billing/format-plan-duration";
 import "../../launch.css";
 export const dynamic = "force-dynamic";
 export default async function DesignDetail({
@@ -60,14 +61,15 @@ export default async function DesignDetail({
     p.profile && "Profile photo, sections and layout",
   ].filter((feature):feature is string=>typeof feature==="string");
   const formatPrice=(price:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(price);
-  const startingPrice=prices.length?Math.min(...prices.map(plan=>plan.priceInr)):null;
+  const startingPlan=prices.slice().sort((a,b)=>a.priceInr-b.priceInr)[0] ?? null;
+  const startingPrice=startingPlan?.priceInr ?? null;
   return (
     <main className="bm-detail">
       <div className="bm-detail-nav"><Link className="bm-detail-back" href={gallery}>← All templates</Link><ThemeControl /></div>
       <header>
         <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link>
         {row.gallery_badge&&<strong> · {row.gallery_badge}</strong>}<h1>{p.name}</h1>
-        <p>{p.description}</p><div className="bm-detail-meta">{row.author_name?.trim() ? <span>By {row.author_name}</span> : null}{startingPrice!==null&&<span>From {formatPrice(startingPrice)}</span>}<span>Free to customize</span><a href="#bm-publishing-title">Compare plans ↓</a></div>
+        <p>{p.description}</p><div className="bm-detail-meta">{row.author_name?.trim() ? <span>By {row.author_name}</span> : null}{startingPlan&&<span>From {formatPrice(startingPlan.priceInr)} · {formatPlanDuration(startingPlan.durationDays)}</span>}<span>Free to customize</span><a href="#bm-publishing-title">Compare plans ↓</a></div>
       </header>
       <div className="bm-preview-heading">
         <h2>Live preview</h2>
