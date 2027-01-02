@@ -288,8 +288,8 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                     ) : (
                       <>
                         {published ? <>
-                          <a className="sites-primary-button sites-primary-button--small" href={`/s/${encodeURIComponent(site.publicSlug ?? site.id)}`} target="_blank" rel="noopener noreferrer"><Eye size={15} aria-hidden/> Visit website</a>
-                          <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/sites/${site.id}/edit`}><Pencil size={15} aria-hidden/> Edit website</Link>
+                          <a className="sites-primary-button sites-primary-button--small" href={`/s/${encodeURIComponent(site.publicSlug ?? site.id)}`} target="_blank" rel="noopener noreferrer" aria-label={"Visit " + site.name}><Eye size={15} aria-hidden/> Visit website</a>
+                          <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/sites/${site.id}/edit`} aria-label={"Edit " + site.name}><Pencil size={15} aria-hidden/> Edit website</Link>
                         </> : site.status === "expired" ? <>
                           <Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}&returnTo=%2Fdashboard`}>{site.templateId === "tpl_gym_membership_manager_v1" ? "Renew Gym Manager access" : "Renew publishing"} <span aria-hidden="true">→</span></Link>
                           <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/sites/${site.id}/edit`}><Pencil size={15} aria-hidden/> Edit website</Link>
