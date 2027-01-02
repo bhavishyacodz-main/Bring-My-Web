@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import {effectiveListingPlans} from "@/features/designs/listing-prices";
 import {Related} from "@/features/designs/related";
 import {topicFor,topicLabel,topics} from "@/features/designs/categories";
@@ -111,7 +112,9 @@ export default async function DesignDetail({
         <details><summary>Usage and publishing</summary><p>Each published website requires its own eligible publishing access. The price covers the selected hosting period; it is not a purchase of downloadable source code or third-party asset rights.</p></details>
         <details><summary>Support and FAQ</summary><p>Preview the template before purchasing. You can change its content, photos and supported design settings in My Sites. Publishing access does not renew automatically. Review the account billing information before payment.</p></details>
       </section>
-      <Related topic={topic} path={path}/>
+      <Suspense fallback={null}>
+        <Related topic={topic} path={path} />
+      </Suspense>
       <footer className="bm-detail-purchase">
         <div><strong>{startingPrice!==null?"From "+formatPrice(startingPrice):"Free to customize"}</strong><small>{existing?"You already have a site in this template family.":startingPrice===null?"Check plan availability before publishing.":"Pay only when ready to publish."}</small></div>
         {editAction}

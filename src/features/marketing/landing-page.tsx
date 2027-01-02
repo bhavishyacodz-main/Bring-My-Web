@@ -4,7 +4,7 @@ import Link from "next/link";
 import { designFor, documentFor } from "@/features/templates/instant/model";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import { ArrowUpRight, CalendarDays, ClipboardList, Gift, GraduationCap, Store, MessageSquare, Moon, Sun, Search } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 type Enquiry = { id: number; name: string; phone: string; message: string; unread: boolean; time: string };
 
@@ -111,6 +111,9 @@ export function LandingPage() {
 
   const selectedPreview = previews[activePreview];
   const featuredDesign = designFor(["birthday-surprise", "digital-invitation", "smart-registration"][activePreview]);
+  const showcase = useMemo(() => featuredDesign
+    ? <TemplatePreviewFrame templateId={featuredDesign.id} document={documentFor(featuredDesign, true)} compact />
+    : null, [featuredDesign]);
   const [purpose, setPurpose] = useState("");
 
   return (
@@ -161,7 +164,7 @@ export function LandingPage() {
             <div className="lp3-browser" id="lp2-preview-panel" role="tabpanel" aria-labelledby={"lp2-preview-tab-" + selectedPreview.id}>
               <div className="lp3-browser-bar"><span aria-hidden="true">● ● ●</span><strong>{featuredDesign?.name ?? selectedPreview.tab}</strong><span>Preview</span></div>
               <div className="lp3-render" key={selectedPreview.id}>
-                {featuredDesign ? <TemplatePreviewFrame templateId={featuredDesign.id} document={documentFor(featuredDesign, true)} compact /> : <div className="lp3-fallback">{selectedPreview.title}</div>}
+                {showcase ?? <div className="lp3-fallback">{selectedPreview.title}</div>}
 
               </div>
             </div>

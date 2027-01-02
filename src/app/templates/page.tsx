@@ -57,9 +57,9 @@ export default async function TemplatesPage({
   const galleryQuery = galleryState.toString();
   const galleryReturnTo = "/templates" + (galleryQuery ? "?" + galleryQuery : "");
   const user = await requireUser(galleryReturnTo);
-  const [sitesResult, trialsResult, publicationsResult, versionsResult, plansResult] = await Promise.allSettled([
+  const [sitesResult, trialsResult, publicationsResult, versionsResult, plansResult, listingsResult] = await Promise.allSettled([
     listSitesForUser(user.id), listTemplateTrialRedemptions(user.id), listTemplateFirstPublications(user.id),
-    listAvailableTemplateVersions(), listPublicCommercialPlans(),
+    listAvailableTemplateVersions(), listPublicCommercialPlans(), designs(),
   ]);
   const sites = sitesResult.status === "fulfilled" ? sitesResult.value : null;
   const trialRedemptions = trialsResult.status === "fulfilled" ? trialsResult.value : { available: false as const };
@@ -67,7 +67,7 @@ export default async function TemplatesPage({
   const templateVersions = versionsResult.status === "fulfilled" ? versionsResult.value : null;
   const plans = plansResult.status === "fulfilled" ? plansResult.value : [];
   const plansUnavailable = plansResult.status === "rejected";
-  const listings=await designs().catch(()=>null);
+  const listings = listingsResult.status === "fulfilled" ? listingsResult.value : null;
   const all=listCustomerTemplates()
   const available=[...all.map(t=>topicFor(t.slug)),...(listings??[]).map(({package:p})=>topicFor(p.base,p.topic,!!p.menu))];
   const featureOptions = [

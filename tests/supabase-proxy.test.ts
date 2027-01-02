@@ -51,6 +51,7 @@ describe("Supabase session proxy", () => {
 
   it("skips session refresh for public published websites and public APIs", async () => {
     const publicPaths = [
+      "/",
       "/api/auth/signout",
       "/api/billing/razorpay/webhook",
       "/api/internal/billing/reconcile",

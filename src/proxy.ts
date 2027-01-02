@@ -5,6 +5,7 @@ const PUBLIC_STATIC_FILE = /\.(?:avif|svg|png|jpe?g|gif|webp|css|m?js|woff2?|ttf
 
 export function shouldUseSessionProxy(pathname: string): boolean {
   return !(
+    pathname === "/" ||
     pathname === "/api/auth/signout" ||
     pathname === "/api/billing/razorpay/webhook" ||
     pathname === "/api/internal/billing/reconcile" ||
@@ -19,7 +20,7 @@ export function shouldUseSessionProxy(pathname: string): boolean {
 }
 
 export async function proxy(request: NextRequest) {
-  // Published customer websites and their public APIs do not need an
+  // The static homepage, published customer websites and public APIs do not need an
   // authenticated BringMyWeb session. Keep private routes on the normal
   // Supabase refresh path and retain server-side getUser() authorization.
   if (!shouldUseSessionProxy(request.nextUrl.pathname)) {

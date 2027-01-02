@@ -3,20 +3,34 @@
 import { Component, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { designFor } from "./instant/model";
 import type { SiteDocument } from "./template-types";
 import {
   TEMPLATE_PREVIEW_DEVICE_WIDTHS,
   type TemplatePreviewViewport,
 } from "./template-preview-config";
 
-const TemplatePreviewRenderer = dynamic(() => import("./template-renderers"), {
+const previewOptions = {
   ssr: false,
   loading: () => (
     <div className="customer-template-preview-loading" role="status">
       Preparing preview…
     </div>
   ),
-});
+};
+
+// Fetch only the renderer needed by a visible cover or full-screen preview.
+const BirthdayPreview = dynamic(() => import("./instant/birthday-page").then((m) => m.BirthdayPage), { ...previewOptions });
+const InstantPreview = dynamic(() => import("./instant/page").then((m) => m.InstantPage), { ...previewOptions });
+const TemplatePreviewRenderer = dynamic(() => import("./template-renderers"), { ...previewOptions });
+
+function PreviewContent({ templateId, document }: { templateId: string; document: SiteDocument }) {
+  const design = designFor(templateId);
+  if (design?.slug === "birthday-surprise") return <BirthdayPreview doc={document} />;
+  if (design) return <InstantPreview design={design} doc={document} assets={{}} />;
+  return <TemplatePreviewRenderer templateId={templateId} document={document} cataloguePreview />;
+}
+
 class PreviewErrorBoundary extends Component<
   { children: ReactNode; onRetry: () => void },
   { failed: boolean }
@@ -184,12 +198,7 @@ export default function TemplatePreviewFrame({
         >
           {visible ? (
             <PreviewErrorBoundary onRetry={() => setRetryKey((k) => k + 1)}>
-              <TemplatePreviewRenderer
-                key={retryKey}
-                templateId={templateId}
-                document={document}
-                cataloguePreview
-              />
+              <PreviewContent key={retryKey} templateId={templateId} document={document} />
             </PreviewErrorBoundary>
           ) : (
             <div

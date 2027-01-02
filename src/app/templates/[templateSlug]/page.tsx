@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import {Related} from "@/features/designs/related";
 import {topicFor,topicLabel,topics} from "@/features/designs/categories";
 import "../launch.css";
@@ -55,39 +56,20 @@ export default async function CustomerTemplatePreviewPage({
   } catch {
     // Keep the safe gallery fallback.
   }
-  let plans: Awaited<ReturnType<typeof listPublicCommercialPlans>> = [];
-  let plansUnavailable = false;
-  try {
-    plans = await listPublicCommercialPlans();
-  } catch {
-    plansUnavailable = true;
-  }
+  const [plansResult, templateVersions, account] = await Promise.all([
+    listPublicCommercialPlans().catch(() => null),
+    listAvailableTemplateVersions(),
+    loadAccountSites(template.manifest.id),
+  ]);
+  const plansUnavailable = plansResult === null;
+  const plans = plansResult ?? [];
+  const { signedIn, siteLookupFailed, accountScope, accountLabel, existingSites } = account;
   const startingPlan = plans
     .filter((plan) => plan.templateId === template.manifest.id)
     .sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
   const topic=topicFor(template.manifest.slug);
   const planBenefits = startingPlan ? getCustomerPlanBenefits(startingPlan, template.manifest.category) : [];
   const startingPlanDuration = startingPlan ? formatPlanDuration(startingPlan.durationDays) : "";
-  const templateVersions = await listAvailableTemplateVersions();
-  let signedIn = false;
-  let siteLookupFailed = false;
-  let accountScope = "";
-  let accountLabel = "Your account";
-  let existingSites: Awaited<ReturnType<typeof listSitesForUser>> = [];
-  try {
-    const supabase = await createClient();
-    const { data: auth } = await supabase.auth.getUser();
-    if (auth.user) {
-      signedIn = true;
-      accountScope = auth.user.id;
-      accountLabel = auth.user.email ?? accountLabel;
-      existingSites = (await listSitesForUser(auth.user.id))
-        .filter((site) => matchesGalleryDesign(site, template.manifest.id));
-    }
-  } catch {
-    siteLookupFailed = signedIn;
-  }
-
   const hasExisting = existingSites.length > 0 && !designFor(template.manifest.id)?.multiple;
   const singleSite = hasExisting && existingSites.length === 1 ? existingSites[0] : undefined;
   const editAction = siteLookupFailed ? (
@@ -147,9 +129,35 @@ export default async function CustomerTemplatePreviewPage({
 
       </section>
       <p className="customer-catalogue-note">Private previews never send responses.</p>
-        {signedIn&&<Related topic={topic} path={"/templates/"+template.manifest.slug}/>}
+        {signedIn && (
+          <Suspense fallback={null}>
+            <Related topic={topic} path={"/templates/" + template.manifest.slug} />
+          </Suspense>
+        )}
         </main>
       </div>
     </div>
   );
+}
+
+async function loadAccountSites(templateId: string) {
+  let signedIn = false;
+  let siteLookupFailed = false;
+  let accountScope = "";
+  let accountLabel = "Your account";
+  let existingSites: Awaited<ReturnType<typeof listSitesForUser>> = [];
+  try {
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (auth.user) {
+      signedIn = true;
+      accountScope = auth.user.id;
+      accountLabel = auth.user.email ?? accountLabel;
+      existingSites = (await listSitesForUser(auth.user.id))
+        .filter((site) => matchesGalleryDesign(site, templateId));
+    }
+  } catch {
+    siteLookupFailed = signedIn;
+  }
+  return { signedIn, siteLookupFailed, accountScope, accountLabel, existingSites };
 }
