@@ -84,3 +84,18 @@
   .bm-discovery :is(button,summary,.bm-preview):active { transform:scale(.97); }
   .bm-discovery .customer-template-card:hover .gallery-window { transform:scale(1.025); }
 }
+
+
+.bm-discovery .customer-catalogue-feature-filter { min-width:0; }
+.bm-discovery .customer-catalogue-feature-filter select { min-width:0; }
+.bm-discovery .customer-catalogue-search-field input { min-height:50px; font-size:16px; }
+.bm-discovery .customer-catalogue-filters :is(input,select) { color:var(--ui-text); background:var(--ui-surface); border:1px solid var(--ui-border); }
+.bm-discovery .customer-catalogue-filters :is(input,select):focus-visible,
+.bm-discovery .bm-tabs button:focus-visible,
+.bm-discovery .bm-share button:focus-visible { outline:2px solid var(--ui-focus,#7865e8); outline-offset:3px; }
+@media (max-width:760px) {
+  .bm-discovery .customer-catalogue-filters { grid-template-columns:minmax(0,1fr); }
+  .bm-discovery .customer-catalogue-filters > label,
+  .bm-discovery .customer-catalogue-filters > .customer-catalogue-search-field { grid-column:1; }
+  .bm-discovery .customer-catalogue-filters .primary-button { width:100%; }
+}
