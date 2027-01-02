@@ -55,7 +55,7 @@ const searchAliases: Partial<Record<Topic, string>> = {
   applications: "collect forms responses apply waitlist",
   food: "qr code qr menu barcode restaurant cafe menu digital menu scan menu",
   shops: "shop store products catalog",
-  profiles: "cv resume biodata",
+  profiles: "cv resume biodata portfolio personal website work samples",
   portfolios: "portfolio portfolios creator influencer media kit work samples projects photography designer",
 };
 
