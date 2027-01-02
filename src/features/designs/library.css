@@ -252,3 +252,19 @@
   .bm-library .bm-version-row > div:first-child { flex-basis:auto; }
   .bm-library .bm-notice { position:static; }
 }
+
+.bm-library .bm-brief, .bm-library .bm-diagnosis {
+  display:grid; gap:12px; padding:16px; margin-block:12px;
+  border:1px solid var(--ui-border,#8886); border-radius:14px;
+  grid-template-columns:minmax(0,1fr);
+}
+.bm-library .bm-brief select {
+  display:block; margin-top:6px; font:inherit; width:100%; min-height:44px;
+  padding:8px; border-radius:10px; background:var(--ui-surface); color:inherit;
+}
+.bm-library .bm-diagnosis { border-inline-start:4px solid #d77b34; }
+.bm-library .bm-diagnosis p { margin:0; }
+@media(min-width:900px){
+  .bm-library .bm-brief {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bm-library .bm-brief :is(label:last-of-type,strong) { grid-column:1/-1; }
+}

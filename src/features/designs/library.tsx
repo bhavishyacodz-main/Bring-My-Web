@@ -22,7 +22,10 @@ import { includesTag, inspectLayout } from "./layout";
 import { convertResume } from "./resume-import";
 import { StudioFormControls } from "./form-controls";
 import { Controls } from "./controls";
-import { useState } from "react";
+import { buildPrompt, initialBrief } from "./template-brief";
+import { BriefControls } from "./brief-controls";
+import { cleanSource, importReport, shellSource } from "./import-report";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Listing } from "@/server/templates/studio";
 import type { PublicCommercialPlan } from "@/server/billing/list-commercial-plans";
@@ -32,7 +35,7 @@ import { birthdayThemes } from "../templates/instant/birthday-model";
 import { palettes, packageLayouts, parsePackage, seed, defaultImageCount, type Package } from "./package";
 import { samples, prompt } from "./examples";
 import { peaceStory } from "./peace-story";
-import { sdkExample, sdkPrompt } from "./sdk-prompt";
+import { sdkExample } from "./sdk-prompt";
 import { MAX_ZIP_BYTES, readSDKZip } from "./sdk-zip";
 import { validatedStudioPackage } from "./validate-draft";
 import "./library.css";
@@ -67,8 +70,11 @@ export function Library({
   const [previewWidth, setPreviewWidth] = useState(0);
   const [page,choosePage]=useState("home");
   const router = useRouter();
+  const [brief,setBrief]=useState(initialBrief);
+  const [failure,setFailure]=useState<ReturnType<typeof importReport>>();
+  const sourceBox=useRef<HTMLTextAreaElement>(null);
   const promptText =
-    mode === "SDK" ? sdkPrompt : mode === "HTML" ? customPrompt : prompt;
+    mode === "SDK" ? buildPrompt(brief) : mode === "HTML" ? customPrompt : prompt;
   const counts = {
     Published: rows.filter(r=>!r.archived && r.listed).length,
     Private: rows.filter(r=>!r.archived && !r.listed).length,
@@ -97,6 +103,7 @@ export function Library({
     tell("");
   }
   function load(value: string, autoAdapt = false) {
+    setFailure(undefined);
     selectTool("Details");
     remember(undefined);
     setImageRightsConfirmed(false);
@@ -111,10 +118,11 @@ export function Library({
     setResponses([]);
     tell("");
     try {
-      const clean = value
-        .trim()
-        .replace(/^```(?:html|json)?\s*/i, "")
-        .replace(/\s*```$/, "");
+      const clean = cleanSource(value);
+      if(shellSource(clean)){
+        setFailure(importReport(value,new Error("Incomplete application")));
+        return;
+      }
       if (clean.startsWith("<")) {
         {const loaded=validatedStudioPackage(fromHTML(clean));reset(loaded);write(pretty(loaded));}
         tell("HTML converted. Check your layout and fields before saving.");
@@ -135,11 +143,12 @@ export function Library({
         adapt(undefined, html);
         return;
       }
-      tell(e instanceof Error ? e.message : "Invalid JSON");
+      if(value.trim()) setFailure(importReport(value,e));
     }
   }
   function adapt(sectionIndex?: number, source = raw) {
     try {
+      setFailure(undefined);
       const result = adaptHTML(source, sectionIndex);
       setSections([]);
       selectSection("");
@@ -150,7 +159,7 @@ export function Library({
       acknowledge(!result.notices.length);
       tell("Adapted HTML. Review the conversion report and preview.");
     } catch (e) {
-      tell(e instanceof Error ? e.message : "Could not adapt HTML.");
+      setFailure(importReport(source,e));
       if (sectionIndex === undefined) {
         try {
           setSections(importSections(source));
@@ -225,9 +234,10 @@ export function Library({
           Native package
         </button>
         <p>
-          Choose Template SDK V1.8 for a new design. Send your AI the prompt with your design brief or HTML, then upload the JSON it returns.
-          Check the page labels and phone preview before saving. Remove private data before sharing.
+          {mode==="SDK" && brief.level>=5 ? "Use this plan to scope engineering work. It cannot be imported." : <>Choose Template SDK V1.8 for a new design. Send your AI the prompt with your design brief or HTML, then upload the JSON it returns.
+          Check the page labels and phone preview before saving. Remove private data before sharing.</>}
         </p>
+        {mode==="SDK" && <BriefControls value={brief} change={setBrief}/>}
         <textarea
           aria-label="Conversion instructions"
           readOnly
@@ -246,7 +256,7 @@ export function Library({
         >
           Copy prompt
         </button>
-        {mode === "SDK" && (
+        {mode === "SDK" && brief.level<5 && (
           <button onClick={() => load(pretty(sdkExample))}>
             Try SDK example
           </button>
@@ -296,7 +306,7 @@ export function Library({
               }}
             />
           </label>
-          {!spec && raw.length > 120_000 ? (
+          {!spec && raw.length > 120_000 && cleanSource(raw).startsWith("<") ? (
             <div className="bm-adapt">
               <p>
                 Large HTML source loaded (
@@ -310,10 +320,12 @@ export function Library({
             </div>
           ) : (
             <textarea
+              ref={sourceBox}
               placeholder="Paste HTML or a .bmw.json package"
               value={raw}
               aria-label="HTML or template JSON"
               onChange={(e) => {
+                setFailure(undefined);
                 write(e.target.value);
                 setSections([]);
                 selectSection("");
@@ -325,6 +337,18 @@ export function Library({
               }}
             />
           )}
+          {!spec && failure && <section className="bm-diagnosis" aria-label="Import report">
+            <strong role="alert">{failure.kind} {failure.location}</strong>
+            <p>{failure.reason}</p><p>{failure.fix}</p>
+            {failure.at!==undefined && <button type="button" onClick={()=>{
+              const el=sourceBox.current;
+              if(!el || failure.at===undefined)return;
+              el.focus();
+              el.setSelectionRange(failure.at,failure.at+1);
+            }}>Show in source</button>}
+            <details><summary>Repair instructions for AI</summary>
+            <textarea aria-label="Repair instructions" rows={5} value={failure.repair} readOnly onFocus={e=>e.target.select()}/></details>
+          </section>}
           {!spec && <button className="bm-primary" disabled={!raw.trim()} onClick={() => load(raw, true)}>
             Validate & preview
           </button>}

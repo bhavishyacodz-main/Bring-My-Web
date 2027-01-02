@@ -314,3 +314,26 @@
 .ix-workroom > aside .bm-page-picker { padding:0; margin:0 0 14px; border:0; }
 .ix-workroom > aside .bm-page-picker > label { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:12px; margin:0; }
 .ix-workroom > aside .bm-page-picker select { margin:0; min-width:0; min-height:44px; }
+
+.ix-workroom .ix-readiness {
+  display:grid; gap:10px; padding:14px; border-radius:16px;
+  background:var(--faint); border:1px solid var(--line); font-size:14px;
+}
+.ix-workroom .ix-readiness > div, .ix-workroom .ix-field-tools {
+  display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;
+}
+.ix-workroom .ix-readiness progress {
+  width:100%; height:8px; accent-color:var(--product-action,#6651be);
+}
+.ix-workroom > aside .ix-readiness button { background:var(--paper-panel); text-align:left; }
+.ix-workroom > aside .bm-field-row { margin:0 0 14px; }
+.ix-workroom > aside .bm-field-row label { margin-bottom:2px; }
+.ix-workroom > aside .ix-field-tools button {
+  font:600 13px system-ui; min-height:44px; cursor:pointer; background:none; border:0;
+  text-decoration:underline; text-underline-offset:4px;
+}
+.ix-workroom > aside .ix-field-tools small { font-variant-numeric:tabular-nums; color:var(--muted-ink); }
+.ix-workroom > aside .bm-field-row textarea { scroll-margin-block:12px; resize:vertical; }
+.ix-workroom > aside .bm-text-group summary { min-height:44px; }
+.ix-workroom .ix-preview-note { display:flex; align-items:center; gap:8px; padding:10px 14px; color:var(--ink); background:var(--paper-panel); font-size:14px; }
+.ix-workroom .ix-preview-note button { border:1px solid var(--line); border-radius:10px; background:var(--faint); color:inherit; min-height:44px; cursor:pointer; }

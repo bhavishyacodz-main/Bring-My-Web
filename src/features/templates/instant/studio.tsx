@@ -6,6 +6,7 @@ import { snapshot, palettes, packageLayouts, missingPackageField, pageLayout, ty
 import { keys, type Design } from "./model";
 import { StudioFormControls } from "../../designs/form-controls";
 import { InstantPage } from "./page";
+import { ContentCheck } from "../../designs/content-check";
 import { FieldFinder } from "../../designs/field-finder";
 import { firstIncomplete, fieldName } from "../../designs/edit-guide";
 import { LayoutFields, PagePicker } from "../../designs/custom";
@@ -37,7 +38,7 @@ export function InstantStudio({
   const {value:doc,set:update}=history;
   const
     [saved, mark] = useState(initial),
-    [busy, setBusy] = useState(false),
+    [saving, setSaving] = useState(false),
     [error, report] = useState(""),
     [review, reviewing] = useState(false),
     [mobilePreview, setMobilePreview] = useState(false),
@@ -45,9 +46,38 @@ export function InstantStudio({
     [previewRevision, setPreviewRevision] = useState(0),
     [images, setImages] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(false);
+  const busy = saving || uploading;
+  const [uploadError,setUploadError] = useState("");
   const [panel, pick] = useState("Content");
   const [selectedPage,choosePage]=useState("home");
   const [step, setStep] = useState(1);
+  const [previewHint,hint]=useState("");
+  const preview = useRef<HTMLDivElement>(null);
+  function previewField(index:number){
+    hint("");
+    setMobilePreview(true);
+    requestAnimationFrame(()=>{
+      const canvas = preview.current;
+      if (!canvas) return;
+      const target = canvas.querySelector<HTMLElement>('[data-text-index="'+index+'"]');
+      const stage = activeLayout?.children?.findIndex(child=>{
+        const field=layoutInfo?.fields[index];
+        return field && child.children?.includes(field);
+      });
+      const fallback = activeLayout?.tag==="story" && stage!==undefined && stage>=0
+        ? canvas.querySelectorAll<HTMLElement>(".bm-cinema-panel")[stage] : undefined;
+      for(let parent=target?.parentElement;parent && parent!==canvas;parent=parent.parentElement){
+        if(parent instanceof HTMLDetailsElement)parent.open=true;
+      }
+      const visible = target?.getClientRects().length && !target.closest('[hidden],[aria-hidden="true"]');
+      const anchor = visible ? target : fallback;
+      if(!visible) hint("This field may appear after opening a tab or completing an action.");
+      if(!anchor) return;
+      anchor.scrollIntoView({block:anchor===fallback?"start":"center",behavior:"instant"});
+      if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        anchor.animate([{outline:"3px solid #9875ed"},{outline:"3px solid transparent"}],{duration:1600});
+    });
+  }
   const rail = useRef<HTMLElement>(null);
   const [narrow, resize] = useState(false);
   function selectPanel(name: string, index?: string) {
@@ -131,18 +161,17 @@ export function InstantStudio({
     report("");
   }
   async function uploadPhoto(file: File, done: (id: string) => void) {
-    setBusy(true);
+    if (busy) return;
     setUploading(true);
-    report("");
+    setUploadError("");
     try {
       const result = await upload(file);
       setImages((old) => ({ ...old, [result.assetId]: result.publicUrl }));
       done(result.assetId);
     } catch (e) {
-      report(e instanceof Error ? e.message : "Upload failed.");
+      setUploadError(e instanceof Error ? e.message : "Upload failed.");
     } finally {
       setUploading(false);
-      setBusy(false);
     }
   }
   useEffect(() => {
@@ -157,14 +186,14 @@ export function InstantStudio({
   useEffect(() => {
     if (!dirty || busy || error) return;
     const timer = setTimeout(async () => {
-      setBusy(true);
+      setSaving(true);
       try {
         await save(doc);
         mark(doc);
       } catch (e) {
         report(e instanceof Error ? e.message : "Could not save changes.");
       } finally {
-        setBusy(false);
+        setSaving(false);
       }
     }, 550);
     return () => clearTimeout(timer);
@@ -226,7 +255,7 @@ export function InstantStudio({
               ← My sites
             </button>
             <span role="status">
-              {error
+              {error || uploadError
                 ? "Needs attention"
                 : uploading ? "Uploading…"
                 : dirty || busy
@@ -236,7 +265,7 @@ export function InstantStudio({
             <button
               type="button"
               className="ix-mobile"
-              onClick={() => setMobilePreview(true)}
+              onClick={() => {hint("");setMobilePreview(true)}}
             >
               Preview →
             </button>
@@ -274,6 +303,7 @@ export function InstantStudio({
             </nav>
           )}
         </div>
+        {uploadError && <p role="alert">Photo upload failed. {uploadError} <button type="button" onClick={()=>setUploadError("")}>Dismiss</button></p>}
         {error && (
           <p role="alert">
             {error} <button onClick={() => report("")}>{dirty ? "Retry save" : "Dismiss"}</button>
@@ -297,7 +327,7 @@ export function InstantStudio({
                 Wait until changes are saved before publishing.
               </p>
             )}
-            {!dirty && !busy && !issue && !error && publication}
+            {!dirty && !busy && !issue && !error && !uploadError && publication}
           </>
         ) : (
           <>
@@ -321,7 +351,8 @@ export function InstantStudio({
               <>
                 {spec?.layout && panel === "Content" && (
                   <div className="ix-guide">
-                    <p>Tap the preview to edit text or photos. Changes save automatically.</p>
+                    <ContentCheck pages={searchPages} jump={jumpToField}/>
+                    <p>Tap text or photos in the preview to edit. Changes save automatically.</p>
                     {searchPages.some(page => page.fields.length > 6) || searchPages.length > 1
                       ? <FieldFinder pages={searchPages} jump={jumpToField} /> : null}
                     <div className="ix-shortcuts">
@@ -428,6 +459,7 @@ export function InstantStudio({
                         page={selectedPage}
                         key={selectedPage}
                         change={changeLayout}
+                        previewField={previewField}
 
                       />
                     )
@@ -561,7 +593,8 @@ export function InstantStudio({
             </button>
           </div>
         )}
-        <div
+        {previewHint && <div className="ix-preview-note" role="status"><span>{previewHint}</span><button type="button" onClick={()=>hint("")}>Dismiss</button></div>}
+        <div ref={preview}
           className={
             birthday ? undefined : "ix-canvas" + (narrow ? " ix-phone" : "")
           }
@@ -594,3 +627,4 @@ export function InstantStudio({
     </div>
   );
 }
+

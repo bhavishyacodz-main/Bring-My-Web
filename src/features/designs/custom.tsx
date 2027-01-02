@@ -32,10 +32,12 @@ export function LayoutFields({
   spec,
   change,
   panel = "all",
+  previewField,
   page = "home",
 }: {
   spec: Package;
   change: (p: Package) => void;
+  previewField?: (index:number)=>void;
   panel?: "all" | "content" | "design";
   page?: string;
 }) {
@@ -202,7 +204,7 @@ export function LayoutFields({
               {name} <span className="bm-count">{items.length}</span>
             </summary>
             {items.map(({ field, i }) => (
-              <label key={i} className="bm-copy-field">
+              <div key={i} className="bm-field-row"><label className="bm-copy-field">
                 <span>{fieldName(field, i)}
                 {field.required && <small>{field.text?.trim() ? "Required" : "Required · Add text"}</small>}</span>
                 <textarea
@@ -219,6 +221,11 @@ export function LayoutFields({
                   }}
                 />
               </label>
+              {previewField && <div className="ix-field-tools">
+                <small>{field.text?.length ?? 0} / 1600</small>
+                <button type="button" onClick={()=>previewField(i)} aria-label={"Preview section for "+fieldName(field,i)}>View in preview →</button>
+              </div>}
+              </div>
             ))}
           </details>
         ))}
