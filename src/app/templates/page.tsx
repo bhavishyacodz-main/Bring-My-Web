@@ -21,7 +21,7 @@ import CreateSiteDialog, { SiteActionDialog } from "@/features/templates/create-
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
-import { requireUser } from "@/server/auth/require-user";
+import { createClient } from "@/lib/supabase/server";
 import { listSitesForUser } from "@/server/sites/list-sites";
 import { listTemplateFirstPublications, listTemplateTrialRedemptions } from "@/server/sites/list-template-trial-redemptions";
 import { getTemplateGallerySiteLifecycleLabel } from "@/features/templates/template-gallery-state";
@@ -56,10 +56,12 @@ export default async function TemplatesPage({
   if (draftTemplate) galleryState.set("draftTemplate", draftTemplate);
   const galleryQuery = galleryState.toString();
   const galleryReturnTo = "/templates" + (galleryQuery ? "?" + galleryQuery : "");
-  const user = await requireUser(galleryReturnTo);
+  const { data: { user } } = await (await createClient()).auth.getUser();
   const [sitesResult, trialsResult, publicationsResult, versionsResult, plansResult, listingsResult] = await Promise.allSettled([
-    listSitesForUser(user.id), listTemplateTrialRedemptions(user.id), listTemplateFirstPublications(user.id),
-    listAvailableTemplateVersions(), listPublicCommercialPlans(), designs(),
+    user ? listSitesForUser(user.id) : [],
+    user ? listTemplateTrialRedemptions(user.id) : { available: false as const },
+    user ? listTemplateFirstPublications(user.id) : { available: false as const },
+    user ? listAvailableTemplateVersions() : [], listPublicCommercialPlans(), designs(),
   ]);
   const sites = sitesResult.status === "fulfilled" ? sitesResult.value : null;
   const trialRedemptions = trialsResult.status === "fulfilled" ? trialsResult.value : { available: false as const };
@@ -86,10 +88,14 @@ export default async function TemplatesPage({
   });
   const detailHref=(id:string)=>"/templates/design/"+id+"?"+new URLSearchParams({returnTo:galleryReturnTo,...(draftName?{draftName}:{}),...(draftTemplate?{draftTemplate}:{})});
   return (
-    <div className="workspace-shell workspace-shell-light customer-workspace-shell">
-      <WorkspaceNavigation active="templates" accountLabel={user.email ?? "Your account"} />
+    <div className={"workspace-shell workspace-shell-light customer-workspace-shell" + (user ? "" : " preview-guest")}>
+      {user && <WorkspaceNavigation active="templates" accountLabel={user.email ?? "Your account"} />}
       <div className="workspace-main">
         <main className="customer-catalogue-shell bm-discovery">
+      {!user && <nav className="market-public" aria-label="Main">
+        <Link href="/">BringMyWeb</Link><Link href="/pricing">Pricing</Link>
+        <Link href="/support">Help</Link><Link href={"/login?next=" + encodeURIComponent(galleryReturnTo)}>Sign in</Link>
+      </nav>}
       <header className="market-heading">
         <h1>What will you create?</h1>
         <p>Preview a design, edit it for free and choose how long to publish.</p>
@@ -142,7 +148,7 @@ export default async function TemplatesPage({
               duration={first && formatPlanDuration(first.durationDays)}
               traits={[p.menu ? "WhatsApp cart" : "", p.forms?.length ? "Forms" : "", p.profile ? "Profile" : ""]}
               cover={<TemplatePreviewFrame templateId={base.id} document={seed(p)} compact/>}>
-              {sites === null ? (
+              {!user ? <Link className="primary-button" href={"/login?next=" + encodeURIComponent(detailHref(id))}>Sign in to edit</Link> : sites === null ? (
                 <Link href={galleryReturnTo}>Refresh website status</Link>
               ) : prior ? (
                 <SiteActionDialog templateName={p.name} action="My site" heading="Existing website">
@@ -200,7 +206,7 @@ export default async function TemplatesPage({
                 price={first?.priceInr} duration={first && formatPlanDuration(first.durationDays)}
                 topic={topicFor(template.slug)} traits={[designFor(template.id)?.inbox ? "Response inbox" : template.useCases[0] ?? "", existingSites.length ? "In My Sites" : ""]}
                 cover={<TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />}>
-                {sites === null ? (
+                {!user ? <Link className="primary-button" href={"/login?next=" + encodeURIComponent(detail)}>Sign in to edit</Link> : sites === null ? (
                   <Link href={galleryReturnTo}>Refresh website status</Link>
                 ) : existingSites.length && !designFor(template.id)?.multiple ? (
                   <SiteActionDialog templateName={template.name} action={existingSites.length === 1 ? "My site" : "My sites"} heading="Your websites">

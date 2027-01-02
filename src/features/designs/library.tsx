@@ -62,7 +62,7 @@ export function Library({
   const [tab, setTab] = useState("All");
   const [versionSearch,setVersionSearch]=useState("");
   const [mode, setMode] = useState("SDK");
-  const [mobile, setMobile] = useState(false);
+  const [previewWidth, setPreviewWidth] = useState(0);
   const [page,choosePage]=useState("home");
   const router = useRouter();
   const promptText =
@@ -83,7 +83,8 @@ export function Library({
   const [section, selectSection] = useState("");
   const current = saved?.raw === raw ? saved : undefined;
   const disconnected = spec ? unreachablePages(spec) : [];
-  const pageInfos=spec?packageLayouts(spec).map(p=>inspectLayout(p.layout)):[];
+  const layouts = spec ? packageLayouts(spec) : [];
+  const pageInfos = layouts.map(p=>inspectLayout(p.layout));
   const layoutInfo=pageInfos.length ? {
     fields:pageInfos.flatMap(i=>i.fields),colors:pageInfos.flatMap(i=>i.colors),photos:pageInfos.flatMap(i=>i.photos),links:pageInfos.flatMap(i=>i.links),covers:pageInfos.reduce((sum,i)=>sum+i.covers,0),forms:pageInfos.reduce((sum,i)=>sum+i.forms,0)
   }:undefined;
@@ -752,9 +753,22 @@ export function Library({
           <h2 id="bm-preview">Customer preview</h2>
           {spec && <a className="bm-return" href="#bm-settings">Return to settings ↑</a>}
           <div className="bm-preview-controls" role="group" aria-label="Customer preview device">
-            <button type="button" aria-pressed={!mobile} onClick={() => setMobile(false)}>Full width</button>
-            <button type="button" aria-pressed={mobile} onClick={() => setMobile(true)}>Phone</button>
+            {([["Full width", 0], ["Tablet", 768], ["Phone", 375], ["Small phone", 320]] as const).map(([label,width]) =>
+              <button key={label} type="button" aria-pressed={previewWidth===width} onClick={()=>setPreviewWidth(width)}>{label}</button>)}
           </div>
+          {layouts.length > 0 && <section className="bm-report" aria-label="Page checks">
+            <h3>Check each page</h3>
+            <small>Choose a page to preview it below. Device widths are limited by the available space.</small>
+            {layouts.map(({slug,title},index) => {
+              const info = pageInfos[index];
+              return <div key={slug}>
+                <button type="button" aria-pressed={page===slug} onClick={()=>choosePage(slug)}>{title}</button>{" "}
+                <small>{info.fields.length} text blocks · {info.photos.length+info.covers} photo slots · {info.links.length} links · {info.forms} forms or menus</small>
+                {disconnected.includes(title) && <p>Missing a link from Home. Check navigation before publishing.</p>}
+                {!info.fields.length && <p>No editable text detected. Check the source if customers should be able to change the wording.</p>}
+              </div>;
+            })}
+          </section>}
           {spec && base ? (
             <>
               <p>
@@ -762,7 +776,7 @@ export function Library({
               </p>
               <div
                 className="bm-window"
-                style={{ maxWidth: mobile ? 375 : "100%", margin: "auto" }}
+                style={{ maxWidth: previewWidth || "100%", margin: "auto" }}
               >
                 <InstantPage
                   key={spec.slug + responses.length}

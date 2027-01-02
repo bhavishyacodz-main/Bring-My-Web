@@ -93,3 +93,9 @@
   .market-price { min-height:30px; display:flex; flex-wrap:wrap; }
 }
 @container discovery (max-width:315px) { .market-grid { grid-template-columns:minmax(0,1fr); } }
+
+.market-public { display:flex; gap:clamp(10px,2vw,24px); align-items:center; flex-wrap:wrap; margin-bottom:24px; }
+.market-public a { color:var(--market-ink); font-weight:650; display:flex; align-items:center; min-height:44px; text-decoration:none; }
+.market-public a:first-child { margin-right:auto; font-weight:800; }
+.market-public a:last-child { background:var(--market-ink); color:var(--product-surface); border-radius:10px; padding:0 14px; }
+.market-public a:hover { text-decoration:underline; }

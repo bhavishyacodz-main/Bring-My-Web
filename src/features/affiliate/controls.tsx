@@ -2,6 +2,7 @@
 
 import { useActionState, useState, type ReactNode } from "react";
 import { Check, Copy, MessageCircle, Share2 } from "lucide-react";
+import { campaigns, campaignFor } from "./campaigns";
 import { affiliateAction } from "./actions";
 
 export function PartnerForm({ action, id, label, children }: {
@@ -19,13 +20,16 @@ export function PartnerForm({ action, id, label, children }: {
   </form>;
 }
 
-export function ShareLink({url}:{url:string}) {
+export function ShareLink({url:baseUrl}:{url:string}) {
   const [feedback,setFeedback]=useState("");
-  const [gym,setGym]=useState(false);
-  const message = (gym
+  const [choice,setChoice]=useState("");
+  const campaign = campaignFor(choice);
+  const gym = choice === "gym";
+  const url = baseUrl + (campaign ? "?design=" + campaign.slug : "");
+  const message = (campaign ? campaign.message : gym
     ? "Run a gym? Build a website and manage members, fees and renewals in one place with BringMyWeb."
     : "Create your own website and manage enquiries with BringMyWeb. You can start editing for free.")
-    + " I may earn a commission if you buy a plan through my link, at no extra cost to you.";
+    + " Sign in and accept my invite before checkout. I may earn a commission if you buy a plan through my link, at no extra cost to you.";
   const full = message+"\n"+url;
   async function copy(value:string) {
     try {
@@ -40,13 +44,14 @@ export function ShareLink({url}:{url:string}) {
   }
   return <section className="af-card af-share">
     <h2>Your referral link</h2>
+    <label>What are you sharing? <select value={choice} onChange={e=>{setChoice(e.target.value);setFeedback("");}}>
+      <option value="">All templates</option>
+      {campaigns.map(item=><option key={item.slug} value={item.slug}>{item.name}</option>)}
+      <option value="gym">Gym owners</option>
+    </select></label>
     <div className="af-link">
       <input aria-label="Your referral link" value={url} readOnly onFocus={e=>e.currentTarget.select()}/>
       <button className="af-btn" onClick={()=>copy(url)}>{feedback==="Link copied"?<Check/>:<Copy/>} Copy link</button>
-    </div>
-    <div className="af-tabs" role="group" aria-label="Choose a message">
-      <button aria-pressed={!gym} onClick={()=>{setGym(false);setFeedback("");}}>All businesses</button>
-      <button aria-pressed={gym} onClick={()=>{setGym(true);setFeedback("");}}>Gym owners</button>
     </div>
     <p className="af-message">{message}</p>
     <div className="af-actions">

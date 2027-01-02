@@ -80,7 +80,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       <header className="public-pricing-header">
         <Link href="/" className="public-pricing-brand">BringMyWeb</Link>
         <nav aria-label="Main navigation">
-          {signedIn ? <Link href="/dashboard">My workspace</Link> : <Link href="/login">Log in</Link>}
+          {signedIn ? <Link href="/dashboard">My workspace</Link> : <Link href="/login">Sign in</Link>}
         </nav>
       </header>
 
@@ -135,7 +135,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <h3>Traffic and availability</h3>
         <p>No traffic allowance is published in this plan comparison. We do not promise unlimited traffic or guaranteed uptime. Check the applicable usage terms before relying on the service for high-volume traffic.</p>
         <h3>Support</h3>
-        <p>For account and payment history, open Billing &amp; Plans after signing in. Support availability and response times are not guaranteed through this page.</p>
+        <p>For account and payment history, open Billing &amp; Plans after signing in. <Link href="/support">Report a problem or ask a question</Link>.</p>
         <h3>Taxes and final amount</h3>
         <p>The order review shows the amount that will be sent to Razorpay. Any applicable tax or fee must be made clear before you authorize payment. Do not proceed if the final total is unclear or differs from the amount you expect.</p>
         <h3>Refunds</h3>

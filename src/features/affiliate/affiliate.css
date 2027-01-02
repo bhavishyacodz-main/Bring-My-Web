@@ -96,3 +96,14 @@
 .af-payout-guide { display:grid; gap:10px; padding-left:1.4em; margin:14px 0 0; }
 .af-payout-guide li::marker { color:var(--af-ink); font-weight:700; }
 .af-pill:is([data-status=requested],[data-status=processing]) {background:var(--af-soft);color:var(--af-ink)}
+
+main.af .af-hero { padding:clamp(22px,5vw,48px); background:radial-gradient(ellipse at 95% 10%,#6247ce,transparent 68%),#171331 }
+:root[data-theme] main.af .af-hero .af-jump { margin-top:20px; background:white; color:#28175d; border:0 }
+.af .af-hero .af-browse { color:white; text-underline-offset:4px }
+.af-inputs { display:grid; grid-template-columns:1fr 1fr 1.6fr; gap:16px; align-items:center }
+.af-inputs label,.af-inputs div { display:grid; gap:6px; font-weight:600; min-width:0 }
+.af-inputs input,.af-share select { width:100%; box-sizing:border-box; border:1px solid var(--ui-border); background:var(--ui-surface); color:var(--ui-text); padding:10px; border-radius:10px; min-height:46px }
+.af-inputs div { padding:14px; background:var(--af-tint); color:var(--af-ok); border-radius:14px }
+.af-inputs output { font-weight:800; font-size:clamp(20px,3vw,32px); line-height:1.2 }
+.af #partner-start { scroll-margin-top:24px }
+@media(max-width:680px){ .af-inputs {grid-template-columns:1fr 1fr; align-items:end} .af-inputs div {grid-column:1/-1} }

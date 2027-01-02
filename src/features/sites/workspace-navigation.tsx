@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CreditCard, LayoutGrid, LayoutTemplate, Menu, Settings, UsersRound, X, type LucideIcon } from "lucide-react";
+import { CircleHelp, CreditCard, LayoutGrid, LayoutTemplate, Menu, Settings, UsersRound, X, type LucideIcon } from "lucide-react";
 import { SignOutButton } from "@/features/auth/sign-out-button";
 import { ThemeControl } from "@/features/theme/theme-control";
 import "./workspace-navigation.css";
 
-type WorkspaceDestination = "sites" | "templates" | "billing" | "affiliate" | "settings";
+type WorkspaceDestination = "sites" | "templates" | "billing" | "affiliate" | "support" | "settings";
 const destinations: Array<{ id: WorkspaceDestination; href: string; label: string; icon: LucideIcon }> = [
   { id: "sites", href: "/dashboard", label: "My Sites", icon: LayoutGrid },
   { id: "templates", href: "/templates", label: "Templates", icon: LayoutTemplate },
   { id: "billing", href: "/dashboard/billing", label: "Billing & Plans", icon: CreditCard },
   { id: "affiliate", href: "/dashboard/affiliate", label: "Affiliate", icon: UsersRound },
+  { id: "support", href: "/support", label: "Help", icon: CircleHelp },
   { id: "settings", href: "/dashboard/settings", label: "Account", icon: Settings },
 ];
 

@@ -11,11 +11,12 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/templates",
   useRouter: () => ({}),
 }));
-vi.mock("@/server/auth/require-user", () => ({
-  requireUser: async () => ({ id: "viewer" }),
+const session = vi.hoisted(() => ({ user: { id: "viewer" } as {id:string} | null, sites: vi.fn(async () => []) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({auth: {getUser: async () => ({data: {user: session.user}})}}),
 }));
 vi.mock("@/server/sites/list-sites", () => ({
-  listSitesForUser: async () => [],
+  listSitesForUser: session.sites,
 }));
 vi.mock("@/server/sites/list-template-trial-redemptions", () => ({
   listTemplateFirstPublications: async () => ({ available: true, records: [] }),
@@ -109,4 +110,21 @@ it("exposes Delete beside Hide and Publish for saved studio versions", () => {
   expect(html).toContain(">Hide</button>");
   expect(html).toContain(">Publish template</button>");
   expect(html).toContain("Existing customer websites are not affected.");
+});
+
+it("allows guests to preview without reading private websites", async () => {
+  session.user = null;
+  try {
+    const gallery = await browse("personal");
+    expect(gallery).toContain("Birthday Surprise</h2>");
+    expect(gallery).toContain("Sign in to edit");
+    expect(gallery).not.toContain("Refresh trial eligibility");
+    const detail = renderToStaticMarkup(await Detail({
+      params: Promise.resolve({ id: "12345678-1234-1234-1234-123456789015" }),
+      searchParams: Promise.resolve({returnTo:"/templates?category=personal"}),
+    }));
+    expect(detail).toContain("/login?next=%2Ftemplates%2Fdesign%2F");
+    expect(detail).toContain("Sign in to edit");
+    expect(session.sites).not.toHaveBeenCalled();
+  } finally { session.user = {id:"viewer"}; }
 });

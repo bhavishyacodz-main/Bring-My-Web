@@ -304,7 +304,7 @@ export function LandingPage() {
         <Brand />
         <p>Make something worth sharing.</p>
         <nav aria-label="Footer navigation">
-          <Link href="/templates">Templates</Link><Link href="/pricing">Pricing</Link><Link href="/affiliate">Affiliate</Link><Link href="/login">Sign in</Link>
+          <Link href="/templates">Templates</Link><Link href="/pricing">Pricing</Link><Link href="/affiliate">Affiliate</Link><Link href="/support">Help &amp; support</Link><Link href="/login">Sign in</Link>
         </nav>
         <small>© {new Date().getFullYear()} BringMyWeb</small>
       </footer>

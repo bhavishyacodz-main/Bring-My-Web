@@ -1,0 +1,12 @@
+.bm-help {width:min(100%,740px);margin:auto;padding:24px clamp(16px,4vw,36px) 64px;color:var(--product-ink);line-height:1.55;overflow-wrap:anywhere}
+.bm-help header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:42px}
+.bm-help header a {font-size:20px;font-weight:800;text-decoration:none;color:inherit}
+.bm-help h1 {font-size:clamp(32px,6vw,52px);line-height:1.06;letter-spacing:-.05em;margin:0}
+.bm-help form {display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:clamp(16px,4vw,28px);border:1px solid var(--product-border);border-radius:20px;background:var(--product-surface);margin:24px 0}
+.bm-help label {display:grid;gap:6px;min-width:0;font-weight:650}
+.bm-help :is(input,textarea,select) {box-sizing:border-box;min-width:0;width:100%;border:1px solid var(--product-border);border-radius:9px;padding:12px;font:inherit;font-weight:400;font-size:16px;color:inherit;background:var(--product-surface)}
+.bm-help :is(button,.bm-help-send) {display:inline-flex;justify-content:center;align-items:center;min-height:46px;padding:10px 18px;background:var(--product-ink);color:var(--product-surface);border:0;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+.bm-help .bm-help-send {margin:8px 12px 8px 0;background:#5038ca;color:white}
+.bm-help a {color:var(--product-accent-text)}
+.bm-help small,.bm-help aside {font-size:15px;color:var(--product-muted)}
+.bm-help span:empty {display:none}

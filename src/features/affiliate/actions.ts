@@ -1,5 +1,6 @@
 "use server";
 
+import { referralDestination } from "./campaigns";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -43,7 +44,7 @@ export async function affiliateAction(_previous: string, form: FormData): Promis
     if (response.error) return unavailable;
     result = response.data;
   } catch { return unavailable; }
-  if (result === "accepted") redirect("/templates");
+  if (result === "accepted") redirect(referralDestination(form.get("design")));
   if (result !== "joined" && result !== "saved") return errors[result] || unavailable;
   revalidatePath("/dashboard/affiliate");
   revalidatePath("/dashboard/owner/affiliates");

@@ -5,6 +5,7 @@ import { getAppOrigin } from "@/server/auth/app-url";
 import { createServiceClient } from "@/lib/supabase/service";
 import { ThemeControl } from "@/features/theme/theme-control";
 import { PartnerForm, ShareLink } from "./controls";
+import { Earnings } from "./earnings";
 import "./affiliate.css";
 
 const labels = {
@@ -38,18 +39,26 @@ function Terms() {
 export function Start({guest=false}:{guest?:boolean}) {
   return <>
     <section className="af-hero">
-      <h1>Share BringMyWeb.<br/>Earn 50% on the first sale.</h1>
-      <p>When someone accepts your invite and buys their first plan within 30 days, a ₹499 sale earns you ₹249.50.</p>
+      <h1>Share a design.<br/>Earn 50% on the first sale.</h1>
+      <p>A ₹29 first purchase earns you ₹14.50. A ₹299 first purchase earns you ₹149.50. Your audience pays the same price.</p>
+      <p>They must sign in and accept your invite before checkout. Only their first verified Live purchase within 30 days counts.</p>
+      <a className="af-btn af-jump" href="#partner-start">Get my referral link</a>
+      <p><Link className="af-browse" href="/templates">Explore the designs you can promote →</Link></p>
     </section>
     <div className="af-steps">
-      <div><Link2/><h2>Share a link</h2><p>Send a personal invite with a ready-to-use message.</p></div>
+      <div><Link2/><h2>Share a link</h2><p>Choose a design and share your personal invitation. Tell your audience you may earn a commission.</p></div>
       <div><UsersRound/><h2>Track referrals</h2><p>See accepted invitations and sales without exposing customer details.</p></div>
-      <div><HandCoins/><h2>Get paid by UPI</h2><p>Request earnings after the seven-day hold.</p></div>
+      <div><HandCoins/><h2>Get paid by UPI</h2><p>Request a UPI payout after seven days. Each transfer is reviewed manually.</p></div>
     </div>
-    <section className="af-card"><details><summary>Read the partner terms</summary><Terms/></details>
+    <Earnings/>
+    <section className="af-card" id="partner-start">
+      <h2>Join for free</h2>
+      <p>One commission per new customer. Trials, repeat purchases, renewals and Test payments do not earn commission.</p>
+      <details><summary>Read the partner terms</summary><Terms/></details>
       {guest ? <Link className="af-btn" href="/login?next=%2Fdashboard%2Faffiliate">Sign in to join for free</Link> : <PartnerForm action="join" label="Create my free referral link">
         <label className="af-check"><input type="checkbox" name="agree" value="yes" required/> I agree to the partner terms.</label>
       </PartnerForm>}
+      <Link href="/support">Questions about referrals or payouts?</Link>
     </section>
   </>;
 }

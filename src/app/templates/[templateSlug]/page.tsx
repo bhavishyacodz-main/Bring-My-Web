@@ -98,7 +98,7 @@ export default async function CustomerTemplatePreviewPage({
       <div className="workspace-main">
 
         <main className="customer-template-detail-shell">
-      <div className="bm-detail-nav"><Link className="template-preview-back" href={signedIn ? returnTo : "/"}>← {signedIn ? "Template Gallery" : "BringMyWeb"}</Link>{!signedIn && <ThemeControl />}</div>
+      <div className="bm-detail-nav"><Link className="template-preview-back" href={returnTo}>← Template Gallery</Link>{!signedIn && <ThemeControl />}</div>
       <header className="customer-template-detail-heading">
 
         <Link className="bm-eyebrow" href={"/templates?category="+topics[topic][0]}>{topicLabel(topic)}</Link><h1>{template.manifest.name}</h1>

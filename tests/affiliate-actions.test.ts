@@ -26,6 +26,15 @@ describe("affiliate server authorization",()=>{
     mocks.mfa.mockResolvedValue(false);
     mocks.rpc.mockResolvedValue({data:"saved"});
   });
+  it.each([["digital-invitation", "/templates/digital-invitation"], ["//example.org", "/templates"]])("opens a safe destination after accepting %s", async (design, path) => {
+    mocks.rpc.mockResolvedValue({data:"accepted"});
+    const form = new FormData();
+    form.set("action","accept");
+    form.set("value","1234567890abcdef");
+    form.set("design",design);
+    await affiliateAction("",form);
+    expect(mocks.redirect).toHaveBeenCalledWith(path);
+  });
   it("rejects unverified sessions and missing consent",async()=>{
     await submit("join");
     mocks.user.mockResolvedValue({data:{user:null}});

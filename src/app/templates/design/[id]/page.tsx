@@ -5,7 +5,7 @@ import {topicFor,topicLabel,topics} from "@/features/designs/categories";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { designs } from "@/server/templates/studio";
-import { requireUser } from "@/server/auth/require-user";
+import { createClient } from "@/lib/supabase/server";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
 import { listSitesForUser } from "@/server/sites/list-sites";
 import {
@@ -30,15 +30,15 @@ export default async function DesignDetail({
   const { id } = await params;
   if (!/^[a-f0-9-]{36}$/.test(id)) notFound();
   const path = "/templates/design/" + id;
-  const user = await requireUser(path);
+  const { data: { user } } = await (await createClient()).auth.getUser();
   const [row] = await designs(false, id);
-  if (!row) notFound();
+  if (!row || !row.listed || row.archived) notFound();
   const p = row.package,
     base = designFor(p.base)!;
   const [versions, plans, sites] = await Promise.all([
-    listAvailableTemplateVersions(),
+    user ? listAvailableTemplateVersions() : [],
     listPublicCommercialPlans().catch(() => []),
-    listSitesForUser(user.id),
+    user ? listSitesForUser(user.id) : [],
   ]);
   const existing =
     !base.multiple && sites.find((site) => site.templateId === base.id);
@@ -64,7 +64,11 @@ export default async function DesignDetail({
   const formatPrice=(price:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(price);
   const startingPlan=prices.slice().sort((a,b)=>a.priceInr-b.priceInr)[0] ?? null;
   const startingPrice=startingPlan?.priceInr ?? null;
-  const editAction = existing ? (
+  const loginReturn = path + "?" + new URLSearchParams({ returnTo: gallery,
+    ...(typeof detailParams.draftName === "string" ? {draftName: detailParams.draftName.slice(0,80)} : {}),
+    ...(detailParams.draftTemplate === "studio_" + id ? {draftTemplate: detailParams.draftTemplate} : {}),
+  });
+  const editAction = !user ? <Link className="primary-button" href={"/login?next=" + encodeURIComponent(loginReturn)}>Sign in to edit</Link> : existing ? (
           <Link
             className="secondary-button"
             href={"/dashboard/sites/" + existing.id + "/edit"}
@@ -110,7 +114,7 @@ export default async function DesignDetail({
       </section>
       <section className="bm-detail-info"><h2>Template information</h2>
         <details><summary>Usage and publishing</summary><p>Each published website requires its own eligible publishing access. The price covers the selected hosting period; it is not a purchase of downloadable source code or third-party asset rights.</p></details>
-        <details><summary>Support and FAQ</summary><p>Preview the template before purchasing. You can change its content, photos and supported design settings in My Sites. Publishing access does not renew automatically. Review the account billing information before payment.</p></details>
+        <details><summary>Support and FAQ</summary><p>Preview the template before purchasing. You can change its content, photos and supported design settings in My Sites. Publishing access does not renew automatically. Review the account billing information before payment. <Link href="/support">Get help</Link></p></details>
       </section>
       <Suspense fallback={null}>
         <Related topic={topic} path={path} />
