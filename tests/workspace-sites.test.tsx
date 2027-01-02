@@ -36,6 +36,9 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("Share");
     expect(html).not.toContain('href="/s/one"');
     expect(html).toContain("North Star Rentals");
+    expect(html).toContain("Open Fleet Studio");
+    expect(html).toContain('href="/dashboard/sites/three/fleet"');
+    expect(html).toContain("Open Gym Manager");
     expect(html).toContain("BMW-WEB-00000000-0000-4000-8000-000000000003");
     expect(html).toContain("Copy ID");
     expect(html).toContain("Share ID");
